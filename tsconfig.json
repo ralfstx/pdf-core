@@ -1,0 +1,34 @@
+{
+  "compilerOptions": {
+    "module": "ES6",
+    "target": "ES6",
+    "outDir": "dist",
+    "lib": ["ES2019", "DOM"],
+    "sourceMap": true,
+    "declaration": true,
+    "incremental": true,
+
+    /* Strict Type-Checking Options */
+    "strict": true,
+
+    /* Additional Checks */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+
+    /* Module Resolution Options */
+    "baseUrl": "./src",
+    "paths": {
+      "src/*": ["./*"]
+    },
+    "esModuleInterop": true,
+    "preserveSymlinks": true,
+    "moduleResolution": "Node",
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.js"
+  ],
+}

@@ -1,0 +1,16 @@
+export const BACKSPACE = 8;
+export const TAB = 9;
+export const LF = 10;
+export const FF = 12;
+export const CR = 13;
+export const SPACE = 32;
+export const NUMBER_SIGN = 35;
+export const LEFT_PAREN = 40;
+export const RIGHT_PAREN = 41;
+export const SLASH = 47;
+export const DIGIT_ZERO = 48;
+export const LT = 60;
+export const GT = 62;
+export const LEFT_SQUARE_BRACKET = 91;
+export const BACKSLASH = 92;
+export const RIGHT_SQUARE_BRACKET = 93;

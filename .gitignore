@@ -1,0 +1,23 @@
+# VSCode
+*.code-workspace
+
+# dependencies
+node_modules/
+
+# build output
+dist/
+out/
+coverage/
+*.tgz
+
+# generated files
+generated/
+
+# temp and local files
+*~
+*.local
+.DS_Store
+.eslintcache
+
+# log files
+npm-debug.log*
