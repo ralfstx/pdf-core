@@ -18,9 +18,8 @@
     "noFallthroughCasesInSwitch": true,
 
     /* Module Resolution Options */
-    "baseUrl": "./src",
     "paths": {
-      "src/*": ["./*"]
+      "src/*": ["./src/*"]
     },
     "esModuleInterop": true,
     "preserveSymlinks": true,

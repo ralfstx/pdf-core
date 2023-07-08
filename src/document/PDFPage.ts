@@ -1,8 +1,10 @@
 import { PDFArray } from '../core/PDFArray.js';
 import { PDFDict } from '../core/PDFDict.js';
 import { PDFName } from '../core/PDFName.js';
-import { PDFStream } from '../core/PDFStream.js';
+import { PDFString } from '../core/PDFString.js';
+import { PDFContentStream } from './PDFContentStream.js';
 import { PDFDocument } from './PDFDocument.js';
+import { PDFOperation } from './PDFOperation.js';
 
 export class PDFPage {
   readonly document: PDFDocument;
@@ -28,14 +30,15 @@ export class PDFPage {
         F1: this.createFont(),
       })
     );
-    const contentRef = this.document.context.createObject(
-      createContentStream(`BT
-/F1 12 Tf
-100 700 Td
-(Hello, World!) Tj
-ET`)
-    );
+    const contentStream = new PDFContentStream();
+    const contentRef = this.document.context.createObject(contentStream);
     this.pageDict.set('Contents', contentRef);
+
+    contentStream.append(new PDFOperation('BT'));
+    contentStream.append(new PDFOperation('Tf', 'F1', 12));
+    contentStream.append(new PDFOperation('Td', 100, 700));
+    contentStream.append(new PDFOperation('Tj', PDFString.of('Hello, World!')));
+    contentStream.append(new PDFOperation('ET'));
   }
 
   createFont() {
@@ -47,12 +50,4 @@ ET`)
       })
     );
   }
-}
-
-function createContentStream(str: string) {
-  const b = new Uint8Array(str.length);
-  for (let i = 0; i < str.length; i++) {
-    b[i] = str.charCodeAt(i);
-  }
-  return new PDFStream(b);
 }
