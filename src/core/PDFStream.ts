@@ -1,16 +1,33 @@
+import { deflate } from 'pako';
+
 import { PDFDict } from './PDFDict.js';
+import { PDFName } from './PDFName.js';
 import { PDFNumber } from './PDFNumber.js';
 import { PDFObject } from './PDFObject.js';
 import { PDFWriter } from './PDFWriter.js';
 
+export type StreamFilter = {
+  name: string;
+  encode: (bytes: Uint8Array) => Uint8Array;
+};
+
+export const FlateFilter: StreamFilter = {
+  name: 'FlateDecode',
+  encode(bytes: Uint8Array) {
+    return deflate(bytes);
+  },
+};
+
 export class PDFStream extends PDFObject {
   #contents: Uint8Array;
   #pos: number;
+  #filter: StreamFilter | undefined;
 
-  constructor(contents?: Uint8Array) {
+  constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
     super();
     this.#contents = contents ?? new Uint8Array(1024);
     this.#pos = contents ? this.#contents.byteLength : 0;
+    this.#filter = opts?.filter;
   }
 
   appendBytes(bytes: Uint8Array) {
@@ -25,9 +42,16 @@ export class PDFStream extends PDFObject {
   }
 
   write(writer: PDFWriter) {
-    PDFDict.of({ Length: PDFNumber.of(this.#pos) }).write(writer);
+    const dict = new PDFDict();
+    const content = this.#contents.slice(0, this.#pos);
+    const encoded = this.#filter ? this.#filter.encode(content) : content;
+    dict.set('Length', PDFNumber.of(encoded.byteLength));
+    if (this.#filter) {
+      dict.set('Filter', PDFName.of(this.#filter.name));
+    }
+    dict.write(writer);
     writer.write('stream\n');
-    writer.appendBytes(this.#contents.slice(0, this.#pos));
+    writer.appendBytes(encoded);
     writer.ensureNewLine();
     writer.write('endstream\n');
   }
