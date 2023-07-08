@@ -34,6 +34,19 @@ export class PDFDict extends PDFObject {
     return this.#map.get(PDFName.of(name).name);
   }
 
+  update(name: PDFName | string, updater: (prev: PDFObject | undefined) => PDFObject): PDFObject {
+    const prev = this.get(name);
+    const updated = updater(prev);
+    if (updated !== prev) {
+      this.set(name, updated);
+    }
+    return updated;
+  }
+
+  size(): number {
+    return this.#map.size;
+  }
+
   write(writer: PDFWriter) {
     writer.write('<<\n');
     writer.indent();

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
 import { str } from '../util.js';
+import { PDFArray } from './PDFArray.js';
 import { PDFDict } from './PDFDict.js';
 import { PDFNumber } from './PDFNumber.js';
 import { PDFObject } from './PDFObject.js';
@@ -80,6 +81,52 @@ describe('PDFDict', () => {
       dict.set('Foo', PDFString.of('Bar'));
 
       expect(dict.get('Foo')).toEqual(PDFString.of('Bar'));
+    });
+  });
+
+  describe('update', () => {
+    it('throws for invalid name', () => {
+      const dict = new PDFDict();
+
+      expect(() => dict.update('👽', () => PDFNumber.of(23))).toThrow('multi-byte character');
+    });
+
+    it('sets entry if missing', () => {
+      const dict = new PDFDict();
+
+      dict.update('Foo', () => PDFNumber.of(23));
+
+      expect(dict.toString()).toBe('<<\n  /Foo 23\n>>\n');
+    });
+
+    it('updates entry', () => {
+      const dict = new PDFDict();
+      dict.set('Foo', PDFNumber.of(23));
+
+      dict.update('Foo', () => PDFNumber.of(42));
+
+      expect(dict.toString()).toBe('<<\n  /Foo 42\n>>\n');
+    });
+
+    it('keeps entry if not replaced', () => {
+      const dict = new PDFDict();
+      const original = PDFArray.of([23]);
+      dict.set('Foo', original);
+
+      dict.update('Foo', (prev) => {
+        (prev as PDFArray).push(42);
+        return prev as PDFArray;
+      });
+
+      expect(dict.get('Foo')).toBe(original);
+      expect(dict.toString()).toBe('<<\n  /Foo [23 42]\n>>\n');
+    });
+  });
+
+  describe('size', () => {
+    it('returns number of entries', () => {
+      expect(new PDFDict().size()).toBe(0);
+      expect(PDFDict.of({ Foo: PDFString.of('Bar'), Bar: PDFNumber.of(23) }).size()).toBe(2);
     });
   });
 

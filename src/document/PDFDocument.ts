@@ -7,6 +7,7 @@ import { PDFWriter } from '../core/PDFWriter.js';
 import { PDFContext } from './PDFContext.js';
 import { PDFPage } from './PDFPage.js';
 import { PDFXRef } from './PDFXRef.js';
+import { StandardFontName } from './StandardFonts.js';
 
 export class PDFDocument {
   readonly context: PDFContext;
@@ -39,6 +40,16 @@ export class PDFDocument {
     kids.push(pageRef);
     this.#pages.set('Count', PDFNumber.of(kids.size()));
     return new PDFPage(this, pageDict, width, height);
+  }
+
+  addStandardFont(name: StandardFontName) {
+    return this.context.createObject(
+      PDFDict.of({
+        Type: PDFName.of('Font'),
+        Subtype: PDFName.of('Type1'),
+        BaseFont: PDFName.of(name),
+      })
+    );
   }
 
   save() {

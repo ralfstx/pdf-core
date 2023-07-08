@@ -29,6 +29,25 @@ describe('PDFArray', () => {
     });
   });
 
+  describe('push', () => {
+    it('adds elements to the end of the array', () => {
+      const array = new PDFArray();
+
+      array.push('Foo');
+      array.push(23);
+      array.push(PDFString.of('Bar'));
+
+      expect(array.toString()).toEqual('[/Foo 23 (Bar)]');
+    });
+  });
+
+  describe('size', () => {
+    it('returns the number of elements', () => {
+      expect(new PDFArray().size()).toEqual(0);
+      expect(PDFArray.of(['Foo', 23, PDFString.of('Bar')]).size()).toEqual(3);
+    });
+  });
+
   describe('write', () => {
     let writer: PDFWriter;
 
