@@ -46,7 +46,9 @@ async function makeFonts() {
 async function makeExample() {
   const start = Date.now();
   const doc = new PDFDocument();
-  doc.createPage();
+  // A4 in pt: 595.28 x 841.89
+  const page = doc.addPage(595.28, 841.89);
+  page.createContents();
   const result = await doc.save();
   const duration = Date.now() - start;
   const outfile = join('out', 'sample.pdf');

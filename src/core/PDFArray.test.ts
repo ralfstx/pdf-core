@@ -19,6 +19,16 @@ describe('PDFArray', () => {
     });
   });
 
+  describe('of', () => {
+    it('creates an empty array', () => {
+      expect(PDFArray.of([]).toString()).toEqual('[]');
+    });
+
+    it('accepts string and number elements', () => {
+      expect(PDFArray.of(['Foo', 23, PDFString.of('Bar')]).toString()).toEqual('[/Foo 23 (Bar)]');
+    });
+  });
+
   describe('write', () => {
     let writer: PDFWriter;
 

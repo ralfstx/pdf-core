@@ -3,9 +3,9 @@ import { PDFDict } from '../core/PDFDict.js';
 import { PDFName } from '../core/PDFName.js';
 import { PDFNumber } from '../core/PDFNumber.js';
 import { PDFRef } from '../core/PDFRef.js';
-import { PDFStream } from '../core/PDFStream.js';
 import { PDFWriter } from '../core/PDFWriter.js';
 import { PDFContext } from './PDFContext.js';
+import { PDFPage } from './PDFPage.js';
 import { PDFXRef } from './PDFXRef.js';
 
 export class PDFDocument {
@@ -23,45 +23,22 @@ export class PDFDocument {
     this.#catalogRef = this.context.createObject(this.#catalog);
     this.#pages = PDFDict.of({
       Type: PDFName.of('Pages'),
+      Kids: new PDFArray(),
     });
     this.#pagesRef = this.context.createObject(this.#pages);
     this.#catalog.set(PDFName.of('Pages'), this.#pagesRef);
   }
 
-  createPage() {
-    const page = PDFDict.of({
+  addPage(width: number, height: number): PDFPage {
+    const pageDict = PDFDict.of({
       Type: PDFName.of('Page'),
       Parent: this.#pagesRef,
-      Resources: PDFDict.of({
-        Font: PDFDict.of({
-          F1: this.createFont(),
-        }),
-      }),
     });
-    const pageRef = this.context.createObject(page);
-    const kids = (this.#pages.get('Kids') as PDFArray) ?? new PDFArray();
+    const pageRef = this.context.createObject(pageDict);
+    const kids = this.#pages.get('Kids') as PDFArray;
     kids.push(pageRef);
-    this.#pages.set('Kids', kids);
     this.#pages.set('Count', PDFNumber.of(kids.size()));
-
-    const contentRef = this.context.createObject(
-      createContentStream(`BT
-/F1 12 Tf
-100 700 Td
-(Hello, World!) Tj
-ET`)
-    );
-    page.set('Contents', contentRef);
-  }
-
-  createFont() {
-    return this.context.createObject(
-      PDFDict.of({
-        Type: PDFName.of('Font'),
-        Subtype: PDFName.of('Type1'),
-        BaseFont: PDFName.of('Helvetica'),
-      })
-    );
+    return new PDFPage(this, pageDict, width, height);
   }
 
   save() {
@@ -106,12 +83,4 @@ ET`)
     writer.write(`${xrefOffset}\n`);
     writer.write('%%EOF\n');
   }
-}
-
-function createContentStream(str: string) {
-  const b = new Uint8Array(str.length);
-  for (let i = 0; i < str.length; i++) {
-    b[i] = str.charCodeAt(i);
-  }
-  return new PDFStream(b);
 }
