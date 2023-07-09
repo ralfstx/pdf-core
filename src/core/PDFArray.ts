@@ -1,4 +1,4 @@
-import { LEFT_SQUARE_BRACKET, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.js';
+import { LEFT_SQUARE_BRACKET, LF, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.js';
 import { PDFName } from './PDFName.js';
 import { PDFNumber } from './PDFNumber.js';
 import { PDFObject } from './PDFObject.js';
@@ -39,6 +39,9 @@ export class PDFArray extends PDFObject {
     writer.appendByte(LEFT_SQUARE_BRACKET);
     for (let index = 0, len = this.#elements.length; index < len; index++) {
       if (index > 0) {
+        if (writer.column > 72) {
+          writer.appendByte(LF);
+        }
         writer.appendByte(SPACE);
       }
       this.#elements[index].write(writer);

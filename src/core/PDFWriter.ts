@@ -3,6 +3,7 @@ import { LF, SPACE } from './Chars.js';
 export class PDFWriter {
   #bytes: Uint8Array;
   #offset: number;
+  #column = 0;
   #indentLevel = 0;
 
   constructor() {
@@ -10,8 +11,12 @@ export class PDFWriter {
     this.#offset = 0;
   }
 
-  getPosition(): number {
+  get position(): number {
     return this.#offset;
+  }
+
+  get column(): number {
+    return this.#column;
   }
 
   indent() {
@@ -37,6 +42,11 @@ export class PDFWriter {
   appendByte(byte: number) {
     this.#grow(1);
     this.#bytes[this.#offset++] = byte;
+    if (byte === LF) {
+      this.#column = 0;
+    } else {
+      this.#column++;
+    }
   }
 
   appendBytes(data: ArrayLike<number>) {

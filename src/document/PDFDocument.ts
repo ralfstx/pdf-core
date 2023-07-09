@@ -69,17 +69,18 @@ export class PDFDocument {
     const xref = new PDFXRef();
     xref.addEntry(new PDFRef(0, 65535), 0, true);
     for (const [ref, obj] of this.context.objects()) {
-      const offset = writer.getPosition();
+      const offset = writer.position;
       xref.addEntry(ref, offset);
       writer.write(`${ref.obj} ${ref.gen} obj\n`);
       obj.write(writer);
+      writer.ensureNewLine();
       writer.write('endobj\n');
     }
     return xref;
   }
 
   #writeXRef(writer: PDFWriter, xref: PDFXRef) {
-    const offset = writer.getPosition();
+    const offset = writer.position;
     xref.write(writer);
     return offset;
   }
