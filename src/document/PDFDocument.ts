@@ -21,12 +21,12 @@ export class PDFDocument {
     this.#catalog = PDFDict.of({
       Type: PDFName.of('Catalog'),
     });
-    this.#catalogRef = this.context.createObject(this.#catalog);
+    this.#catalogRef = this.context.addObject(this.#catalog);
     this.#pages = PDFDict.of({
       Type: PDFName.of('Pages'),
       Kids: new PDFArray(),
     });
-    this.#pagesRef = this.context.createObject(this.#pages);
+    this.#pagesRef = this.context.addObject(this.#pages);
     this.#catalog.set(PDFName.of('Pages'), this.#pagesRef);
   }
 
@@ -35,7 +35,7 @@ export class PDFDocument {
       Type: PDFName.of('Page'),
       Parent: this.#pagesRef,
     });
-    const pageRef = this.context.createObject(pageDict);
+    const pageRef = this.context.addObject(pageDict);
     const kids = this.#pages.get('Kids') as PDFArray;
     kids.push(pageRef);
     this.#pages.set('Count', PDFNumber.of(kids.size()));
@@ -43,7 +43,7 @@ export class PDFDocument {
   }
 
   addStandardFont(name: StandardFontName) {
-    return this.context.createObject(
+    return this.context.addObject(
       PDFDict.of({
         Type: PDFName.of('Font'),
         Subtype: PDFName.of('Type1'),

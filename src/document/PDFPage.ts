@@ -36,7 +36,7 @@ export class PDFPage {
   getContentStream() {
     if (!this.#contentStream) {
       this.#contentStream = new PDFContentStream();
-      const contentRef = this.document.context.createObject(this.#contentStream);
+      const contentRef = this.document.context.addObject(this.#contentStream);
       this.pageDict.set('Contents', contentRef);
     }
     return this.#contentStream;

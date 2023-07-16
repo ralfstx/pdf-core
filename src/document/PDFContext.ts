@@ -14,7 +14,7 @@ export class PDFContext {
     return this.#objects.entries();
   }
 
-  createObject(obj: PDFObject): PDFRef {
+  addObject(obj: PDFObject): PDFRef {
     const ref = new PDFRef(this.#nextObjectNumber);
     this.#objects.set(ref, obj);
     this.#nextObjectNumber++;
