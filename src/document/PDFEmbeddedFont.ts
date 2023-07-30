@@ -91,7 +91,13 @@ export class PDFEmbeddedFont {
     const widths: number[] = new Array(length);
     for (let idx = 0; idx < length; idx++) {
       const glyph = this.font.glyphForCodePoint(firstChar + idx);
-      widths[idx] = Math.round(glyph.advanceWidth * this.scale);
+      // TODO: workaround for https://github.com/foliojs/fontkit/issues/303
+      try {
+        widths[idx] = Math.round(glyph.advanceWidth * this.scale);
+      } catch (error) {
+        console.error(`Error reading width for #${firstChar + idx} in '${this.name}': ${error}`);
+        widths[idx] = 0;
+      }
     }
     return widths;
   }
