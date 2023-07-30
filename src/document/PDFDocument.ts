@@ -5,9 +5,9 @@ import { PDFNumber } from '../core/PDFNumber.js';
 import { PDFRef } from '../core/PDFRef.js';
 import { PDFWriter } from '../core/PDFWriter.js';
 import { PDFContext } from './PDFContext.js';
+import { PDFFont } from './PDFFont.js';
 import { PDFPage } from './PDFPage.js';
 import { PDFXRef } from './PDFXRef.js';
-import { StandardFontName } from './StandardFonts.js';
 
 export class PDFDocument {
   readonly context: PDFContext;
@@ -15,6 +15,7 @@ export class PDFDocument {
   readonly #catalogRef: PDFRef;
   readonly #pages: PDFDict;
   readonly #pagesRef: PDFRef;
+  readonly #fonts: PDFFont[];
 
   constructor() {
     this.context = new PDFContext();
@@ -28,6 +29,7 @@ export class PDFDocument {
     });
     this.#pagesRef = this.context.addObject(this.#pages);
     this.#catalog.set(PDFName.of('Pages'), this.#pagesRef);
+    this.#fonts = [];
   }
 
   addPage(width: number, height: number): PDFPage {
@@ -42,14 +44,9 @@ export class PDFDocument {
     return new PDFPage(this, pageDict, width, height);
   }
 
-  addStandardFont(name: StandardFontName) {
-    return this.context.addObject(
-      PDFDict.of({
-        Type: PDFName.of('Font'),
-        Subtype: PDFName.of('Type1'),
-        BaseFont: PDFName.of(name),
-      })
-    );
+  addFont(pdfFont: PDFFont) {
+    this.#fonts.push(pdfFont);
+    return pdfFont.embed(this);
   }
 
   save() {

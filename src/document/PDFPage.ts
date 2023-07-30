@@ -1,12 +1,15 @@
-import { PDFName } from 'src/core/PDFName.js';
-import { PDFRef } from 'src/core/PDFRef.js';
+import { readFileSync } from 'fs';
 
 import { PDFArray } from '../core/PDFArray.js';
 import { PDFDict } from '../core/PDFDict.js';
+import { PDFName } from '../core/PDFName.js';
+import { PDFRef } from '../core/PDFRef.js';
 import { PDFString } from '../core/PDFString.js';
 import { PDFContentStream } from './PDFContentStream.js';
 import { PDFDocument } from './PDFDocument.js';
+import { PDFEmbeddedFont } from './PDFEmbeddedFont.js';
 import { PDFOperation } from './PDFOperation.js';
+import { PDFStandardFont } from './PDFStandardFont.js';
 
 export class PDFPage {
   readonly document: PDFDocument;
@@ -43,14 +46,27 @@ export class PDFPage {
   }
 
   createContents() {
-    const fontRef = this.document.addStandardFont('Helvetica-Oblique');
-    const fontName = this.addFont(fontRef);
     const contentStream = this.getContentStream();
 
+    const font1Ref = this.document.addFont(new PDFStandardFont('Helvetica-Oblique'));
+    const font1Name = this.addFont(font1Ref);
+
     contentStream.append(new PDFOperation('BT'));
-    contentStream.append(new PDFOperation('Tf', fontName, 12));
+    contentStream.append(new PDFOperation('Tf', font1Name, 18));
     contentStream.append(new PDFOperation('Td', 100, 700));
     contentStream.append(new PDFOperation('Tj', PDFString.of('Hello, World!')));
+    contentStream.append(new PDFOperation('ET'));
+
+    const font2Data = readFileSync('./fonts.local/dejavu/DejaVuSansCondensed-Oblique.ttf');
+    const font2Ref = this.document.addFont(new PDFEmbeddedFont(font2Data));
+    const font2Name = this.addFont(font2Ref);
+
+    contentStream.append(new PDFOperation('BT'));
+    contentStream.append(new PDFOperation('Tf', font2Name, 18));
+    contentStream.append(new PDFOperation('Td', 100, 600));
+    contentStream.append(
+      new PDFOperation('Tj', PDFString.of('The quick brown fox jumps over the lazy dog.'))
+    );
     contentStream.append(new PDFOperation('ET'));
   }
 }
