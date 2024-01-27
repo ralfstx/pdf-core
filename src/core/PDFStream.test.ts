@@ -1,4 +1,4 @@
-import { describe, expect, it } from '@jest/globals';
+import { describe, expect, it } from 'vitest';
 
 import { str } from '../util.js';
 import { PDFObject } from './PDFObject.js';
