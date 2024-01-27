@@ -24,7 +24,7 @@ describe('PDFStream', () => {
       const stream = new PDFStream(new Uint8Array([0x46, 0x6f, 0x6f]), { filter });
 
       expect(writeStr(stream)).toBe(
-        '<<\n  /Length 2\n  /Filter /Test\n>>\nstream\n\x46\x6f\nendstream\n'
+        '<<\n  /Length 2\n  /Filter /Test\n>>\nstream\n\x46\x6f\nendstream\n',
       );
     });
   });

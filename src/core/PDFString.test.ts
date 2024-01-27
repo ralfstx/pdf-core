@@ -9,7 +9,7 @@ describe('PDFString', () => {
   describe('constructor', () => {
     it('throws for multi-byte sequence', () => {
       expect(() => PDFString.of('Foo😎bar')).toThrowError(
-        'PDFString cannot contain multi-byte characters'
+        'PDFString cannot contain multi-byte characters',
       );
     });
   });

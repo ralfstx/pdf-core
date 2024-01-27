@@ -71,7 +71,7 @@ export class PDFEmbeddedFont {
     fontDescriptor.set('Descent', PDFNumber.of(this.font.descent * this.scale));
     fontDescriptor.set(
       'CapHeight',
-      PDFNumber.of((this.font.capHeight ?? this.font.ascent) * this.scale)
+      PDFNumber.of((this.font.capHeight ?? this.font.ascent) * this.scale),
     );
     fontDescriptor.set('StemV', PDFNumber.of(stemV));
     fontDescriptor.set('FontFile2', fontFileRef);

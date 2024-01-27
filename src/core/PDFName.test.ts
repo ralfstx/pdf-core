@@ -12,7 +12,7 @@ describe('PDFName', () => {
 
     it('throws for multi-byte sequence', () => {
       expect(() => new PDFName('Foo😎bar')).toThrowError(
-        'PDFName cannot contain multi-byte characters'
+        'PDFName cannot contain multi-byte characters',
       );
     });
   });
