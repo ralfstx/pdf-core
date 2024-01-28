@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { str } from '../util.js';
-import { PDFArray } from './PDFArray.js';
-import { PDFName } from './PDFName.js';
-import { PDFNumber } from './PDFNumber.js';
-import { PDFString } from './PDFString.js';
-import { PDFWriter } from './PDFWriter.js';
+import { str } from '../util.ts';
+import { PDFArray } from './PDFArray.ts';
+import { PDFName } from './PDFName.ts';
+import { PDFNumber } from './PDFNumber.ts';
+import { PDFString } from './PDFString.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 describe('PDFArray', () => {
   describe('constructor', () => {

@@ -1,7 +1,7 @@
-import { PDFDict } from '../core/PDFDict.js';
-import { PDFName } from '../core/PDFName.js';
-import { PDFRef } from '../core/PDFRef.js';
-import { PDFDocument } from './PDFDocument.js';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { PDFDocument } from './PDFDocument.ts';
 
 export type StandardFontName =
   | 'Courier'

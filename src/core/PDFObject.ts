@@ -1,5 +1,5 @@
-import { str } from '../util.js';
-import { PDFWriter } from './PDFWriter.js';
+import { str } from '../util.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 export abstract class PDFObject {
   abstract write(writer: PDFWriter): void;

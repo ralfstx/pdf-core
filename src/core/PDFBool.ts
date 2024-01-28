@@ -1,5 +1,5 @@
-import { PDFObject } from './PDFObject.js';
-import { PDFWriter } from './PDFWriter.js';
+import { PDFObject } from './PDFObject.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFBool extends PDFObject {
   readonly #value: boolean;

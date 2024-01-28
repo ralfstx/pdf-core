@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { str } from '../util.js';
-import { PDFObject } from './PDFObject.js';
-import { PDFStream } from './PDFStream.js';
-import { PDFWriter } from './PDFWriter.js';
+import { str } from '../util.ts';
+import { PDFObject } from './PDFObject.ts';
+import { PDFStream } from './PDFStream.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 describe('PDFStream', () => {
   describe('constructor', () => {

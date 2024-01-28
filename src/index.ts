@@ -1,2 +1,2 @@
-export { PDFDocument } from './document/PDFDocument.js';
-export { PDFPage } from './document/PDFPage.js';
+export { PDFDocument } from './document/PDFDocument.ts';
+export { PDFPage } from './document/PDFPage.ts';

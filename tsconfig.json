@@ -1,12 +1,16 @@
 {
   "compilerOptions": {
-    "module": "ES6",
+    "module": "NodeNext",
     "target": "ES6",
     "outDir": "dist",
-    "lib": ["ES2019", "DOM"],
+    "lib": ["ES2021", "DOM"],
     "sourceMap": true,
     "declaration": true,
     "incremental": true,
+
+    /* deno compat */
+    "allowImportingTsExtensions": true,
+    "emitDeclarationOnly": true,
 
     /* Strict Type-Checking Options */
     "strict": true,
@@ -23,11 +27,14 @@
     },
     "esModuleInterop": true,
     "preserveSymlinks": true,
-    "moduleResolution": "Node",
+    "skipLibCheck": true,
   },
   "include": [
     "src/**/*.ts",
-    "src/**/*.d.ts",
-    "src/**/*.js"
+    "src/**/*.d.ts"
   ],
+  "exclude": [
+    "node_modules",
+    "dist"
+  ]
 }

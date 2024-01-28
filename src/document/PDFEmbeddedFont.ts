@@ -1,13 +1,15 @@
+import { Buffer } from 'node:buffer';
+
 import { create, Font } from 'fontkit';
 
-import { PDFArray } from '../core/PDFArray.js';
-import { PDFDict } from '../core/PDFDict.js';
-import { PDFName } from '../core/PDFName.js';
-import { PDFNumber } from '../core/PDFNumber.js';
-import { PDFRef } from '../core/PDFRef.js';
-import { FlateFilter, PDFStream } from '../core/PDFStream.js';
-import { deriveFontFlags } from './FontFlags.js';
-import { PDFDocument } from './PDFDocument.js';
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFNumber } from '../core/PDFNumber.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { FlateFilter, PDFStream } from '../core/PDFStream.ts';
+import { deriveFontFlags } from './FontFlags.ts';
+import { PDFDocument } from './PDFDocument.ts';
 
 /**
  * Represents an font that is embedded in a PDFDocument.

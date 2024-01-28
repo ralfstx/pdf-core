@@ -1,6 +1,6 @@
-import { PDFName } from '../core/PDFName.js';
-import { PDFNumber } from '../core/PDFNumber.js';
-import { PDFObject } from '../core/PDFObject.js';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFNumber } from '../core/PDFNumber.ts';
+import { PDFObject } from '../core/PDFObject.ts';
 
 export class PDFOperation {
   readonly #operator: string;

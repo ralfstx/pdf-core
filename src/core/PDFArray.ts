@@ -1,8 +1,8 @@
-import { LEFT_SQUARE_BRACKET, LF, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.js';
-import { PDFName } from './PDFName.js';
-import { PDFNumber } from './PDFNumber.js';
-import { PDFObject } from './PDFObject.js';
-import { PDFWriter } from './PDFWriter.js';
+import { LEFT_SQUARE_BRACKET, LF, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.ts';
+import { PDFName } from './PDFName.ts';
+import { PDFNumber } from './PDFNumber.ts';
+import { PDFObject } from './PDFObject.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFArray extends PDFObject {
   #elements: PDFObject[];

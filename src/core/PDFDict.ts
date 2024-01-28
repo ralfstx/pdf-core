@@ -1,7 +1,7 @@
-import { SPACE } from './Chars.js';
-import { PDFName } from './PDFName.js';
-import { PDFObject } from './PDFObject.js';
-import { PDFWriter } from './PDFWriter.js';
+import { SPACE } from './Chars.ts';
+import { PDFName } from './PDFName.ts';
+import { PDFObject } from './PDFObject.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFDict extends PDFObject {
   #map: Map<string, PDFObject>;

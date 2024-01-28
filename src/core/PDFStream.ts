@@ -1,10 +1,10 @@
 import { deflate } from 'pako';
 
-import { PDFDict } from './PDFDict.js';
-import { PDFName } from './PDFName.js';
-import { PDFNumber } from './PDFNumber.js';
-import { PDFObject } from './PDFObject.js';
-import { PDFWriter } from './PDFWriter.js';
+import { PDFDict } from './PDFDict.ts';
+import { PDFName } from './PDFName.ts';
+import { PDFNumber } from './PDFNumber.ts';
+import { PDFObject } from './PDFObject.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 export type StreamFilter = {
   name: string;

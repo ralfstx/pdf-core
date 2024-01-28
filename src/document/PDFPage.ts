@@ -1,15 +1,15 @@
-import { readFileSync } from 'fs';
+import { readFileSync } from 'node:fs';
 
-import { PDFArray } from '../core/PDFArray.js';
-import { PDFDict } from '../core/PDFDict.js';
-import { PDFName } from '../core/PDFName.js';
-import { PDFRef } from '../core/PDFRef.js';
-import { PDFString } from '../core/PDFString.js';
-import { PDFContentStream } from './PDFContentStream.js';
-import { PDFDocument } from './PDFDocument.js';
-import { PDFEmbeddedFont } from './PDFEmbeddedFont.js';
-import { PDFOperation } from './PDFOperation.js';
-import { PDFStandardFont } from './PDFStandardFont.js';
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { PDFString } from '../core/PDFString.ts';
+import { PDFContentStream } from './PDFContentStream.ts';
+import { PDFDocument } from './PDFDocument.ts';
+import { PDFEmbeddedFont } from './PDFEmbeddedFont.ts';
+import { PDFOperation } from './PDFOperation.ts';
+import { PDFStandardFont } from './PDFStandardFont.ts';
 
 export class PDFPage {
   readonly document: PDFDocument;

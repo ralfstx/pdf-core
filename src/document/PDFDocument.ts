@@ -1,13 +1,13 @@
-import { PDFArray } from '../core/PDFArray.js';
-import { PDFDict } from '../core/PDFDict.js';
-import { PDFName } from '../core/PDFName.js';
-import { PDFNumber } from '../core/PDFNumber.js';
-import { PDFRef } from '../core/PDFRef.js';
-import { PDFWriter } from '../core/PDFWriter.js';
-import { PDFContext } from './PDFContext.js';
-import { PDFFont } from './PDFFont.js';
-import { PDFPage } from './PDFPage.js';
-import { PDFXRef } from './PDFXRef.js';
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFNumber } from '../core/PDFNumber.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { PDFWriter } from '../core/PDFWriter.ts';
+import { PDFContext } from './PDFContext.ts';
+import { PDFFont } from './PDFFont.ts';
+import { PDFPage } from './PDFPage.ts';
+import { PDFXRef } from './PDFXRef.ts';
 
 export class PDFDocument {
   readonly context: PDFContext;

@@ -8,9 +8,9 @@ import {
   LF,
   RIGHT_PAREN,
   TAB,
-} from './Chars.js';
-import { PDFObject } from './PDFObject.js';
-import { PDFWriter } from './PDFWriter.js';
+} from './Chars.ts';
+import { PDFObject } from './PDFObject.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFString extends PDFObject {
   readonly #str: string;

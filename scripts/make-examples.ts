@@ -1,10 +1,12 @@
 /* eslint-disable no-console */
-import { mkdir, readFile, stat, writeFile } from 'fs/promises';
-import { dirname, join } from 'path';
-import { fileURLToPath } from 'url';
+import { mkdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
 import wawoff2 from 'wawoff2';
 
-import { PDFDocument } from '../dist/index.js';
+import { PDFDocument } from '../src/index.ts';
 
 const fontsOutputFile = 'examples/generated/fonts.js';
 const pkgRoot = dirname(fileURLToPath(import.meta.url));
@@ -32,7 +34,7 @@ async function main() {
 
 async function makeFonts() {
   await mkdir(dirname(fontsOutputFile), { recursive: true });
-  const entries = [];
+  const entries: string[] = [];
   for (const [name, location] of Object.entries(fonts)) {
     const input = await readFile(join(fontSourceRoot, location));
     const data = await wawoff2.decompress(input);

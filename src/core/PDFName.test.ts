@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { str } from '../util.js';
-import { PDFName } from './PDFName.js';
-import { PDFWriter } from './PDFWriter.js';
+import { str } from '../util.ts';
+import { PDFName } from './PDFName.ts';
+import { PDFWriter } from './PDFWriter.ts';
 
 describe('PDFName', () => {
   describe('constructor', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { PDFString } from '../core/PDFString.js';
-import { PDFOperation } from './PDFOperation.js';
+import { PDFString } from '../core/PDFString.ts';
+import { PDFOperation } from './PDFOperation.ts';
 
 describe('PDFOperation', () => {
   describe('constructor', () => {

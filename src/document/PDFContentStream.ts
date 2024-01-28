@@ -1,5 +1,5 @@
-import { FlateFilter, PDFStream } from '../core/PDFStream.js';
-import { PDFOperation } from './PDFOperation.js';
+import { FlateFilter, PDFStream } from '../core/PDFStream.ts';
+import { PDFOperation } from './PDFOperation.ts';
 
 export class PDFContentStream extends PDFStream {
   constructor(compress = false) {

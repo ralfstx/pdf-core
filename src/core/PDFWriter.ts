@@ -1,4 +1,4 @@
-import { LF, SPACE } from './Chars.js';
+import { LF, SPACE } from './Chars.ts';
 
 export class PDFWriter {
   #bytes: Uint8Array;
