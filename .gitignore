@@ -10,12 +10,13 @@ out/
 coverage/
 *.tgz
 
-# generated files
+# generated and local files
 generated/
-
-# temp and local files
-*~
+fonts/
 *.local
+
+# temp and cache files
+*~
 .DS_Store
 .eslintcache
 
