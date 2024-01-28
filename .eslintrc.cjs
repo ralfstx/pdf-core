@@ -11,12 +11,8 @@ module.exports = {
     ecmaVersion: 2020,
     sourceType: 'module',
   },
-  extends: [
-    'eslint:recommended',
-    'plugin:@typescript-eslint/recommended',
-    'plugin:prettier/recommended',
-  ],
-  plugins: ['import', 'simple-import-sort', 'prettier'],
+  extends: ['eslint:recommended', 'plugin:@typescript-eslint/recommended', 'prettier'],
+  plugins: ['import', 'simple-import-sort'],
   rules: {
     eqeqeq: ['error', 'always', { null: 'ignore' }],
     // TODO disable console again, only the CLI should print to the console
@@ -26,7 +22,7 @@ module.exports = {
     'simple-import-sort/imports': 'error',
     // no-unresolved cannot resolve modules due to different extension
     'import/no-unresolved': 'off',
-    'import/extensions': ['error', 'ignorePackages', { js: 'always' }],
+    'import/extensions': ['error', 'ignorePackages', { js: 'never', ts: 'always' }],
     'import/no-default-export': 'error',
     // TODO temporarily disabled to support legacy code, re-enable
     '@typescript-eslint/explicit-module-boundary-types': 'off',
