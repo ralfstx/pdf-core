@@ -25,7 +25,7 @@
     "npm": ">=8"
   },
   "scripts": {
-    "start": "deno run --allow-read --allow-write --watch scripts/make-examples.ts",
+    "start": "tsx --watch scripts/make-examples.ts",
     "build": "tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:fontkit",
     "lint": "eslint '{src,test}/**/*.{js,ts}' --max-warnings 0 --format visualstudio",
     "test": "vitest --run "
@@ -44,6 +44,7 @@
     "eslint-plugin-import": "^2.29.1",
     "eslint-plugin-simple-import-sort": "^10.0.0",
     "prettier": "^3.2.4",
+    "tsx": "^4.7.1",
     "typescript": "^5.3.3",
     "vitest": "^1.2.2"
   }

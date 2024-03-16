@@ -57,7 +57,7 @@ export class PDFPage {
     contentStream.append(new PDFOperation('Tj', PDFString.of('Hello, World!')));
     contentStream.append(new PDFOperation('ET'));
 
-    const font2Data = readFileSync('./fonts.local/dejavu/DejaVuSansCondensed-Oblique.ttf');
+    const font2Data = readFileSync('./fonts/dejavu/DejaVuSansCondensed-Oblique.ttf');
     const font2Ref = this.document.addFont(new PDFEmbeddedFont(font2Data));
     const font2Name = this.addFont(font2Ref);
 
@@ -65,7 +65,7 @@ export class PDFPage {
     contentStream.append(new PDFOperation('Tf', font2Name, 18));
     contentStream.append(new PDFOperation('Td', 100, 600));
     contentStream.append(
-      new PDFOperation('Tj', PDFString.of('The quick brown fox jumps over the lazy dog.'))
+      new PDFOperation('Tj', PDFString.of('The quick brown fox jumps over the lazy dog.')),
     );
     contentStream.append(new PDFOperation('ET'));
   }
