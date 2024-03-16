@@ -8,6 +8,7 @@ node_modules/
 dist/
 out/
 coverage/
+/*.ttf
 *.tgz
 
 # generated and local files
