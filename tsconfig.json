@@ -23,18 +23,12 @@
 
     /* Module Resolution Options */
     "paths": {
-      "src/*": ["./src/*"]
+      "src/*": ["./src/*"],
     },
     "esModuleInterop": true,
     "preserveSymlinks": true,
     "skipLibCheck": true,
   },
-  "include": [
-    "src/**/*.ts",
-    "src/**/*.d.ts"
-  ],
-  "exclude": [
-    "node_modules",
-    "dist"
-  ]
+  "include": ["src/**/*.ts", "src/**/*.d.ts"],
+  "exclude": ["node_modules", "dist"],
 }

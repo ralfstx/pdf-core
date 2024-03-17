@@ -27,7 +27,7 @@
   "scripts": {
     "start": "tsx --watch scripts/make-examples.ts",
     "build": "tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:fontkit",
-    "lint": "eslint '{src,test}/**/*.{js,ts}' --max-warnings 0 --format visualstudio",
+    "lint": "eslint '{src,test}/**/*.{js,ts}' --max-warnings 0 --format visualstudio && prettier -c .",
     "test": "vitest --run ",
     "coverage": "vitest --coverage --run "
   },
