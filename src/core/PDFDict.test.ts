@@ -1,12 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { str } from '../util.ts';
 import { PDFArray } from './PDFArray.ts';
 import { PDFDict } from './PDFDict.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFObject } from './PDFObject.ts';
 import { PDFString } from './PDFString.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { write } from './test-utils.ts';
 
 describe('PDFDict', () => {
   describe('constructor', () => {
@@ -131,17 +130,10 @@ describe('PDFDict', () => {
   });
 
   describe('write', () => {
-    let writer: PDFWriter;
-    beforeEach(() => {
-      writer = new PDFWriter();
-    });
-
     it('writes empty dict', () => {
       const dict = new PDFDict();
 
-      dict.write(writer);
-
-      expect(str(writer.getBytes())).toBe('<<\n>>\n');
+      expect(write(dict)).toBe('<<\n>>\n');
     });
 
     it('writes dict with entries', () => {
@@ -149,28 +141,14 @@ describe('PDFDict', () => {
       dict.set('Foo', PDFString.of('Bar'));
       dict.set('Bar', PDFNumber.of(42));
 
-      dict.write(writer);
-
-      expect(str(writer.getBytes())).toBe('<<\n  /Foo (Bar)\n  /Bar 42\n>>\n');
+      expect(write(dict)).toBe('<<\n  /Foo (Bar)\n  /Bar 42\n>>\n');
     });
 
     it('writes nested dict', () => {
       const dict = new PDFDict();
       dict.set('Foo', PDFDict.of({ Bar: PDFString.of('Baz') }));
 
-      dict.write(writer);
-
-      expect(str(writer.getBytes())).toBe('<<\n  /Foo <<\n    /Bar (Baz)\n  >>\n>>\n');
-    });
-  });
-
-  describe('toString', () => {
-    it('returns string representation', () => {
-      const dict = new PDFDict();
-      dict.set('Foo', PDFString.of('Bar'));
-      dict.set('Bar', PDFNumber.of(42));
-
-      expect(dict.toString()).toBe('<<\n  /Foo (Bar)\n  /Bar 42\n>>\n');
+      expect(write(dict)).toBe('<<\n  /Foo <<\n    /Bar (Baz)\n  >>\n>>\n');
     });
   });
 });

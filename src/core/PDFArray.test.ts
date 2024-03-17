@@ -1,11 +1,10 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { str } from '../util.ts';
 import { PDFArray } from './PDFArray.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFString } from './PDFString.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { write } from './test-utils.ts';
 
 describe('PDFArray', () => {
   describe('constructor', () => {
@@ -21,11 +20,11 @@ describe('PDFArray', () => {
 
   describe('of', () => {
     it('creates an empty array', () => {
-      expect(PDFArray.of([]).toString()).toEqual('[]');
+      expect(PDFArray.of([]).toString()).toBe('[]');
     });
 
     it('accepts string and number elements', () => {
-      expect(PDFArray.of(['Foo', 23, PDFString.of('Bar')]).toString()).toEqual('[/Foo 23 (Bar)]');
+      expect(PDFArray.of(['Foo', 23, PDFString.of('Bar')]).toString()).toBe('[/Foo 23 (Bar)]');
     });
   });
 
@@ -37,50 +36,37 @@ describe('PDFArray', () => {
       array.push(23);
       array.push(PDFString.of('Bar'));
 
-      expect(array.toString()).toEqual('[/Foo 23 (Bar)]');
+      expect(array.toString()).toBe('[/Foo 23 (Bar)]');
     });
   });
 
   describe('size', () => {
     it('returns the number of elements', () => {
-      expect(new PDFArray().size()).toEqual(0);
-      expect(PDFArray.of(['Foo', 23, PDFString.of('Bar')]).size()).toEqual(3);
+      expect(new PDFArray().size()).toBe(0);
+      expect(PDFArray.of(['Foo', 23, PDFString.of('Bar')]).size()).toBe(3);
     });
   });
 
   describe('write', () => {
-    let writer: PDFWriter;
-
-    beforeEach(() => {
-      writer = new PDFWriter();
-    });
-
     it('writes empty array', () => {
       const array = new PDFArray();
 
-      array.write(writer);
-
-      expect(str(writer.getBytes())).toEqual('[]');
+      expect(write(array)).toBe('[]');
     });
 
     it('writes array with entries', () => {
       const array = new PDFArray([PDFName.of('Foo'), PDFNumber.of(23), PDFString.of('Bar')]);
 
-      array.write(writer);
-
-      expect(str(writer.getBytes())).toEqual('[/Foo 23 (Bar)]');
-    });
-  });
-
-  describe('toString', () => {
-    it('returns string for empty array', () => {
-      expect(new PDFArray().toString()).toEqual('[]');
+      expect(write(array)).toBe('[/Foo 23 (Bar)]');
     });
 
-    it('returns string for array with entries', () => {
-      const array = new PDFArray([PDFName.of('Foo'), PDFNumber.of(23), PDFString.of('Bar')]);
+    it('inserts line breaks for long arrays', () => {
+      const array = new PDFArray(Array.from({ length: 12 }, (_, i) => PDFName.of('Test-' + i)));
 
-      expect(array.toString()).toEqual('[/Foo 23 (Bar)]');
+      expect(write(array)).toBe(
+        '[/Test-0 /Test-1 /Test-2 /Test-3 /Test-4 /Test-5 /Test-6 /Test-7 /Test-8 /Test-9\n' +
+          ' /Test-10 /Test-11]',
+      );
     });
   });
 });

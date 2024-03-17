@@ -7,8 +7,12 @@ export class PDFRef extends PDFObject {
 
   constructor(objNumber: number, genNumber?: number) {
     super();
-    if (!(objNumber >= 0)) throw new Error(`Invalid object number: ${objNumber}`);
-    if (genNumber && !(genNumber >= 0)) throw new Error(`invalid generation number: ${genNumber}`);
+    if (!Number.isInteger(objNumber) || !(objNumber >= 0)) {
+      throw new Error(`Invalid object number: ${objNumber}`);
+    }
+    if (genNumber !== undefined && (!Number.isInteger(genNumber) || !(genNumber >= 0))) {
+      throw new Error(`Invalid generation number: ${genNumber}`);
+    }
     this.#obj = objNumber;
     this.#gen = genNumber ?? 0;
   }
@@ -23,9 +27,5 @@ export class PDFRef extends PDFObject {
 
   write(writer: PDFWriter) {
     writer.write(`${this.#obj} ${this.#gen} R`);
-  }
-
-  toString() {
-    return `${this.#obj} ${this.#gen} R`;
   }
 }

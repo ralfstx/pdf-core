@@ -8,14 +8,14 @@ describe('PDFOperation', () => {
     it('sets operand', () => {
       const op = new PDFOperation('BT');
 
-      expect(op.operator).toEqual('BT');
+      expect(op.operator).toBe('BT');
       expect(op.operands).toEqual([]);
     });
 
     it('sets operators', () => {
       const op = new PDFOperation('Tj', PDFString.of('Hello, World!'));
 
-      expect(op.operator).toEqual('Tj');
+      expect(op.operator).toBe('Tj');
       expect(op.operands).toEqual([PDFString.of('Hello, World!')]);
     });
   });

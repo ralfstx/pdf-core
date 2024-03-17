@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { str } from '../util.ts';
 import { PDFName } from './PDFName.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { write } from './test-utils.ts';
 
 describe('PDFName', () => {
   describe('constructor', () => {
@@ -35,40 +34,34 @@ describe('PDFName', () => {
   });
 
   describe('write', () => {
-    let writer: PDFWriter;
-
-    beforeEach(() => {
-      writer = new PDFWriter();
-    });
-
     it('supports the empty string, which is a valid PDF name', () => {
-      PDFName.of('').write(writer);
+      const name = PDFName.of('');
 
-      expect(str(writer.getBytes())).toBe('/');
+      expect(write(name)).toBe('/');
     });
 
     it('supports regular characters', () => {
-      PDFName.of('Foo').write(writer);
+      const name = PDFName.of('Foo');
 
-      expect(str(writer.getBytes())).toBe('/Foo');
+      expect(write(name)).toBe('/Foo');
     });
 
     it('escapes whitespace character', () => {
-      PDFName.of('Foo bar').write(writer);
+      const name = PDFName.of('Foo bar');
 
-      expect(str(writer.getBytes())).toBe('/Foo#20bar');
+      expect(write(name)).toBe('/Foo#20bar');
     });
 
     it('escapes control character', () => {
-      PDFName.of('Foo\tbar').write(writer);
+      const name = PDFName.of('Foo\tbar');
 
-      expect(str(writer.getBytes())).toBe('/Foo#09bar');
+      expect(write(name)).toBe('/Foo#09bar');
     });
 
     it('escapes hash character', () => {
-      PDFName.of('Foo#bar').write(writer);
+      const name = PDFName.of('Foo#bar');
 
-      expect(str(writer.getBytes())).toBe('/Foo#23bar');
+      expect(write(name)).toBe('/Foo#23bar');
     });
   });
 });

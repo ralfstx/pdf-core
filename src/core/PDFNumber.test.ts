@@ -1,8 +1,7 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { str } from '../util.ts';
 import { PDFNumber } from './PDFNumber.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { write } from './test-utils.ts';
 
 describe('PDFNumber', () => {
   describe('constructor', () => {
@@ -32,46 +31,40 @@ describe('PDFNumber', () => {
   });
 
   describe('write', () => {
-    let writer: PDFWriter;
-
-    beforeEach(() => {
-      writer = new PDFWriter();
-    });
-
     it('writes zero', () => {
-      new PDFNumber(0).write(writer);
+      const number = new PDFNumber(0);
 
-      expect(str(writer.getBytes())).toBe('0');
+      expect(write(number)).toBe('0');
     });
 
     it('writes integer numbers', () => {
-      new PDFNumber(23).write(writer);
+      const number = new PDFNumber(23);
 
-      expect(str(writer.getBytes())).toBe('23');
+      expect(write(number)).toBe('23');
     });
 
     it('writes negative numbers', () => {
-      new PDFNumber(-3.14).write(writer);
+      const number = new PDFNumber(-3.14);
 
-      expect(str(writer.getBytes())).toBe('-3.14');
+      expect(write(number)).toBe('-3.14');
     });
 
     it('maintains up to 7 decimal digits', () => {
-      new PDFNumber(0.0000001).write(writer);
+      const number = new PDFNumber(0.0000001);
 
-      expect(str(writer.getBytes())).toBe('0.0000001');
+      expect(write(number)).toBe('0.0000001');
     });
 
-    it('removes excess decimal digits and removes trailing zeros', () => {
-      new PDFNumber(0.00000001).write(writer);
+    it('removes trailing zeros after decimal point', () => {
+      const number = new PDFNumber(3.14000001);
 
-      expect(str(writer.getBytes())).toBe('0');
+      expect(write(number)).toBe('3.14');
     });
-  });
 
-  describe('toString', () => {
-    it('returns string representation', () => {
-      expect(new PDFNumber(3.14).toString()).toBe('3.14');
+    it('removes decimal point an trailing zeros', () => {
+      const number = new PDFNumber(0.00000001);
+
+      expect(write(number)).toBe('0');
     });
   });
 });

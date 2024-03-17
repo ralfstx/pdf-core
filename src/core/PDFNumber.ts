@@ -17,14 +17,10 @@ export class PDFNumber extends PDFObject {
       throw new Error('PDFNumber out of range');
     }
     const string = value.toFixed(7);
-    this.#str = string.includes('.') ? string.replace(/\.?0+$/, '') : string;
+    this.#str = string.replace(/\.?0+$/, '');
   }
 
   write(writer: PDFWriter): void {
     writer.write(this.#str);
-  }
-
-  toString(): string {
-    return this.#str;
   }
 }

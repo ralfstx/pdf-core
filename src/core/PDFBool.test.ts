@@ -1,30 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { str } from '../util.ts';
 import { PDFBool } from './PDFBool.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { write } from './test-utils.ts';
 
 describe('PDFBool', () => {
-  describe('write', () => {
-    let writer: PDFWriter;
-
-    beforeEach(() => {
-      writer = new PDFWriter();
-    });
-
-    it('writes true', () => {
-      PDFBool.True.write(writer);
-
-      expect(str(writer.getBytes())).toBe('true');
-    });
-
-    it('writes false', () => {
-      PDFBool.False.write(writer);
-
-      expect(str(writer.getBytes())).toBe('false');
-    });
-  });
-
   describe('of', () => {
     it('returns same instances', () => {
       expect(PDFBool.of(true)).toBe(PDFBool.of(true));
@@ -34,10 +13,10 @@ describe('PDFBool', () => {
     });
   });
 
-  describe('toString', () => {
-    it('returns string representation', () => {
-      expect(PDFBool.True.toString()).toBe('true');
-      expect(PDFBool.False.toString()).toBe('false');
+  describe('write', () => {
+    it('writes true and false', () => {
+      expect(write(PDFBool.True)).toBe('true');
+      expect(write(PDFBool.False)).toBe('false');
     });
   });
 });

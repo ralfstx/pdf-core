@@ -1,4 +1,3 @@
-import { str } from '../util.ts';
 import { PDFWriter } from './PDFWriter.ts';
 
 export abstract class PDFObject {
@@ -7,6 +6,6 @@ export abstract class PDFObject {
   toString() {
     const writer = new PDFWriter();
     this.write(writer);
-    return str(writer.getBytes());
+    return new TextDecoder().decode(writer.getBytes());
   }
 }
