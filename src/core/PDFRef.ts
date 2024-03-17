@@ -26,6 +26,6 @@ export class PDFRef extends PDFObject {
   }
 
   write(writer: PDFWriter) {
-    writer.write(`${this.#obj} ${this.#gen} R`);
+    writer.appendString(`${this.#obj} ${this.#gen} R`);
   }
 }

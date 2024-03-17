@@ -17,6 +17,6 @@ export class PDFBool extends PDFObject {
   }
 
   write(writer: PDFWriter): void {
-    writer.write(this.#value ? 'true' : 'false');
+    writer.appendString(this.#value ? 'true' : 'false');
   }
 }

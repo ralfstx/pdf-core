@@ -5,7 +5,7 @@ import { PDFWriter } from './PDFWriter.ts';
 
 class TestObject extends PDFObject {
   write(writer: PDFWriter): void {
-    writer.write('test');
+    writer.appendString('test');
   }
 }
 

@@ -24,10 +24,17 @@ export class PDFWriter {
   }
 
   unindent() {
-    this.#indentLevel--;
+    if (this.#indentLevel) this.#indentLevel--;
   }
 
-  write(str: string) {
+  appendIndent() {
+    for (let i = 0; i < this.#indentLevel; i++) {
+      this.appendByte(SPACE);
+      this.appendByte(SPACE);
+    }
+  }
+
+  appendString(str: string) {
     for (let idx = 0, len = str.length; idx < len; idx++) {
       this.appendByte(str[idx].charCodeAt(0));
     }
@@ -53,17 +60,18 @@ export class PDFWriter {
     this.#grow(data.length);
     this.#bytes.set(data, this.#offset);
     this.#offset += data.length;
+    for (let idx = 0, len = data.length; idx < len; idx++) {
+      const byte = data[idx];
+      if (byte === LF) {
+        this.#column = 0;
+      } else {
+        this.#column++;
+      }
+    }
   }
 
   getBytes() {
     return this.#bytes.slice(0, this.#offset);
-  }
-
-  writeIndent() {
-    for (let i = 0; i < this.#indentLevel; i++) {
-      this.appendByte(SPACE);
-      this.appendByte(SPACE);
-    }
   }
 
   #grow(size: number) {

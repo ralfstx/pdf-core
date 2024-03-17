@@ -19,7 +19,7 @@ export class PDFXRef {
   }
 
   write(writer: PDFWriter) {
-    writer.write('xref\n');
+    writer.appendString('xref\n');
     this.#entries.sort((a, b) => a.ref.obj - b.ref.obj);
     let startIdx = 0;
     let nextObjectNumber = 0;
@@ -37,12 +37,12 @@ export class PDFXRef {
     const length = entries.length;
     if (length === 0) return;
     const firstObjectNumber = String(entries[0].ref.obj);
-    writer.write(`${firstObjectNumber} ${length}\n`);
+    writer.appendString(`${firstObjectNumber} ${length}\n`);
     for (let idx = 0, len = entries.length; idx < len; idx++) {
       const entry = entries[idx];
       const entryOffset = String(entry.offset).padStart(10, '0');
       const entryGen = String(entry.ref.gen).padStart(5, '0');
-      writer.write(`${entryOffset} ${entryGen} ${entry.deleted ? 'f' : 'n'} \n`);
+      writer.appendString(`${entryOffset} ${entryGen} ${entry.deleted ? 'f' : 'n'} \n`);
     }
   }
 }

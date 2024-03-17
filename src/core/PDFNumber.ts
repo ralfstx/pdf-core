@@ -21,6 +21,6 @@ export class PDFNumber extends PDFObject {
   }
 
   write(writer: PDFWriter): void {
-    writer.write(this.#str);
+    writer.appendString(this.#str);
   }
 }

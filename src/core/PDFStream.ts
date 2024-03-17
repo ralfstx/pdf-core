@@ -50,9 +50,9 @@ export class PDFStream extends PDFObject {
       dict.set('Filter', PDFName.of(this.#filter.name));
     }
     dict.write(writer);
-    writer.write('stream\n');
+    writer.appendString('stream\n');
     writer.appendBytes(encoded);
     writer.ensureNewLine();
-    writer.write('endstream\n');
+    writer.appendString('endstream\n');
   }
 }

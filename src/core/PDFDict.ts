@@ -48,17 +48,17 @@ export class PDFDict extends PDFObject {
   }
 
   write(writer: PDFWriter) {
-    writer.write('<<\n');
+    writer.appendString('<<\n');
     writer.indent();
     for (const [name, value] of this.#map.entries()) {
-      writer.writeIndent();
+      writer.appendIndent();
       PDFName.of(name).write(writer);
       writer.appendByte(SPACE);
       value.write(writer);
       writer.ensureNewLine();
     }
     writer.unindent();
-    writer.writeIndent();
-    writer.write('>>\n');
+    writer.appendIndent();
+    writer.appendString('>>\n');
   }
 }

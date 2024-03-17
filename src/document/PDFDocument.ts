@@ -59,7 +59,7 @@ export class PDFDocument {
   }
 
   #writeHeader(writer: PDFWriter) {
-    writer.write('%PDF-1.7\n');
+    writer.appendString('%PDF-1.7\n');
   }
 
   #writeObjects(writer: PDFWriter) {
@@ -68,10 +68,10 @@ export class PDFDocument {
     for (const [ref, obj] of this.context.objects()) {
       const offset = writer.position;
       xref.addEntry(ref, offset);
-      writer.write(`${ref.obj} ${ref.gen} obj\n`);
+      writer.appendString(`${ref.obj} ${ref.gen} obj\n`);
       obj.write(writer);
       writer.ensureNewLine();
-      writer.write('endobj\n');
+      writer.appendString('endobj\n');
     }
     return xref;
   }
@@ -83,13 +83,13 @@ export class PDFDocument {
   }
 
   #writeTrailer(writer: PDFWriter, xrefOffset: number) {
-    writer.write('trailer\n');
+    writer.appendString('trailer\n');
     PDFDict.of({
       Size: PDFNumber.of(this.context.size + 1),
       Root: this.#catalogRef,
     }).write(writer);
-    writer.write('startxref\n');
-    writer.write(`${xrefOffset}\n`);
-    writer.write('%%EOF\n');
+    writer.appendString('startxref\n');
+    writer.appendString(`${xrefOffset}\n`);
+    writer.appendString('%%EOF\n');
   }
 }
