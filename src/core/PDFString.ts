@@ -1,11 +1,14 @@
 import {
   BACKSLASH,
   BACKSPACE,
+  CAPITAL_LETTER_A,
   CR,
   DIGIT_ZERO,
   FF,
+  GT,
   LEFT_PAREN,
   LF,
+  LT,
   RIGHT_PAREN,
   TAB,
 } from './Chars.ts';
@@ -14,14 +17,20 @@ import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFString extends PDFObject {
   readonly #str: string;
+  readonly #hex: boolean;
 
   static of(value: string): PDFString {
     return new PDFString(value);
   }
 
-  private constructor(value: string) {
+  static hex(value: string): PDFString {
+    return new PDFString(value, true);
+  }
+
+  private constructor(value: string, hex = false) {
     super();
     this.#str = value;
+    this.#hex = hex;
     for (let idx = 0, len = this.#str.length; idx < len; idx++) {
       const byte = this.#str.charCodeAt(idx);
       if (byte > 255) {
@@ -31,6 +40,24 @@ export class PDFString extends PDFObject {
   }
 
   write(writer: PDFWriter) {
+    if (this.#hex) {
+      this.#writeHexString(writer);
+    } else {
+      this.#writeLiteralString(writer);
+    }
+  }
+
+  #writeHexString(writer: PDFWriter) {
+    writer.appendByte(LT);
+    for (let idx = 0, len = this.#str.length; idx < len; idx++) {
+      const byte = this.#str.charCodeAt(idx);
+      writer.appendByte(digit(byte >> 4));
+      writer.appendByte(digit(byte & 0x0f));
+    }
+    writer.appendByte(GT);
+  }
+
+  #writeLiteralString(writer: PDFWriter) {
     writer.appendByte(LEFT_PAREN);
     for (let idx = 0, len = this.#str.length; idx < len; idx++) {
       const byte = this.#str.charCodeAt(idx);
@@ -47,20 +74,19 @@ export class PDFString extends PDFObject {
       } else if (byte === FF) {
         writer.appendBytes([BACKSLASH, 0x66]);
       } else if (byte === LEFT_PAREN || byte === RIGHT_PAREN) {
-        // only balanced parens are permitted in strings, escape them for safety
+        // only balanced parens are permitted in strings, escape all for safety
         writer.appendBytes([BACKSLASH, byte]);
       } else if (byte > 126) {
         // octal escape
-        writer.appendBytes([
-          BACKSLASH,
-          DIGIT_ZERO + (byte >> 6),
-          DIGIT_ZERO + ((byte >> 3) & 7),
-          DIGIT_ZERO + (byte & 7),
-        ]);
+        writer.appendBytes([BACKSLASH, digit(byte >> 6), digit((byte >> 3) & 7), digit(byte & 7)]);
       } else {
         writer.appendByte(byte);
       }
     }
     writer.appendByte(RIGHT_PAREN);
   }
+}
+
+function digit(n: number): number {
+  return n < 10 ? DIGIT_ZERO + n : CAPITAL_LETTER_A + n;
 }

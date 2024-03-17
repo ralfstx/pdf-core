@@ -12,7 +12,7 @@ describe('PDFString', () => {
     });
   });
 
-  describe('write', () => {
+  describe('write literal', () => {
     it('writes the empty string', () => {
       expect(write(PDFString.of(''))).toBe('()');
     });
@@ -43,6 +43,16 @@ describe('PDFString', () => {
 
     it('escapes non-ascii characters with octal codes', () => {
       expect(write(PDFString.of('Fööbär'))).toBe('(F\\366\\366b\\344r)');
+    });
+  });
+
+  describe('write hex', () => {
+    it('writes the empty string', () => {
+      expect(write(PDFString.hex(''))).toBe('<>');
+    });
+
+    it('writes string with regular characters', () => {
+      expect(write(PDFString.hex('Foo'))).toBe('<466P6P>');
     });
   });
 });

@@ -11,6 +11,7 @@ export const SLASH = 47;
 export const DIGIT_ZERO = 48;
 export const LT = 60;
 export const GT = 62;
+export const CAPITAL_LETTER_A = 65;
 export const LEFT_SQUARE_BRACKET = 91;
 export const BACKSLASH = 92;
 export const RIGHT_SQUARE_BRACKET = 93;
