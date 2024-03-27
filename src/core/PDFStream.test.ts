@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PDFStream } from './PDFStream.ts';
+import { FlateDecodeFilter, PDFStream } from './PDFStream.ts';
 import { write } from './test-utils.ts';
 
 describe('PDFStream', () => {
@@ -27,6 +27,24 @@ describe('PDFStream', () => {
     });
   });
 
+  describe('appendBytes', () => {
+    it('appends empty array', () => {
+      const stream = new PDFStream(new Uint8Array([0x00, 0x01, 0x02]));
+
+      stream.appendBytes(new Uint8Array());
+
+      expect(write(stream)).toBe('<<\n  /Length 3\n>>\nstream\n\x00\x01\x02\nendstream\n');
+    });
+
+    it('appends bytes', () => {
+      const stream = new PDFStream(new Uint8Array([0x00, 0x01, 0x02]));
+
+      stream.appendBytes(new Uint8Array([0x03, 0x04]));
+
+      expect(write(stream)).toBe('<<\n  /Length 5\n>>\nstream\n\x00\x01\x02\x03\x04\nendstream\n');
+    });
+  });
+
   describe('write', () => {
     it('writes empty stream', () => {
       const stream = new PDFStream();
@@ -39,5 +57,18 @@ describe('PDFStream', () => {
 
       expect(write(stream)).toBe('<<\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
     });
+  });
+});
+
+describe('FlateDecodeFilter', () => {
+  it('encodes stream', () => {
+    const filter = new FlateDecodeFilter();
+    const content = new Uint8Array(Array.from({ length: 1024 }, (_, i) => i % 256));
+
+    const stream = new PDFStream(content, { filter });
+
+    expect(write(stream)).toMatch(
+      /^<<\n {2}\/Length 286\n {2}\/Filter \/FlateDecode\n>>\nstream\n/,
+    );
   });
 });

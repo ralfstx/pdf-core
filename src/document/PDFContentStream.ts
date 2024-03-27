@@ -1,9 +1,9 @@
-import { FlateFilter, PDFStream } from '../core/PDFStream.ts';
+import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
 import { PDFOperation } from './PDFOperation.ts';
 
 export class PDFContentStream extends PDFStream {
   constructor(compress = false) {
-    super(undefined, { filter: compress ? FlateFilter : undefined });
+    super(undefined, { filter: compress ? new FlateDecodeFilter() : undefined });
   }
 
   append(operation: PDFOperation) {

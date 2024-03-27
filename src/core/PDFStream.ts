@@ -7,16 +7,19 @@ import { PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
 
 export type StreamFilter = {
-  name: string;
-  encode: (bytes: Uint8Array) => Uint8Array;
+  readonly name: string;
+  readonly encode: (bytes: Uint8Array) => Uint8Array;
 };
 
-export const FlateFilter: StreamFilter = {
-  name: 'FlateDecode',
-  encode(bytes: Uint8Array) {
+export class FlateDecodeFilter implements StreamFilter {
+  get name() {
+    return 'FlateDecode';
+  }
+
+  encode(bytes: Uint8Array): Uint8Array {
     return deflate(bytes);
-  },
-};
+  }
+}
 
 export class PDFStream extends PDFObject {
   #contents: Uint8Array;

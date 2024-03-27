@@ -7,7 +7,7 @@ import { PDFDict } from '../core/PDFDict.ts';
 import { PDFName } from '../core/PDFName.ts';
 import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFRef } from '../core/PDFRef.ts';
-import { FlateFilter, PDFStream } from '../core/PDFStream.ts';
+import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
 import { deriveFontFlags } from './FontFlags.ts';
 import { PDFDocument } from './PDFDocument.ts';
 
@@ -42,7 +42,7 @@ export class PDFEmbeddedFont {
     const fontWidths = PDFArray.of(this.#computeWidths());
     const fontWidthsRef = doc.context.addObject(fontWidths);
 
-    const fontFile = new PDFStream(this.data, { filter: FlateFilter });
+    const fontFile = new PDFStream(this.data, { filter: new FlateDecodeFilter() });
     const fontFileRef = doc.context.addObject(fontFile);
 
     // Estimate StemV
