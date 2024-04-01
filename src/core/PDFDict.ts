@@ -2,11 +2,12 @@ import { SPACE } from './Chars.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
+import { toPDFObject } from './utils.ts';
 
 export class PDFDict extends PDFObject {
   #map: Map<string, PDFObject>;
 
-  static of(object: Record<string, PDFObject>): PDFDict {
+  static of(object: Record<string, PDFObject | string | number | boolean>): PDFDict {
     const dict = new PDFDict();
     for (const [key, value] of Object.entries(object)) {
       dict.set(key, value);
@@ -24,9 +25,9 @@ export class PDFDict extends PDFObject {
     }
   }
 
-  set(name: PDFName | string, value: PDFObject) {
+  set(name: PDFName | string, value: PDFObject | string | number | boolean) {
     // Convert to PDFName to ensure valid string
-    this.#map.set(PDFName.of(name).name, value);
+    this.#map.set(PDFName.of(name).name, toPDFObject(value));
   }
 
   get(name: PDFName | string): PDFObject | undefined {

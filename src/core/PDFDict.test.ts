@@ -44,11 +44,20 @@ describe('PDFDict', () => {
 
     it('sets entry', () => {
       const dict = new PDFDict();
-      const value = PDFString.of('Bar');
 
-      dict.set('Foo', value);
+      dict.set('Name', 'Foo');
+      dict.set('Number', 23);
+      dict.set('Boolean', true);
+      dict.set('String', PDFString.of('Bar'));
 
-      expect(dict.toString()).toBe('<<\n  /Foo (Bar)\n>>\n');
+      expect(dict.toString()).toBe(
+        '<<\n' +
+          '  /Name /Foo\n' +
+          '  /Number 23\n' +
+          '  /Boolean true\n' +
+          '  /String (Bar)\n' +
+          '>>\n',
+      );
     });
 
     it('overwrites entry', () => {
@@ -58,6 +67,12 @@ describe('PDFDict', () => {
       dict.set('Foo', PDFNumber.of(42));
 
       expect(dict.toString()).toBe('<<\n  /Foo 42\n>>\n');
+    });
+
+    it('throws for invalid characters in key', () => {
+      const dict = new PDFDict();
+
+      expect(() => dict.set('👽', PDFNumber.of(23))).toThrow('multi-byte character');
     });
   });
 
