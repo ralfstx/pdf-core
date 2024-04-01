@@ -8,10 +8,7 @@ export class PDFArray extends PDFObject {
 
   static of(elements: (PDFObject | string | number | boolean)[]): PDFArray {
     const array = new PDFArray();
-    for (let idx = 0, len = elements.length; idx < len; idx++) {
-      const element = elements[idx];
-      array.push(element);
-    }
+    array.push(...elements);
     return array;
   }
 
@@ -20,8 +17,8 @@ export class PDFArray extends PDFObject {
     this.#elements = elements?.slice() ?? [];
   }
 
-  push(element: PDFObject | string | number | boolean) {
-    this.#elements.push(toPDFObject(element));
+  push(...elements: (PDFObject | string | number | boolean)[]) {
+    this.#elements.push(...elements.map((element) => toPDFObject(element)));
   }
 
   size(): number {

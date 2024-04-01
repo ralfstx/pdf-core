@@ -31,13 +31,29 @@ describe('PDFArray', () => {
   });
 
   describe('push', () => {
-    it('adds elements to the end of the array', () => {
+    it('does not change array when called without arguments', () => {
+      const array = new PDFArray();
+
+      array.push();
+
+      expect(array.toString()).toBe('[]');
+    });
+
+    it('adds single elements to the end of the array', () => {
       const array = new PDFArray();
 
       array.push('Foo');
       array.push(23);
       array.push(true);
       array.push(PDFString.of('Bar'));
+
+      expect(array.toString()).toBe('[/Foo 23 true (Bar)]');
+    });
+
+    it('adds multiple elements to the end of the array', () => {
+      const array = PDFArray.of(['Foo', 23]);
+
+      array.push(true, PDFString.of('Bar'));
 
       expect(array.toString()).toBe('[/Foo 23 true (Bar)]');
     });
