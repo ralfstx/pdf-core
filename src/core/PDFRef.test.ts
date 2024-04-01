@@ -10,7 +10,7 @@ describe('PDFRef', () => {
       expect(() => new PDFRef(1.5, 1)).toThrowError('Invalid object number: 1.5');
     });
 
-    it('throws for invalid object number', () => {
+    it('throws for invalid generation number', () => {
       expect(() => new PDFRef(1, -1)).toThrowError('Invalid generation number: -1');
       expect(() => new PDFRef(1, 1.5)).toThrowError('Invalid generation number: 1.5');
     });
