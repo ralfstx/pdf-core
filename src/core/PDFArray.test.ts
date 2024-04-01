@@ -7,17 +7,6 @@ import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
 
 describe('PDFArray', () => {
-  describe('constructor', () => {
-    it('creates a safe copy', () => {
-      const elements = [PDFNumber.of(23)];
-      const array = new PDFArray(elements);
-
-      elements.push(PDFNumber.of(42));
-
-      expect(array.toString()).toBe('[23]');
-    });
-  });
-
   describe('of', () => {
     it('creates an empty array', () => {
       expect(PDFArray.of([]).toString()).toBe('[]');
@@ -74,13 +63,13 @@ describe('PDFArray', () => {
     });
 
     it('writes array with entries', () => {
-      const array = new PDFArray([PDFName.of('Foo'), PDFNumber.of(23), PDFString.of('Bar')]);
+      const array = PDFArray.of([PDFName.of('Foo'), PDFNumber.of(23), PDFString.of('Bar')]);
 
       expect(write(array)).toBe('[/Foo 23 (Bar)]');
     });
 
     it('inserts line breaks for long arrays', () => {
-      const array = new PDFArray(Array.from({ length: 12 }, (_, i) => PDFName.of('Test-' + i)));
+      const array = PDFArray.of(Array.from({ length: 12 }, (_, i) => PDFName.of('Test-' + i)));
 
       expect(write(array)).toBe(
         '[/Test-0 /Test-1 /Test-2 /Test-3 /Test-4 /Test-5 /Test-6 /Test-7 /Test-8 /Test-9\n' +

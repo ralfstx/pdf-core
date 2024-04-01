@@ -5,7 +5,7 @@ import { PDFWriter } from './PDFWriter.ts';
 import { toPDFObject } from './utils.ts';
 
 export class PDFDict extends PDFObject {
-  #map: Map<string, PDFObject>;
+  #map = new Map<string, PDFObject>();
 
   static of(object: Record<string, PDFObject | string | number | boolean>): PDFDict {
     const dict = new PDFDict();
@@ -13,16 +13,6 @@ export class PDFDict extends PDFObject {
       dict.set(key, value);
     }
     return dict;
-  }
-
-  constructor(entries?: Map<PDFName | string, PDFObject>) {
-    super();
-    this.#map = new Map();
-    if (entries) {
-      for (const [key, value] of entries.entries()) {
-        this.set(key, value);
-      }
-    }
   }
 
   set(name: PDFName | string, value: PDFObject | string | number | boolean) {

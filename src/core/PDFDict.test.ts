@@ -3,30 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { PDFArray } from './PDFArray.ts';
 import { PDFDict } from './PDFDict.ts';
 import { PDFNumber } from './PDFNumber.ts';
-import { PDFObject } from './PDFObject.ts';
 import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
 
 describe('PDFDict', () => {
-  describe('constructor', () => {
-    it('creates dict from Map', () => {
-      const map = new Map<string, PDFObject>();
-      map.set('Foo', PDFString.of('Bar'));
-      map.set('Bar', PDFNumber.of(42));
-      const dict = new PDFDict(map);
-
-      expect(dict.get('Foo')).toEqual(PDFString.of('Bar'));
-      expect(dict.get('Bar')).toEqual(PDFNumber.of(42));
-    });
-
-    it('throws for creates dict from plain object', () => {
-      const map = new Map<string, PDFObject>();
-      map.set('👽', PDFNumber.of(23));
-
-      expect(() => new PDFDict(map)).toThrow('multi-byte character');
-    });
-  });
-
   describe('of', () => {
     it('creates dict from plain object', () => {
       const dict = PDFDict.of({ Foo: PDFString.of('Bar'), Bar: PDFNumber.of(42) });

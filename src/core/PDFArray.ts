@@ -4,17 +4,12 @@ import { PDFWriter } from './PDFWriter.ts';
 import { toPDFObject } from './utils.ts';
 
 export class PDFArray extends PDFObject {
-  #elements: PDFObject[];
+  #elements: PDFObject[] = [];
 
   static of(elements: (PDFObject | string | number | boolean)[]): PDFArray {
     const array = new PDFArray();
     array.push(...elements);
     return array;
-  }
-
-  constructor(elements?: PDFObject[]) {
-    super();
-    this.#elements = elements?.slice() ?? [];
   }
 
   push(...elements: (PDFObject | string | number | boolean)[]) {
