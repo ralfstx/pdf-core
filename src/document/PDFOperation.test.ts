@@ -1,3 +1,6 @@
+import { PDFBool } from 'src/core/PDFBool.ts';
+import { PDFName } from 'src/core/PDFName.ts';
+import { PDFNumber } from 'src/core/PDFNumber.ts';
 import { describe, expect, it } from 'vitest';
 
 import { PDFString } from '../core/PDFString.ts';
@@ -12,11 +15,16 @@ describe('PDFOperation', () => {
       expect(op.operands).toEqual([]);
     });
 
-    it('sets operators', () => {
-      const op = new PDFOperation('Tj', PDFString.of('Hello, World!'));
+    it('sets operators of different types', () => {
+      const op = new PDFOperation('Tj', PDFString.of('Hello'), 'World', 23, true);
 
       expect(op.operator).toBe('Tj');
-      expect(op.operands).toEqual([PDFString.of('Hello, World!')]);
+      expect(op.operands).toEqual([
+        PDFString.of('Hello'),
+        PDFName.of('World'),
+        PDFNumber.of(23),
+        PDFBool.True,
+      ]);
     });
   });
 
