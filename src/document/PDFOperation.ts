@@ -1,7 +1,5 @@
-import { PDFBool } from 'src/core/PDFBool.ts';
+import { toPDFObject } from 'src/core/utils.ts';
 
-import { PDFName } from '../core/PDFName.ts';
-import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFObject } from '../core/PDFObject.ts';
 
 export class PDFOperation {
@@ -10,12 +8,7 @@ export class PDFOperation {
 
   constructor(operator: string, ...operands: (string | number | boolean | PDFObject)[]) {
     this.#operator = operator;
-    this.#operands = operands.map((operand) => {
-      if (typeof operand === 'string') return PDFName.of(operand);
-      if (typeof operand === 'number') return PDFNumber.of(operand);
-      if (typeof operand === 'boolean') return PDFBool.of(operand);
-      return operand;
-    });
+    this.#operands = operands.map((operand) => toPDFObject(operand));
   }
 
   get operator() {

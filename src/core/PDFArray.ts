@@ -1,13 +1,12 @@
 import { LEFT_SQUARE_BRACKET, LF, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.ts';
-import { PDFName } from './PDFName.ts';
-import { PDFNumber } from './PDFNumber.ts';
 import { PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
+import { toPDFObject } from './utils.ts';
 
 export class PDFArray extends PDFObject {
   #elements: PDFObject[];
 
-  static of(elements: (PDFObject | string | number)[]): PDFArray {
+  static of(elements: (PDFObject | string | number | boolean)[]): PDFArray {
     const array = new PDFArray();
     for (let idx = 0, len = elements.length; idx < len; idx++) {
       const element = elements[idx];
@@ -21,14 +20,8 @@ export class PDFArray extends PDFObject {
     this.#elements = elements?.slice() ?? [];
   }
 
-  push(element: PDFObject | string | number) {
-    if (typeof element === 'string') {
-      this.#elements.push(PDFName.of(element));
-    } else if (typeof element === 'number') {
-      this.#elements.push(PDFNumber.of(element));
-    } else {
-      this.#elements.push(element);
-    }
+  push(element: PDFObject | string | number | boolean) {
+    this.#elements.push(toPDFObject(element));
   }
 
   size(): number {
