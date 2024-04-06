@@ -67,4 +67,15 @@ describe('PDFNumber', () => {
       expect(write(number)).toBe('0');
     });
   });
+
+  it('exposes immutable number property', () => {
+    expect(Object.getOwnPropertyDescriptors(PDFNumber.of(3.14))).toEqual({
+      number: {
+        value: 3.14,
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      },
+    });
+  });
 });

@@ -77,4 +77,15 @@ describe('PDFArray', () => {
       );
     });
   });
+
+  it('exposes immutable elements property', () => {
+    expect(Object.getOwnPropertyDescriptors(PDFArray.of(['Foo']))).toEqual({
+      elements: {
+        value: [PDFName.of('Foo')],
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      },
+    });
+  });
 });

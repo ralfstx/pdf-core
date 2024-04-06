@@ -2,7 +2,7 @@ import { PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFBool extends PDFObject {
-  readonly #value: boolean;
+  readonly value: boolean;
 
   static readonly True = new PDFBool(true);
   static readonly False = new PDFBool(false);
@@ -13,10 +13,11 @@ export class PDFBool extends PDFObject {
 
   private constructor(value: boolean) {
     super();
-    this.#value = value;
+    this.value = value;
+    Object.freeze(this);
   }
 
   write(writer: PDFWriter): void {
-    writer.appendString(this.#value ? 'true' : 'false');
+    writer.appendString(this.value ? 'true' : 'false');
   }
 }

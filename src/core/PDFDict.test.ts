@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PDFArray } from './PDFArray.ts';
 import { PDFDict } from './PDFDict.ts';
+import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
@@ -9,9 +10,9 @@ import { write } from './test-utils.ts';
 describe('PDFDict', () => {
   describe('of', () => {
     it('creates dict from plain object', () => {
-      const dict = PDFDict.of({ Foo: PDFString.of('Bar'), Bar: PDFNumber.of(42) });
+      const dict = PDFDict.of({ Foo: 'Bar', Bar: 42 });
 
-      expect(dict.toString()).toBe('<<\n  /Foo (Bar)\n  /Bar 42\n>>\n');
+      expect(dict.toString()).toBe('<<\n  /Foo /Bar\n  /Bar 42\n>>\n');
     });
   });
 
@@ -144,6 +145,17 @@ describe('PDFDict', () => {
       dict.set('Foo', PDFDict.of({ Bar: PDFString.of('Baz') }));
 
       expect(write(dict)).toBe('<<\n  /Foo <<\n    /Bar (Baz)\n  >>\n>>\n');
+    });
+  });
+
+  it('exposes immutable entries property', () => {
+    expect(Object.getOwnPropertyDescriptors(PDFDict.of({ foo: 'bar' }))).toEqual({
+      entries: {
+        value: { foo: PDFName.of('bar') },
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      },
     });
   });
 });

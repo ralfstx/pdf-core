@@ -2,7 +2,7 @@ import { PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFNumber extends PDFObject {
-  readonly #str: string;
+  readonly number: number;
 
   static of(value: number): PDFNumber {
     return new PDFNumber(value);
@@ -16,11 +16,12 @@ export class PDFNumber extends PDFObject {
     if (!(value >= -2_147_483_648 && value <= 2_147_483_647)) {
       throw new Error('PDFNumber out of range');
     }
-    const string = value.toFixed(7);
-    this.#str = string.replace(/\.?0+$/, '');
+    this.number = value;
+    Object.freeze(this);
   }
 
   write(writer: PDFWriter): void {
-    writer.appendString(this.#str);
+    const string = this.number.toFixed(7).replace(/\.?0+$/, '');
+    writer.appendString(string);
   }
 }

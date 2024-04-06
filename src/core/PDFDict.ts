@@ -5,7 +5,7 @@ import { PDFWriter } from './PDFWriter.ts';
 import { toPDFObject } from './utils.ts';
 
 export class PDFDict extends PDFObject {
-  #map = new Map<string, PDFObject>();
+  private readonly entries: Record<string, PDFObject>;
 
   static of(object: Record<string, PDFObject | string | number | boolean>): PDFDict {
     const dict = new PDFDict();
@@ -15,14 +15,22 @@ export class PDFDict extends PDFObject {
     return dict;
   }
 
+  constructor() {
+    super();
+    this.entries = {};
+    Object.freeze(this);
+  }
+
   set(name: PDFName | string, value: PDFObject | string | number | boolean) {
     // Convert to PDFName to ensure valid string
-    this.#map.set(PDFName.of(name).name, toPDFObject(value));
+    const key = PDFName.of(name).name;
+    this.entries[key] = toPDFObject(value);
   }
 
   get(name: PDFName | string): PDFObject | undefined {
     // Convert to PDFName to ensure valid string
-    return this.#map.get(PDFName.of(name).name);
+    const key = PDFName.of(name).name;
+    return this.entries[key];
   }
 
   update(name: PDFName | string, updater: (prev: PDFObject | undefined) => PDFObject): PDFObject {
@@ -35,13 +43,13 @@ export class PDFDict extends PDFObject {
   }
 
   size(): number {
-    return this.#map.size;
+    return Object.keys(this.entries).length;
   }
 
   write(writer: PDFWriter) {
     writer.appendString('<<\n');
     writer.indent();
-    for (const [name, value] of this.#map.entries()) {
+    for (const [name, value] of Object.entries(this.entries)) {
       writer.appendIndent();
       PDFName.of(name).write(writer);
       writer.appendByte(SPACE);

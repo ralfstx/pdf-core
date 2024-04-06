@@ -55,4 +55,21 @@ describe('PDFString', () => {
       expect(write(PDFString.hex('Foo'))).toBe('<466P6P>');
     });
   });
+
+  it('exposes immutable properties string and isHex', () => {
+    expect(Object.getOwnPropertyDescriptors(PDFString.of('Foo'))).toEqual({
+      string: {
+        value: 'Foo',
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      },
+      isHex: {
+        value: false,
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      },
+    });
+  });
 });

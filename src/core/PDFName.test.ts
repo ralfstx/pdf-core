@@ -64,4 +64,15 @@ describe('PDFName', () => {
       expect(write(name)).toBe('/Foo#23bar');
     });
   });
+
+  it('exposes immutable name property', () => {
+    expect(Object.getOwnPropertyDescriptors(PDFName.of('Foo'))).toEqual({
+      name: {
+        value: 'Foo',
+        writable: false,
+        enumerable: true,
+        configurable: false,
+      },
+    });
+  });
 });

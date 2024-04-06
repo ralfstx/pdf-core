@@ -16,8 +16,8 @@ import { PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
 
 export class PDFString extends PDFObject {
-  readonly #str: string;
-  readonly #hex: boolean;
+  readonly string: string;
+  readonly isHex: boolean;
 
   static of(value: string): PDFString {
     return new PDFString(value);
@@ -29,18 +29,19 @@ export class PDFString extends PDFObject {
 
   private constructor(value: string, hex = false) {
     super();
-    this.#str = value;
-    this.#hex = hex;
-    for (let idx = 0, len = this.#str.length; idx < len; idx++) {
-      const byte = this.#str.charCodeAt(idx);
+    this.string = value;
+    this.isHex = hex;
+    for (let idx = 0, len = this.string.length; idx < len; idx++) {
+      const byte = this.string.charCodeAt(idx);
       if (byte > 255) {
         throw new Error('PDFString cannot contain multi-byte characters');
       }
     }
+    Object.freeze(this);
   }
 
   write(writer: PDFWriter) {
-    if (this.#hex) {
+    if (this.isHex) {
       this.#writeHexString(writer);
     } else {
       this.#writeLiteralString(writer);
@@ -49,8 +50,8 @@ export class PDFString extends PDFObject {
 
   #writeHexString(writer: PDFWriter) {
     writer.appendByte(LT);
-    for (let idx = 0, len = this.#str.length; idx < len; idx++) {
-      const byte = this.#str.charCodeAt(idx);
+    for (let idx = 0, len = this.string.length; idx < len; idx++) {
+      const byte = this.string.charCodeAt(idx);
       writer.appendByte(digit(byte >> 4));
       writer.appendByte(digit(byte & 0x0f));
     }
@@ -59,8 +60,8 @@ export class PDFString extends PDFObject {
 
   #writeLiteralString(writer: PDFWriter) {
     writer.appendByte(LEFT_PAREN);
-    for (let idx = 0, len = this.#str.length; idx < len; idx++) {
-      const byte = this.#str.charCodeAt(idx);
+    for (let idx = 0, len = this.string.length; idx < len; idx++) {
+      const byte = this.string.charCodeAt(idx);
       if (byte === BACKSLASH) {
         writer.appendBytes([BACKSLASH, BACKSLASH]);
       } else if (byte === LF) {
