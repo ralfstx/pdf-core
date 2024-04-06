@@ -7,7 +7,7 @@ import { PDFWriter } from '../core/PDFWriter.ts';
 import { PDFContext } from './PDFContext.ts';
 import { PDFFont } from './PDFFont.ts';
 import { PDFPage } from './PDFPage.ts';
-import { PDFXRef } from './PDFXRef.ts';
+import { PDFXRefSection } from './PDFXRefSection.ts';
 
 export class PDFDocument {
   readonly context: PDFContext;
@@ -63,7 +63,7 @@ export class PDFDocument {
   }
 
   #writeObjects(writer: PDFWriter) {
-    const xref = new PDFXRef();
+    const xref = new PDFXRefSection();
     xref.addEntry(new PDFRef(0, 65535), 0, true);
     for (const [ref, obj] of this.context.objects()) {
       const offset = writer.position;
@@ -76,7 +76,7 @@ export class PDFDocument {
     return xref;
   }
 
-  #writeXRef(writer: PDFWriter, xref: PDFXRef) {
+  #writeXRef(writer: PDFWriter, xref: PDFXRefSection) {
     const offset = writer.position;
     xref.write(writer);
     return offset;
