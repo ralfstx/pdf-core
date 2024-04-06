@@ -7,6 +7,20 @@ import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
 
 describe('PDFArray', () => {
+  describe('constructor', () => {
+    it('creates empty instance', () => {
+      const array = new PDFArray();
+
+      expect(write(array)).toBe('[]');
+    });
+
+    it('creates instance from PDFObject[]', () => {
+      const array = new PDFArray([PDFName.of('Foo'), PDFNumber.of(23), PDFString.of('Bar')]);
+
+      expect(write(array)).toBe('[/Foo 23 (Bar)]');
+    });
+  });
+
   describe('of', () => {
     it('creates an empty array', () => {
       expect(PDFArray.of([]).toString()).toBe('[]');

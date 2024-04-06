@@ -7,14 +7,12 @@ export class PDFArray extends PDFObject {
   private readonly elements: PDFObject[];
 
   static of(elements: (PDFObject | string | number | boolean)[]): PDFArray {
-    const array = new PDFArray();
-    array.push(...elements);
-    return array;
+    return new PDFArray(elements.map((element) => toPDFObject(element)));
   }
 
-  constructor() {
+  constructor(elements?: PDFObject[]) {
     super();
-    this.elements = [];
+    this.elements = elements?.slice() ?? [];
     Object.freeze(this);
   }
 
