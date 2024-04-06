@@ -1,6 +1,5 @@
 import { PDFArray } from 'src/core/PDFArray.ts';
 import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFName } from 'src/core/PDFName.ts';
 import { PDFNumber } from 'src/core/PDFNumber.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 import { PDFWriter } from 'src/core/PDFWriter.ts';
@@ -12,45 +11,38 @@ import { PDFXRefSection } from './PDFXRefSection.ts';
 
 export class PDFDocument {
   readonly context: PDFContext;
-  readonly #catalog: PDFDict;
-  readonly #catalogRef: PDFRef;
-  readonly #pages: PDFDict;
-  readonly #pagesRef: PDFRef;
-  readonly #fonts: PDFFont[];
+  readonly pagesDict: PDFDict;
+  readonly pagesRef: PDFRef;
+  readonly catalog: PDFDict;
+  readonly catalogRef: PDFRef;
+  readonly #fonts: PDFFont[] = [];
 
   constructor() {
     this.context = new PDFContext();
-    this.#catalog = PDFDict.of({
-      Type: PDFName.of('Catalog'),
-    });
-    this.#catalogRef = this.context.addObject(this.#catalog);
-    this.#pages = PDFDict.of({
-      Type: PDFName.of('Pages'),
-      Kids: new PDFArray(),
-    });
-    this.#pagesRef = this.context.addObject(this.#pages);
-    this.#catalog.set(PDFName.of('Pages'), this.#pagesRef);
-    this.#fonts = [];
+    this.catalog = new PDFDict();
+    this.catalog.set('Type', 'Catalog');
+    this.catalogRef = this.context.addObject(this.catalog);
+    this.pagesDict = new PDFDict();
+    this.pagesDict.set('Type', 'Pages');
+    this.pagesDict.set('Kids', new PDFArray());
+    this.pagesRef = this.context.addObject(this.pagesDict);
+    this.catalog.set('Pages', this.pagesRef);
   }
 
-  addPage(width: number, height: number): PDFPage {
-    const pageDict = PDFDict.of({
-      Type: PDFName.of('Page'),
-      Parent: this.#pagesRef,
-    });
-    const pageRef = this.context.addObject(pageDict);
-    const kids = this.#pages.get('Kids') as PDFArray;
+  addPage(page: PDFPage) {
+    const pageRef = this.context.addObject(page.pageDict);
+    const kids = this.pagesDict.get('Kids') as PDFArray;
     kids.push(pageRef);
-    this.#pages.set('Count', PDFNumber.of(kids.size()));
-    return new PDFPage(this, pageDict, width, height);
+    this.pagesDict.set('Count', kids.size());
+    page._addToDocument(this);
   }
 
-  addFont(pdfFont: PDFFont) {
-    this.#fonts.push(pdfFont);
-    return pdfFont.embed(this);
+  addFont(font: PDFFont) {
+    this.#fonts.push(font);
+    return font.embed(this);
   }
 
-  save() {
+  write() {
     const writer = new PDFWriter();
     this.#writeHeader(writer);
     const xref = this.#writeObjects(writer);
@@ -87,7 +79,7 @@ export class PDFDocument {
     writer.appendString('trailer\n');
     PDFDict.of({
       Size: PDFNumber.of(this.context.size + 1),
-      Root: this.#catalogRef,
+      Root: this.catalogRef,
     }).write(writer);
     writer.appendString('startxref\n');
     writer.appendString(`${xrefOffset}\n`);

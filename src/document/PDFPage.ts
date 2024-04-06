@@ -5,23 +5,29 @@ import { PDFRef } from 'src/core/PDFRef.ts';
 
 import { PDFContentStream } from './PDFContentStream.ts';
 import { PDFDocument } from './PDFDocument.ts';
+import { PDFOperation } from './PDFOperation.ts';
 
 export class PDFPage {
-  readonly document: PDFDocument;
-  readonly pageDict: PDFDict;
-  readonly resourcesDict: PDFDict;
   readonly width: number;
   readonly height: number;
-  #contentStream: PDFContentStream | undefined;
+  readonly pageDict: PDFDict;
+  readonly resourcesDict: PDFDict;
+  readonly contentStream: PDFContentStream;
+  #document: PDFDocument | undefined;
 
-  constructor(document: PDFDocument, dict: PDFDict, width: number, height: number) {
-    this.document = document;
-    this.pageDict = dict;
+  constructor(width: number, height: number) {
     this.width = width;
     this.height = height;
+    this.pageDict = new PDFDict();
     this.resourcesDict = new PDFDict();
+    this.pageDict.set('Type', 'Page');
     this.pageDict.set('Resources', this.resourcesDict);
     this.pageDict.set('MediaBox', PDFArray.of([0, 0, width, height]));
+    this.contentStream = new PDFContentStream();
+  }
+
+  get document() {
+    return this.#document;
   }
 
   addFont(fontRef: PDFRef) {
@@ -31,12 +37,21 @@ export class PDFPage {
     return name;
   }
 
-  getContentStream() {
-    if (!this.#contentStream) {
-      this.#contentStream = new PDFContentStream();
-      const contentRef = this.document.context.addObject(this.#contentStream);
-      this.pageDict.set('Contents', contentRef);
-    }
-    return this.#contentStream;
+  append(operation: PDFOperation) {
+    this.contentStream.append(operation);
+  }
+
+  /**
+   * This method is called internally.
+   * To add a page to a PDFDocument, call `addPage()` on the PDFDocument.
+   */
+  _addToDocument(document: PDFDocument) {
+    if (this.#document) throw new Error('PDFPage already added to a PDFDocument');
+    this.#document = document;
+    // register parent
+    this.pageDict.set('Parent', document.pagesRef);
+    // register content stream
+    const contentRef = document.context.addObject(this.contentStream);
+    this.pageDict.set('Contents', contentRef);
   }
 }
