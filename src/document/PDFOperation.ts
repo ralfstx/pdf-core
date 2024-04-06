@@ -1,6 +1,5 @@
+import { PDFObject } from 'src/core/PDFObject.ts';
 import { toPDFObject } from 'src/core/utils.ts';
-
-import { PDFObject } from '../core/PDFObject.ts';
 
 export class PDFOperation {
   readonly operator: string;

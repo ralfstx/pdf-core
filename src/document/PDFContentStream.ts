@@ -1,4 +1,5 @@
-import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
+import { FlateDecodeFilter, PDFStream } from 'src/core/PDFStream.ts';
+
 import { PDFOperation } from './PDFOperation.ts';
 
 export class PDFContentStream extends PDFStream {

@@ -1,6 +1,7 @@
-import { PDFDict } from '../core/PDFDict.ts';
-import { PDFName } from '../core/PDFName.ts';
-import { PDFRef } from '../core/PDFRef.ts';
+import { PDFDict } from 'src/core/PDFDict.ts';
+import { PDFName } from 'src/core/PDFName.ts';
+import { PDFRef } from 'src/core/PDFRef.ts';
+
 import { PDFDocument } from './PDFDocument.ts';
 
 export type StandardFontName =

@@ -1,5 +1,5 @@
-import { PDFRef } from '../core/PDFRef.ts';
-import { PDFWriter } from '../core/PDFWriter.ts';
+import { PDFRef } from 'src/core/PDFRef.ts';
+import { PDFWriter } from 'src/core/PDFWriter.ts';
 
 type Entry = {
   ref: PDFRef;

@@ -1,3 +1,4 @@
+/* eslint-disable import/no-relative-parent-imports */
 /* eslint-disable no-console */
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';

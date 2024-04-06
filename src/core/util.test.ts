@@ -1,4 +1,4 @@
-import { toPDFObject } from 'src/core/utils.ts';
+import { toPDFObject } from './utils.ts';
 import { describe, expect, it } from 'vitest';
 
 import { PDFBool } from './PDFBool.ts';
