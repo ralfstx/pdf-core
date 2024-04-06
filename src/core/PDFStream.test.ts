@@ -58,6 +58,21 @@ describe('PDFStream', () => {
       expect(write(stream)).toBe('<<\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
     });
   });
+
+  it('provides access to content and length', () => {
+    const stream = new PDFStream(new Uint8Array([0x01, 0x02]));
+    stream.appendBytes(new Uint8Array([0x03, 0x04]));
+
+    expect(stream.content).toEqual(new Uint8Array([0x01, 0x02, 0x03, 0x04]));
+    expect(stream.length).toBe(4);
+  });
+
+  it('exposes filter property', () => {
+    const filter = { name: 'Test', encode: (content: Uint8Array) => content.slice(0, -1) };
+    const stream = new PDFStream(new Uint8Array([0x46, 0x6f, 0x6f]), { filter });
+
+    expect(stream.filter).toBe(filter);
+  });
 });
 
 describe('FlateDecodeFilter', () => {

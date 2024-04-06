@@ -22,35 +22,43 @@ export class FlateDecodeFilter implements StreamFilter {
 }
 
 export class PDFStream extends PDFObject {
-  #contents: Uint8Array;
+  readonly filter: StreamFilter | undefined;
+  #buffer: Uint8Array;
   #pos: number;
-  #filter: StreamFilter | undefined;
 
   constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
     super();
-    this.#contents = contents ?? new Uint8Array(1024);
-    this.#pos = contents ? this.#contents.byteLength : 0;
-    this.#filter = opts?.filter;
+    this.filter = opts?.filter;
+    this.#buffer = contents ?? new Uint8Array(1024);
+    this.#pos = 0;
+    if (contents) this.appendBytes(contents);
   }
 
   appendBytes(bytes: Uint8Array) {
     const newSize = this.#pos + bytes.byteLength;
-    if (newSize > this.#contents.byteLength) {
-      const newContents = new Uint8Array(newSize * 1.5);
-      newContents.set(this.#contents);
-      this.#contents = newContents;
+    if (newSize > this.#buffer.byteLength) {
+      const newBuffer = new Uint8Array(newSize * 1.5);
+      newBuffer.set(this.#buffer);
+      this.#buffer = newBuffer;
     }
-    this.#contents.set(bytes, this.#pos);
+    this.#buffer.set(bytes, this.#pos);
     this.#pos += bytes.byteLength;
   }
 
+  get content() {
+    return this.#buffer.slice(0, this.#pos);
+  }
+
+  get length() {
+    return this.#pos;
+  }
+
   write(writer: PDFWriter) {
+    const encoded = this.filter ? this.filter.encode(this.content) : this.content;
     const dict = new PDFDict();
-    const content = this.#contents.slice(0, this.#pos);
-    const encoded = this.#filter ? this.#filter.encode(content) : content;
     dict.set('Length', PDFNumber.of(encoded.byteLength));
-    if (this.#filter) {
-      dict.set('Filter', PDFName.of(this.#filter.name));
+    if (this.filter) {
+      dict.set('Filter', PDFName.of(this.filter.name));
     }
     dict.write(writer);
     writer.appendString('stream\n');
