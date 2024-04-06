@@ -1,10 +1,10 @@
-import { toPDFObject } from './utils.ts';
 import { describe, expect, it } from 'vitest';
 
 import { PDFBool } from './PDFBool.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFString } from './PDFString.ts';
+import { toPDFObject } from './utils.ts';
 
 describe('toPDFObject', () => {
   it('converts string to PDFName', () => {

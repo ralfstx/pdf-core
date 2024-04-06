@@ -6,9 +6,9 @@ import { join } from 'node:path';
 import process from 'node:process';
 
 import { PDFString } from '../src/core/PDFString.ts';
-import { PDFEmbeddedFont } from '../src/document/PDFEmbeddedFont.ts';
 import { PDFOperation } from '../src/document/PDFOperation.ts';
-import { PDFStandardFont } from '../src/document/PDFStandardFont.ts';
+import { PDFEmbeddedFont } from '../src/font/PDFEmbeddedFont.ts';
+import { PDFStandardFont } from '../src/font/PDFStandardFont.ts';
 import { PDFDocument, PDFPage } from '../src/index.ts';
 
 main().catch((error) => {

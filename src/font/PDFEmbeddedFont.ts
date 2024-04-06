@@ -7,9 +7,9 @@ import { PDFName } from 'src/core/PDFName.ts';
 import { PDFNumber } from 'src/core/PDFNumber.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 import { FlateDecodeFilter, PDFStream } from 'src/core/PDFStream.ts';
+import { PDFDocument } from 'src/document/PDFDocument.ts';
 
 import { deriveFontFlags } from './FontFlags.ts';
-import { PDFDocument } from './PDFDocument.ts';
 
 /**
  * Represents an font that is embedded in a PDFDocument.
