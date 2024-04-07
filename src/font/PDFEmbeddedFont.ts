@@ -3,22 +3,22 @@ import { Buffer } from 'node:buffer';
 import { create, Font } from 'fontkit';
 import { PDFArray } from 'src/core/PDFArray.ts';
 import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFName } from 'src/core/PDFName.ts';
-import { PDFNumber } from 'src/core/PDFNumber.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 import { FlateDecodeFilter, PDFStream } from 'src/core/PDFStream.ts';
 import { PDFDocument } from 'src/document/PDFDocument.ts';
 
 import { deriveFontFlags } from './FontFlags.ts';
+import { PDFFont } from './PDFFont.ts';
 
 /**
  * Represents an font that is embedded in a PDFDocument.
  */
-export class PDFEmbeddedFont {
+export class PDFEmbeddedFont implements PDFFont {
   readonly font: Font;
   readonly data: Uint8Array;
   readonly scale: number;
   readonly name: string;
+  #fontObjectRef: PDFRef | undefined;
 
   constructor(data: ArrayBufferLike) {
     this.data = new Uint8Array(data);
@@ -31,19 +31,23 @@ export class PDFEmbeddedFont {
     if (type !== 'TTF') throw new Error(`Unsupported font type: ${type}`);
   }
 
-  embed(doc: PDFDocument): PDFRef {
+  _addToDocument(document: PDFDocument): PDFRef {
+    return (this.#fontObjectRef ??= this.#registerFont(document));
+  }
+
+  #registerFont(document: PDFDocument): PDFRef {
     const fontObject = new PDFDict();
-    const fontObjectRef = doc.context.addObject(fontObject);
+    const fontObjectRef = document.context.addObject(fontObject);
 
     const fontDescriptor = new PDFDict();
-    const fontDescriptorRef = doc.context.addObject(fontDescriptor);
+    const fontDescriptorRef = document.context.addObject(fontDescriptor);
 
     // PDF 1.7 recommends to store the widths as an indirect object
     const fontWidths = PDFArray.of(this.#computeWidths());
-    const fontWidthsRef = doc.context.addObject(fontWidths);
+    const fontWidthsRef = document.context.addObject(fontWidths);
 
     const fontFile = new PDFStream(this.data, { filter: new FlateDecodeFilter() });
-    const fontFileRef = doc.context.addObject(fontFile);
+    const fontFileRef = document.context.addObject(fontFile);
 
     // Estimate StemV
     // See https://stackoverflow.com/a/35543715/247159
@@ -52,30 +56,27 @@ export class PDFEmbeddedFont {
 
     // font object
 
-    fontObject.set('Type', PDFName.of('Font'));
-    fontObject.set('Subtype', PDFName.of('TrueType'));
+    fontObject.set('Type', 'Font');
+    fontObject.set('Subtype', 'TrueType');
     // PDF 1.7 recommends to use the same name in font object BaseFont and font descriptor FontName
-    fontObject.set('BaseFont', PDFName.of(this.name));
-    fontObject.set('FirstChar', PDFNumber.of(this.font.characterSet[0] ?? 0));
-    fontObject.set('LastChar', PDFNumber.of(this.font.characterSet.at(-1) ?? 0));
+    fontObject.set('BaseFont', this.name);
+    fontObject.set('FirstChar', this.font.characterSet[0] ?? 0);
+    fontObject.set('LastChar', this.font.characterSet.at(-1) ?? 0);
     fontObject.set('Widths', fontWidthsRef);
     fontObject.set('FontDescriptor', fontDescriptorRef);
 
     // font descriptor
 
-    fontDescriptor.set('Type', PDFName.of('FontDescriptor'));
+    fontDescriptor.set('Type', 'FontDescriptor');
     // PDF 1.7 recommends to use the same name in font object BaseFont and font descriptor FontName
-    fontDescriptor.set('FontName', PDFName.of(this.name));
-    fontDescriptor.set('Flags', PDFNumber.of(deriveFontFlags(this.font)));
+    fontDescriptor.set('FontName', this.name);
+    fontDescriptor.set('Flags', deriveFontFlags(this.font));
     fontDescriptor.set('FontBBox', PDFArray.of(this.#getFontBBox()));
-    fontDescriptor.set('ItalicAngle', PDFNumber.of(this.font.italicAngle));
-    fontDescriptor.set('Ascent', PDFNumber.of(this.font.ascent * this.scale));
-    fontDescriptor.set('Descent', PDFNumber.of(this.font.descent * this.scale));
-    fontDescriptor.set(
-      'CapHeight',
-      PDFNumber.of((this.font.capHeight ?? this.font.ascent) * this.scale),
-    );
-    fontDescriptor.set('StemV', PDFNumber.of(stemV));
+    fontDescriptor.set('ItalicAngle', this.font.italicAngle);
+    fontDescriptor.set('Ascent', this.font.ascent * this.scale);
+    fontDescriptor.set('Descent', this.font.descent * this.scale);
+    fontDescriptor.set('CapHeight', (this.font.capHeight ?? this.font.ascent) * this.scale);
+    fontDescriptor.set('StemV', stemV);
     fontDescriptor.set('FontFile2', fontFileRef);
 
     return fontObjectRef;

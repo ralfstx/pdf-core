@@ -8,6 +8,7 @@ import process from 'node:process';
 import { PDFString } from '../src/core/PDFString.ts';
 import { PDFOperation } from '../src/document/PDFOperation.ts';
 import { PDFEmbeddedFont } from '../src/font/PDFEmbeddedFont.ts';
+import { PDFFont } from '../src/font/PDFFont.ts';
 import { PDFStandardFont } from '../src/font/PDFStandardFont.ts';
 import { PDFDocument, PDFPage } from '../src/index.ts';
 
@@ -23,11 +24,21 @@ async function main() {
 async function makeExample() {
   const start = Date.now();
   const doc = new PDFDocument();
+
+  const fonts = {
+    Helvetica: new PDFStandardFont('Helvetica'),
+    DejaVuSans: new PDFEmbeddedFont(readFileSync('./fonts/dejavu/DejaVuSansCondensed.ttf')),
+  };
+
   // A4 in pt: 595.28 x 841.89
-  const page = new PDFPage(595.28, 841.89);
-  doc.addPage(page);
-  createContents(page);
+  const page1 = new PDFPage(595.28, 841.89);
+  createContents(page1, 'Page 1', fonts);
+  doc.addPage(page1);
+  const page2 = new PDFPage(595.28, 841.89);
+  createContents(page2, 'Page 2', fonts);
+  doc.addPage(page2);
   const result = doc.write();
+
   const duration = Date.now() - start;
   const outfile = join('out', 'sample.pdf');
   await mkdir('out', { recursive: true });
@@ -36,23 +47,21 @@ async function makeExample() {
   console.log(`created ${outfile} with ${result.byteLength} bytes (${duration} ms)`);
 }
 
-function createContents(page: PDFPage) {
-  const font1Ref = page.document?.addFont(new PDFStandardFont('Helvetica-Oblique'));
-  const font1Name = page.addFont(font1Ref);
+function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFont>) {
+  const font1Name = page.addFont(fonts.Helvetica);
+  const font2Name = page.addFont(fonts.DejaVuSans);
 
+  // line 1
   page.append(new PDFOperation('BT'));
-  page.append(new PDFOperation('Tf', font1Name, 18));
-  page.append(new PDFOperation('Td', 100, 700));
-  page.append(new PDFOperation('Tj', PDFString.of('Hello, World!')));
+  page.append(new PDFOperation('Tf', font1Name, 12));
+  page.append(new PDFOperation('Td', 50, page.height - 50));
+  page.append(new PDFOperation('Tj', PDFString.of(name)));
   page.append(new PDFOperation('ET'));
 
-  const font2Data = readFileSync('./fonts/dejavu/DejaVuSansCondensed-Oblique.ttf');
-  const font2Ref = page.document?.addFont(new PDFEmbeddedFont(font2Data));
-  const font2Name = page.addFont(font2Ref);
-
+  // line 2
   page.append(new PDFOperation('BT'));
   page.append(new PDFOperation('Tf', font2Name, 18));
-  page.append(new PDFOperation('Td', 100, 600));
+  page.append(new PDFOperation('Td', 50, page.height - 100));
   page.append(new PDFOperation('Tj', PDFString.of('The quick brown fox jumps over the lazy dog.')));
   page.append(new PDFOperation('ET'));
 }

@@ -3,7 +3,6 @@ import { PDFDict } from 'src/core/PDFDict.ts';
 import { PDFNumber } from 'src/core/PDFNumber.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 import { PDFWriter } from 'src/core/PDFWriter.ts';
-import { PDFFont } from 'src/font/PDFFont.ts';
 
 import { PDFContext } from './PDFContext.ts';
 import { PDFPage } from './PDFPage.ts';
@@ -15,7 +14,6 @@ export class PDFDocument {
   readonly pagesRef: PDFRef;
   readonly catalog: PDFDict;
   readonly catalogRef: PDFRef;
-  readonly #fonts: PDFFont[] = [];
 
   constructor() {
     this.context = new PDFContext();
@@ -35,11 +33,6 @@ export class PDFDocument {
     kids.push(pageRef);
     this.pagesDict.set('Count', kids.size());
     page._addToDocument(this);
-  }
-
-  addFont(font: PDFFont) {
-    this.#fonts.push(font);
-    return font.embed(this);
   }
 
   write() {

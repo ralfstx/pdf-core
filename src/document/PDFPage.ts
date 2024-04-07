@@ -1,7 +1,7 @@
 import { PDFArray } from 'src/core/PDFArray.ts';
 import { PDFDict } from 'src/core/PDFDict.ts';
 import { PDFName } from 'src/core/PDFName.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
+import { PDFFont } from 'src/font/PDFFont.ts';
 
 import { PDFContentStream } from './PDFContentStream.ts';
 import { PDFDocument } from './PDFDocument.ts';
@@ -13,6 +13,7 @@ export class PDFPage {
   readonly pageDict: PDFDict;
   readonly resourcesDict: PDFDict;
   readonly contentStream: PDFContentStream;
+  readonly fonts: PDFFont[];
   #document: PDFDocument | undefined;
 
   constructor(width: number, height: number) {
@@ -24,16 +25,13 @@ export class PDFPage {
     this.pageDict.set('Resources', this.resourcesDict);
     this.pageDict.set('MediaBox', PDFArray.of([0, 0, width, height]));
     this.contentStream = new PDFContentStream();
+    this.fonts = [];
   }
 
-  get document() {
-    return this.#document;
-  }
-
-  addFont(fontRef: PDFRef) {
-    const fontsDict = this.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
-    const name = PDFName.of('F' + (fontsDict.size() + 1));
-    fontsDict.set(name, fontRef);
+  addFont(font: PDFFont): PDFName {
+    this.fonts.push(font);
+    const name = PDFName.of('F' + this.fonts.length);
+    this.#registerFont(font, name);
     return name;
   }
 
@@ -48,10 +46,23 @@ export class PDFPage {
   _addToDocument(document: PDFDocument) {
     if (this.#document) throw new Error('PDFPage already added to a PDFDocument');
     this.#document = document;
+    // register fonts
+    if (this.fonts.length > 0) {
+      for (let idx = 0, len = this.fonts.length; idx < len; idx++) {
+        this.#registerFont(this.fonts[idx], PDFName.of('F' + (idx + 1)));
+      }
+    }
     // register parent
     this.pageDict.set('Parent', document.pagesRef);
     // register content stream
     const contentRef = document.context.addObject(this.contentStream);
     this.pageDict.set('Contents', contentRef);
+  }
+
+  #registerFont(font: PDFFont, name: PDFName) {
+    if (!this.#document) return;
+    const fontRef = font._addToDocument(this.#document);
+    const fontsDict = this.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
+    fontsDict.set(name, fontRef);
   }
 }

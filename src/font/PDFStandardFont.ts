@@ -1,7 +1,8 @@
 import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFName } from 'src/core/PDFName.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 import { PDFDocument } from 'src/document/PDFDocument.ts';
+
+import { PDFFont } from './PDFFont.ts';
 
 export type StandardFontName =
   | 'Courier'
@@ -23,20 +24,24 @@ export type StandardFontName =
  * Represents one of the "standard 14 fonts" that are predefined in PDF.
  * See PDF 1.7, section 5.5.1
  */
-export class PDFStandardFont {
+export class PDFStandardFont implements PDFFont {
   readonly name: StandardFontName;
+  #fontObjectRef: PDFRef | undefined;
 
   constructor(name: StandardFontName) {
     this.name = name;
   }
 
-  embed(doc: PDFDocument): PDFRef {
+  _addToDocument(document: PDFDocument): PDFRef {
+    return (this.#fontObjectRef ??= this.#registerFont(document));
+  }
+
+  #registerFont(document: PDFDocument): PDFRef {
     const fontObject = PDFDict.of({
-      Type: PDFName.of('Font'),
-      Subtype: PDFName.of('Type1'),
-      BaseFont: PDFName.of(this.name),
+      Type: 'Font',
+      Subtype: 'Type1',
+      BaseFont: this.name,
     });
-    const fontObjectRef = doc.context.addObject(fontObject);
-    return fontObjectRef;
+    return document.context.addObject(fontObject);
   }
 }
