@@ -23,6 +23,16 @@ describe('PDFDict', () => {
       expect(() => dict.set('👽', PDFNumber.of(23))).toThrow('multi-byte character');
     });
 
+    it('accepts PDFName and string as key', () => {
+      const dict = new PDFDict();
+
+      dict.set('A', 23);
+      dict.set(PDFName.of('B'), 42);
+
+      expect(dict.get('A')).toEqual(PDFNumber.of(23));
+      expect(dict.get('B')).toEqual(PDFNumber.of(42));
+    });
+
     it('sets entry', () => {
       const dict = new PDFDict();
 
@@ -62,6 +72,15 @@ describe('PDFDict', () => {
       const dict = new PDFDict();
 
       expect(() => dict.get('👽')).toThrow('multi-byte character');
+    });
+
+    it('accepts PDFName and string as key', () => {
+      const dict = new PDFDict();
+
+      dict.set('A', 23);
+
+      expect(dict.get('A')).toEqual(PDFNumber.of(23));
+      expect(dict.get(PDFName.of('A'))).toEqual(PDFNumber.of(23));
     });
 
     it('returns undefined for missing entry', () => {

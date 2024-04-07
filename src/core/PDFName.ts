@@ -6,7 +6,7 @@ export class PDFName extends PDFObject {
   readonly name: string;
 
   static of(value: PDFName | string): PDFName {
-    return value instanceof PDFName ? value : new PDFName(value);
+    return typeof value === 'string' ? new PDFName(value) : value;
   }
 
   constructor(value: string) {

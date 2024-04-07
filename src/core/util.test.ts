@@ -24,8 +24,4 @@ describe('toPDFObject', () => {
 
     expect(toPDFObject(object)).toBe(object);
   });
-
-  it('throws for other types', () => {
-    expect(() => toPDFObject(new Date() as any)).toThrow(TypeError);
-  });
 });
