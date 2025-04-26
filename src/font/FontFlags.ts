@@ -1,4 +1,4 @@
-import { Font } from 'fontkit';
+import { type Font } from 'fontkit';
 
 // From the PDF 1.7 spec, section 5.7.1 Font Descriptor Flags
 const bitFlags = {

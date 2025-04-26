@@ -1,6 +1,6 @@
 import { FlateDecodeFilter, PDFStream } from 'src/core/PDFStream.ts';
 
-import { PDFOperation } from './PDFOperation.ts';
+import { type PDFOperation } from './PDFOperation.ts';
 
 export class PDFContentStream extends PDFStream {
   constructor(opts?: { compress?: boolean }) {

@@ -1,4 +1,4 @@
-import { PDFObject } from 'src/core/PDFObject.ts';
+import { type PDFObject } from 'src/core/PDFObject.ts';
 import { toPDFObject } from 'src/core/utils.ts';
 
 export class PDFOperation {

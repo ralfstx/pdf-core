@@ -4,7 +4,7 @@ import { PDFDict } from './PDFDict.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFObject } from './PDFObject.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { type PDFWriter } from './PDFWriter.ts';
 
 export type StreamFilter = {
   readonly name: string;

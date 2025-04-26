@@ -5,7 +5,7 @@ import { PDFRef } from 'src/core/PDFRef.ts';
 import { PDFWriter } from 'src/core/PDFWriter.ts';
 
 import { PDFContext } from './PDFContext.ts';
-import { PDFPage } from './PDFPage.ts';
+import { type PDFPage } from './PDFPage.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';
 
 export class PDFDocument {

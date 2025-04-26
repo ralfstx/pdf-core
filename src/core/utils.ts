@@ -1,7 +1,7 @@
 import { PDFBool } from './PDFBool.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
-import { PDFObject } from './PDFObject.ts';
+import { type PDFObject } from './PDFObject.ts';
 
 export function toPDFObject(value: PDFObject | string | number | boolean) {
   if (typeof value === 'string') return PDFName.of(value);

@@ -1,8 +1,8 @@
 import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
-import { PDFDocument } from 'src/document/PDFDocument.ts';
+import { type PDFRef } from 'src/core/PDFRef.ts';
+import { type PDFDocument } from 'src/document/PDFDocument.ts';
 
-import { PDFFont } from './PDFFont.ts';
+import { type PDFFont } from './PDFFont.ts';
 
 export type StandardFontName =
   | 'Courier'

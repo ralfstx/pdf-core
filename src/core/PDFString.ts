@@ -13,7 +13,7 @@ import {
   TAB,
 } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { type PDFWriter } from './PDFWriter.ts';
 
 export class PDFString extends PDFObject {
   readonly string: string;

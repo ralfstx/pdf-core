@@ -1,6 +1,6 @@
 import { DIGIT_ZERO, NUMBER_SIGN, SLASH } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { type PDFWriter } from './PDFWriter.ts';
 
 export class PDFName extends PDFObject {
   readonly name: string;

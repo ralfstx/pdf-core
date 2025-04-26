@@ -1,6 +1,6 @@
 import { LEFT_SQUARE_BRACKET, LF, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { type PDFWriter } from './PDFWriter.ts';
 import { toPDFObject } from './utils.ts';
 
 export class PDFArray extends PDFObject {

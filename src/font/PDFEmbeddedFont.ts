@@ -1,14 +1,14 @@
 import { Buffer } from 'node:buffer';
 
-import { create, Font } from 'fontkit';
+import { create, type Font } from 'fontkit';
 import { PDFArray } from 'src/core/PDFArray.ts';
 import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
+import { type PDFRef } from 'src/core/PDFRef.ts';
 import { FlateDecodeFilter, PDFStream } from 'src/core/PDFStream.ts';
-import { PDFDocument } from 'src/document/PDFDocument.ts';
+import { type PDFDocument } from 'src/document/PDFDocument.ts';
 
 import { deriveFontFlags } from './FontFlags.ts';
-import { PDFFont } from './PDFFont.ts';
+import { type PDFFont } from './PDFFont.ts';
 
 /**
  * Represents an font that is embedded in a PDFDocument.

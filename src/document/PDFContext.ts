@@ -1,4 +1,4 @@
-import { PDFObject } from 'src/core/PDFObject.ts';
+import { type PDFObject } from 'src/core/PDFObject.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 
 export class PDFContext {

@@ -1,11 +1,11 @@
 import { PDFArray } from 'src/core/PDFArray.ts';
 import { PDFDict } from 'src/core/PDFDict.ts';
 import { PDFName } from 'src/core/PDFName.ts';
-import { PDFFont } from 'src/font/PDFFont.ts';
+import { type PDFFont } from 'src/font/PDFFont.ts';
 
 import { PDFContentStream } from './PDFContentStream.ts';
-import { PDFDocument } from './PDFDocument.ts';
-import { PDFOperation } from './PDFOperation.ts';
+import { type PDFDocument } from './PDFDocument.ts';
+import { type PDFOperation } from './PDFOperation.ts';
 
 export class PDFPage {
   readonly width: number;

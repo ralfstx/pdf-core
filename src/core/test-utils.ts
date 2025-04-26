@@ -1,4 +1,4 @@
-import { PDFObject } from './PDFObject.ts';
+import { type PDFObject } from './PDFObject.ts';
 import { PDFWriter } from './PDFWriter.ts';
 
 export function write(obj: PDFObject): string {

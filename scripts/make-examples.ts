@@ -8,7 +8,7 @@ import process from 'node:process';
 import { PDFString } from '../src/core/PDFString.ts';
 import { PDFOperation } from '../src/document/PDFOperation.ts';
 import { PDFEmbeddedFont } from '../src/font/PDFEmbeddedFont.ts';
-import { PDFFont } from '../src/font/PDFFont.ts';
+import { type PDFFont } from '../src/font/PDFFont.ts';
 import { PDFStandardFont } from '../src/font/PDFStandardFont.ts';
 import { PDFDocument, PDFPage } from '../src/index.ts';
 

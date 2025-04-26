@@ -1,5 +1,5 @@
 import { PDFObject } from './PDFObject.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import { type PDFWriter } from './PDFWriter.ts';
 
 export class PDFNumber extends PDFObject {
   readonly number: number;

@@ -3,7 +3,7 @@ import { PDFDict } from 'src/core/PDFDict.ts';
 import { PDFName } from 'src/core/PDFName.ts';
 import { PDFRef } from 'src/core/PDFRef.ts';
 import { write } from 'src/core/test-utils.ts';
-import { PDFFont } from 'src/font/PDFFont.ts';
+import { type PDFFont } from 'src/font/PDFFont.ts';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PDFDocument } from './PDFDocument.ts';
