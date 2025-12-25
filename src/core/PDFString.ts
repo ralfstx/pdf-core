@@ -52,8 +52,8 @@ export class PDFString extends PDFObject {
     writer.appendByte(LT);
     for (let idx = 0, len = this.string.length; idx < len; idx++) {
       const byte = this.string.charCodeAt(idx);
-      writer.appendByte(digit(byte >> 4));
-      writer.appendByte(digit(byte & 0x0f));
+      writer.appendByte(hexDigit(byte >> 4));
+      writer.appendByte(hexDigit(byte & 0x0f));
     }
     writer.appendByte(GT);
   }
@@ -79,7 +79,12 @@ export class PDFString extends PDFObject {
         writer.appendBytes([BACKSLASH, byte]);
       } else if (byte > 126) {
         // octal escape
-        writer.appendBytes([BACKSLASH, digit(byte >> 6), digit((byte >> 3) & 7), digit(byte & 7)]);
+        writer.appendBytes([
+          BACKSLASH,
+          hexDigit(byte >> 6),
+          hexDigit((byte >> 3) & 7),
+          hexDigit(byte & 7),
+        ]);
       } else {
         writer.appendByte(byte);
       }
@@ -88,6 +93,6 @@ export class PDFString extends PDFObject {
   }
 }
 
-function digit(n: number): number {
-  return n < 10 ? DIGIT_ZERO + n : CAPITAL_LETTER_A + n;
+function hexDigit(n: number): number {
+  return n < 10 ? DIGIT_ZERO + n : CAPITAL_LETTER_A + (n - 10);
 }

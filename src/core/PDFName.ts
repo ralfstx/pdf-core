@@ -1,4 +1,4 @@
-import { DIGIT_ZERO, NUMBER_SIGN, SLASH } from './Chars.ts';
+import { CAPITAL_LETTER_A, DIGIT_ZERO, NUMBER_SIGN, SLASH } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
 import { type PDFWriter } from './PDFWriter.ts';
 
@@ -30,11 +30,15 @@ export class PDFName extends PDFObject {
       const byte = this.name.charCodeAt(idx);
       if (byte < 0x21 || byte > 0x7e || byte === NUMBER_SIGN) {
         writer.appendByte(NUMBER_SIGN);
-        writer.appendByte(DIGIT_ZERO + (byte >> 4));
-        writer.appendByte(DIGIT_ZERO + (byte & 0xf));
+        writer.appendByte(hexDigit(byte >> 4));
+        writer.appendByte(hexDigit(byte & 0xf));
       } else {
         writer.appendByte(byte);
       }
     }
   }
+}
+
+function hexDigit(n: number): number {
+  return n < 10 ? DIGIT_ZERO + n : CAPITAL_LETTER_A + (n - 10);
 }

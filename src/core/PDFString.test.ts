@@ -52,7 +52,7 @@ describe('PDFString', () => {
     });
 
     it('writes string with regular characters', () => {
-      expect(write(PDFString.hex('Foo'))).toBe('<466P6P>');
+      expect(write(PDFString.hex('Foo'))).toBe('<466F6F>');
     });
   });
 

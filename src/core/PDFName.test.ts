@@ -63,6 +63,12 @@ describe('PDFName', () => {
 
       expect(write(name)).toBe('/Foo#23bar');
     });
+
+    it('escapes high-byte characters with correct hex digits A-F', () => {
+      const name = PDFName.of('Foo\xAB\xCD\xEF');
+
+      expect(write(name)).toBe('/Foo#AB#CD#EF');
+    });
   });
 
   it('exposes immutable name property', () => {
