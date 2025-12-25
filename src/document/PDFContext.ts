@@ -1,5 +1,5 @@
-import { type PDFObject } from 'src/core/PDFObject.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
+import { type PDFObject } from '../core/PDFObject.ts';
+import { PDFRef } from '../core/PDFRef.ts';
 
 export class PDFContext {
   #nextObjectNumber = 1;

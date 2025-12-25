@@ -1,9 +1,9 @@
-import { PDFBool } from 'src/core/PDFBool.ts';
-import { PDFName } from 'src/core/PDFName.ts';
-import { PDFNumber } from 'src/core/PDFNumber.ts';
-import { PDFString } from 'src/core/PDFString.ts';
 import { describe, expect, it } from 'vitest';
 
+import { PDFBool } from '../core/PDFBool.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFNumber } from '../core/PDFNumber.ts';
+import { PDFString } from '../core/PDFString.ts';
 import { PDFOperation } from './PDFOperation.ts';
 
 describe('PDFOperation', () => {

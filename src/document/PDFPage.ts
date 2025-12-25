@@ -1,8 +1,7 @@
-import { PDFArray } from 'src/core/PDFArray.ts';
-import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFName } from 'src/core/PDFName.ts';
-import { type PDFFont } from 'src/font/PDFFont.ts';
-
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { type PDFFont } from '../font/PDFFont.ts';
 import { PDFContentStream } from './PDFContentStream.ts';
 import { type PDFDocument } from './PDFDocument.ts';
 import { type PDFOperation } from './PDFOperation.ts';

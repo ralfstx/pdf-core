@@ -26,9 +26,10 @@
   },
   "scripts": {
     "start": "tsx --watch scripts/make-examples.ts",
-    "build": "tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:fontkit",
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",
+    "build": "tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:fontkit",
+    "verify": "npm run lint && npm run test && npm run build",
     "format": "prettier --write .",
     "coverage": "vitest --coverage --run "
   },

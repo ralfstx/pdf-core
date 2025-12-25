@@ -21,13 +21,14 @@ export function deriveFontFlags(font: Font): number {
   // Assume the font does not use the Adobe standard Latin character set
   flipBit(bitFlags.symbolic);
   // post table is not exposed in fontkit types
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
   if ((font as any).post?.isFixedPitch) flipBit(bitFlags.fixedPitch);
   // https://learn.microsoft.com/en-us/typography/opentype/spec/ibmfc#sfamilyclass
   const familyClass = font['OS/2']?.sFamilyClass ?? 0;
   if (1 <= familyClass && familyClass <= 7) flipBit(bitFlags.serif);
   if (familyClass === 10) flipBit(bitFlags.script);
   // head table is not exposed in fontkit types
-  const macStyle = (font as any).head?.macStyle;
-  if (macStyle?.italic) flipBit(bitFlags.italic);
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+  if ((font as any).head?.macStyle?.italic) flipBit(bitFlags.italic);
   return flags;
 }

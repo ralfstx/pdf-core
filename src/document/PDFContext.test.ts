@@ -1,7 +1,7 @@
-import { PDFRef } from 'src/core/PDFRef.ts';
-import { PDFString } from 'src/core/PDFString.ts';
 import { describe, expect, it } from 'vitest';
 
+import { PDFRef } from '../core/PDFRef.ts';
+import { PDFString } from '../core/PDFString.ts';
 import { PDFContext } from './PDFContext.ts';
 
 describe('PDFContext', () => {

@@ -1,12 +1,12 @@
 import { Buffer } from 'node:buffer';
 
 import { create, type Font } from 'fontkit';
-import { PDFArray } from 'src/core/PDFArray.ts';
-import { PDFDict } from 'src/core/PDFDict.ts';
-import { type PDFRef } from 'src/core/PDFRef.ts';
-import { FlateDecodeFilter, PDFStream } from 'src/core/PDFStream.ts';
-import { type PDFDocument } from 'src/document/PDFDocument.ts';
 
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { type PDFRef } from '../core/PDFRef.ts';
+import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
+import { type PDFDocument } from '../document/PDFDocument.ts';
 import { deriveFontFlags } from './FontFlags.ts';
 import { type PDFFont } from './PDFFont.ts';
 
@@ -20,13 +20,14 @@ export class PDFEmbeddedFont implements PDFFont {
   readonly name: string;
   #fontObjectRef: PDFRef | undefined;
 
-  constructor(data: ArrayBufferLike) {
-    this.data = new Uint8Array(data);
-    this.font = create(Buffer.from(this.data));
+  constructor(data: Uint8Array) {
+    this.data = data;
+    this.font = create(Buffer.from(this.data)) as Font;
     this.scale = 1000 / this.font.unitsPerEm;
     this.name = this.font.postscriptName;
     if (!this.name) throw new Error('Could not find font name');
     // Only TTF fonts supported for now
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
     const type = (this.font as any).type;
     if (type !== 'TTF') throw new Error(`Unsupported font type: ${type}`);
   }
@@ -51,6 +52,7 @@ export class PDFEmbeddedFont implements PDFFont {
 
     // Estimate StemV
     // See https://stackoverflow.com/a/35543715/247159
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment, @typescript-eslint/no-unsafe-member-access
     const usWeightClass = (this.font as any)['OS/2'].usWeightClass;
     const stemV = 10 + (220 * (usWeightClass - 50)) / 900;
 
@@ -91,14 +93,16 @@ export class PDFEmbeddedFont implements PDFFont {
     const firstChar = this.font.characterSet[0] ?? 0;
     const lastChar = this.font.characterSet.at(-1) ?? firstChar;
     const length = lastChar - firstChar + 1;
-    const widths: number[] = new Array(length);
+    const widths: number[] = new Array<number>(length);
     for (let idx = 0; idx < length; idx++) {
       const glyph = this.font.glyphForCodePoint(firstChar + idx);
       // TODO: workaround for https://github.com/foliojs/fontkit/issues/303
       try {
         widths[idx] = Math.round(glyph.advanceWidth * this.scale);
       } catch (error) {
-        console.error(`Error reading width for #${firstChar + idx} in '${this.name}': ${error}`);
+        console.error(
+          `Error reading width for #${firstChar + idx} in '${this.name}': ${error instanceof Error ? error.message : String(error)}`,
+        );
         widths[idx] = 0;
       }
     }

@@ -1,7 +1,7 @@
-import { FlateDecodeFilter } from 'src/core/PDFStream.ts';
-import { write } from 'src/core/test-utils.ts';
 import { describe, expect, it } from 'vitest';
 
+import { FlateDecodeFilter } from '../core/PDFStream.ts';
+import { write } from '../core/test-utils.ts';
 import { PDFContentStream } from './PDFContentStream.ts';
 import { PDFOperation } from './PDFOperation.ts';
 

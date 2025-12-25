@@ -1,9 +1,8 @@
-import { PDFArray } from 'src/core/PDFArray.ts';
-import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFNumber } from 'src/core/PDFNumber.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
-import { PDFWriter } from 'src/core/PDFWriter.ts';
-
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFNumber } from '../core/PDFNumber.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { PDFWriter } from '../core/PDFWriter.ts';
 import { PDFContext } from './PDFContext.ts';
 import { type PDFPage } from './PDFPage.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';

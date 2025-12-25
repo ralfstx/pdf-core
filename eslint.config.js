@@ -2,16 +2,48 @@ import eslintJs from '@eslint/js';
 import eslintConfigPrettier from 'eslint-config-prettier';
 import importPlugin from 'eslint-plugin-import';
 import simpleImportSortPlugin from 'eslint-plugin-simple-import-sort';
+import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['node_modules/', 'dist/', 'build/', '*.local', '*~'] },
+  {
+    ignores: [
+      'node_modules/',
+      'dist/',
+      'out/',
+      'fonts/',
+      'scripts/',
+      'coverage/',
+      '**/*.local',
+      '*~',
+      'eslint.config.js',
+    ],
+  },
   eslintJs.configs.recommended,
   eslintConfigPrettier,
-  ...tseslint.configs.recommended,
+  ...tseslint.configs.recommendedTypeChecked,
+  {
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
   {
     files: ['**/*.js', '**/*.ts'],
-    plugins: { import: importPlugin, 'simple-import-sort': simpleImportSortPlugin },
+    plugins: {
+      import: importPlugin,
+      'simple-import-sort': simpleImportSortPlugin,
+    },
+    languageOptions: {
+      ecmaVersion: 2024,
+      sourceType: 'module',
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
     rules: {
       eqeqeq: ['error', 'always', { null: 'ignore' }],
       'no-console': ['error', { allow: ['warn', 'error'] }],
@@ -28,15 +60,19 @@ export default tseslint.config(
       'no-param-reassign': 'error',
       'no-else-return': ['error', { allowElseIf: false }],
       'dot-notation': 'error',
+
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-namespace': ['error', { allowDeclarations: true }],
+      '@typescript-eslint/parameter-properties': 'error',
+
       'simple-import-sort/imports': 'error',
+
+      'import/extensions': ['error', 'ignorePackages', { js: 'never', ts: 'always' }],
+      'import/no-default-export': 'error',
       'import/no-duplicates': 'error',
-      'import/extensions': ['error', 'ignorePackages', { ts: 'always' }],
       'import/no-unresolved': 'off',
-      'import/no-relative-parent-imports': 'error',
     },
   },
 );

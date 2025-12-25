@@ -1,11 +1,11 @@
-import { PDFArray } from 'src/core/PDFArray.ts';
-import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFName } from 'src/core/PDFName.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
-import { write } from 'src/core/test-utils.ts';
-import { type PDFFont } from 'src/font/PDFFont.ts';
 import { describe, expect, it, vi } from 'vitest';
 
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { write } from '../core/test-utils.ts';
+import { type PDFFont } from '../font/PDFFont.ts';
 import { PDFDocument } from './PDFDocument.ts';
 import { PDFOperation } from './PDFOperation.ts';
 import { PDFPage } from './PDFPage.ts';

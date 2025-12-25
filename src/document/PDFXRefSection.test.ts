@@ -1,7 +1,7 @@
-import { PDFRef } from 'src/core/PDFRef.ts';
-import { write } from 'src/core/test-utils.ts';
 import { describe, expect, it } from 'vitest';
 
+import { PDFRef } from '../core/PDFRef.ts';
+import { write } from '../core/test-utils.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';
 
 describe('PDFXRefSection', () => {

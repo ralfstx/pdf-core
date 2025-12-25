@@ -1,8 +1,8 @@
-import { PDFArray } from 'src/core/PDFArray.ts';
-import { PDFDict } from 'src/core/PDFDict.ts';
-import { PDFRef } from 'src/core/PDFRef.ts';
 import { describe, expect, it, vi } from 'vitest';
 
+import { PDFArray } from '../core/PDFArray.ts';
+import { PDFDict } from '../core/PDFDict.ts';
+import { PDFRef } from '../core/PDFRef.ts';
 import { PDFDocument } from './PDFDocument.ts';
 import { PDFPage } from './PDFPage.ts';
 
@@ -15,6 +15,7 @@ describe('PDFDocument', () => {
 
       document.addPage(page);
 
+      // eslint-disable-next-line @typescript-eslint/unbound-method
       expect(document.context.addObject).toHaveBeenCalledWith(page.pageDict);
       expect(document.pagesDict).toEqual(
         PDFDict.of({
