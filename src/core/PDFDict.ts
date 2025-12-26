@@ -18,7 +18,6 @@ export class PDFDict extends PDFObject {
   constructor() {
     super();
     this.entries = {};
-    Object.freeze(this);
   }
 
   set(name: PDFName | string, value: PDFObject | string | number | boolean) {

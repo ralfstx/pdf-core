@@ -166,15 +166,4 @@ describe('PDFDict', () => {
       expect(write(dict)).toBe('<<\n  /Foo <<\n    /Bar (Baz)\n  >>\n>>\n');
     });
   });
-
-  it('exposes immutable entries property', () => {
-    expect(Object.getOwnPropertyDescriptors(PDFDict.of({ foo: 'bar' }))).toEqual({
-      entries: {
-        value: { foo: PDFName.of('bar') },
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-    });
-  });
 });

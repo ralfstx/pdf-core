@@ -17,7 +17,6 @@ export class PDFNumber extends PDFObject {
       throw new Error('PDFNumber out of range');
     }
     this.number = value;
-    Object.freeze(this);
   }
 
   write(writer: PDFWriter): void {

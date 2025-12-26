@@ -56,20 +56,10 @@ describe('PDFString', () => {
     });
   });
 
-  it('exposes immutable properties string and isHex', () => {
-    expect(Object.getOwnPropertyDescriptors(PDFString.of('Foo'))).toEqual({
-      string: {
-        value: 'Foo',
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-      isHex: {
-        value: false,
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-    });
+  it('exposes properties string and isHex', () => {
+    expect(PDFString.of('Foo').string).toBe('Foo');
+    expect(PDFString.of('Foo').isHex).toBe(false);
+    expect(PDFString.hex('Foo').string).toBe('Foo');
+    expect(PDFString.hex('Foo').isHex).toBe(true);
   });
 });

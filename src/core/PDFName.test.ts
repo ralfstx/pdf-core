@@ -71,14 +71,7 @@ describe('PDFName', () => {
     });
   });
 
-  it('exposes immutable name property', () => {
-    expect(Object.getOwnPropertyDescriptors(PDFName.of('Foo'))).toEqual({
-      name: {
-        value: 'Foo',
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-    });
+  it('exposes name property', () => {
+    expect(PDFName.of('Foo').name).toBe('Foo');
   });
 });

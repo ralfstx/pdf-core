@@ -21,7 +21,6 @@ export class PDFName extends PDFObject {
         throw new Error('PDFName cannot contain multi-byte characters');
       }
     }
-    Object.freeze(this);
   }
 
   write(writer: PDFWriter) {

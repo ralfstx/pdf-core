@@ -38,20 +38,8 @@ describe('PDFRef', () => {
     });
   });
 
-  it('exposes immutable properties objNumber and gen', () => {
-    expect(Object.getOwnPropertyDescriptors(new PDFRef(1, 2))).toEqual({
-      obj: {
-        value: 1,
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-      gen: {
-        value: 2,
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-    });
+  it('exposes properties objNumber and gen', () => {
+    expect(new PDFRef(1, 2).obj).toBe(1);
+    expect(new PDFRef(1, 2).gen).toBe(2);
   });
 });

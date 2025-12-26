@@ -37,7 +37,6 @@ export class PDFString extends PDFObject {
         throw new Error('PDFString cannot contain multi-byte characters');
       }
     }
-    Object.freeze(this);
   }
 
   write(writer: PDFWriter) {

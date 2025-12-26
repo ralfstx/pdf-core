@@ -14,7 +14,6 @@ export class PDFBool extends PDFObject {
   private constructor(value: boolean) {
     super();
     this.value = value;
-    Object.freeze(this);
   }
 
   write(writer: PDFWriter): void {

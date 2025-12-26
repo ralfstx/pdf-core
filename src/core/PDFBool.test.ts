@@ -20,14 +20,8 @@ describe('PDFBool', () => {
     });
   });
 
-  it('exposes immutable value property', () => {
-    expect(Object.getOwnPropertyDescriptors(PDFBool.True)).toEqual({
-      value: {
-        value: true,
-        writable: false,
-        enumerable: true,
-        configurable: false,
-      },
-    });
+  it('exposes value property', () => {
+    expect(PDFBool.True.value).toBe(true);
+    expect(PDFBool.False.value).toBe(false);
   });
 });

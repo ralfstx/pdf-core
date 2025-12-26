@@ -13,7 +13,6 @@ export class PDFArray extends PDFObject {
   constructor(elements?: PDFObject[]) {
     super();
     this.elements = elements?.slice() ?? [];
-    Object.freeze(this);
   }
 
   push(...elements: (PDFObject | string | number | boolean)[]) {

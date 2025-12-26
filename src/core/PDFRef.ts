@@ -15,7 +15,6 @@ export class PDFRef extends PDFObject {
     }
     this.obj = objNumber;
     this.gen = genNumber ?? 0;
-    Object.freeze(this);
   }
 
   write(writer: PDFWriter) {
