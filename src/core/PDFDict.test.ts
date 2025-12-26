@@ -19,9 +19,9 @@ describe('PDFDict', () => {
 
   describe('of', () => {
     it('creates dict from plain object', () => {
-      const dict = PDFDict.of({ Foo: 'Bar', Bar: 42 });
+      const dict = PDFDict.of({ Foo: 'Bar', Bar: 42, Baz: true, Null: null });
 
-      expect(dict.toString()).toBe('<<\n  /Foo /Bar\n  /Bar 42\n>>\n');
+      expect(dict.toString()).toBe('<<\n  /Foo /Bar\n  /Bar 42\n  /Baz true\n  /Null null\n>>\n');
     });
   });
 
@@ -56,6 +56,7 @@ describe('PDFDict', () => {
       dict.set('Name', 'Foo');
       dict.set('Number', 23);
       dict.set('Boolean', true);
+      dict.set('Null', null);
       dict.set('String', PDFString.of('Bar'));
 
       expect(dict.toString()).toBe(
@@ -63,6 +64,7 @@ describe('PDFDict', () => {
           '  /Name /Foo\n' +
           '  /Number 23\n' +
           '  /Boolean true\n' +
+          '  /Null null\n' +
           '  /String (Bar)\n' +
           '>>\n',
       );

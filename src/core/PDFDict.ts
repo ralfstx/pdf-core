@@ -7,7 +7,7 @@ import { toPDFObject } from './utils.ts';
 export class PDFDict extends PDFObject {
   private readonly entries: Record<string, PDFObject>;
 
-  static of(object: Record<string, PDFObject | string | number | boolean>): PDFDict {
+  static of(object: Record<string, PDFObject | string | number | boolean | null>): PDFDict {
     const dict = new PDFDict();
     for (const [key, value] of Object.entries(object)) {
       dict.set(key, value);
@@ -28,7 +28,7 @@ export class PDFDict extends PDFObject {
     return Object.keys(this.entries);
   }
 
-  set(name: PDFName | string, value: PDFObject | string | number | boolean) {
+  set(name: PDFName | string, value: PDFObject | string | number | boolean | null) {
     // Convert to PDFName to ensure valid string
     const key = PDFName.of(name).name;
     this.entries[key] = toPDFObject(value);

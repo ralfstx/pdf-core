@@ -6,7 +6,7 @@ import { toPDFObject } from './utils.ts';
 export class PDFArray extends PDFObject {
   private readonly elements: PDFObject[];
 
-  static of(elements: (PDFObject | string | number | boolean)[]): PDFArray {
+  static of(elements: (PDFObject | string | number | boolean | null)[]): PDFArray {
     return new PDFArray(elements.map((element) => toPDFObject(element)));
   }
 
@@ -23,7 +23,7 @@ export class PDFArray extends PDFObject {
     return this.elements.at(index);
   }
 
-  push(...elements: (PDFObject | string | number | boolean)[]) {
+  push(...elements: (PDFObject | string | number | boolean | null)[]) {
     this.elements.push(...elements.map((element) => toPDFObject(element)));
   }
 

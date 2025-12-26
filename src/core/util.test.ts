@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PDFBool } from './PDFBool.ts';
 import { PDFName } from './PDFName.ts';
+import { PDFNull } from './PDFNull.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFString } from './PDFString.ts';
 import { toPDFObject } from './utils.ts';
@@ -17,6 +18,10 @@ describe('toPDFObject', () => {
 
   it('converts boolean to PDFBool', () => {
     expect(toPDFObject(true)).toEqual(PDFBool.True);
+  });
+
+  it('converts null to PDFNull', () => {
+    expect(toPDFObject(null)).toBeInstanceOf(PDFNull);
   });
 
   it('returns PDFObject', () => {

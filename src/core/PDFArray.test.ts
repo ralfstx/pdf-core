@@ -37,9 +37,9 @@ describe('PDFArray', () => {
       expect(PDFArray.of([]).toString()).toBe('[]');
     });
 
-    it('accepts string, number and boolean elements', () => {
-      expect(PDFArray.of(['Foo', 23, true, PDFString.of('Bar')]).toString()).toBe(
-        '[/Foo 23 true (Bar)]',
+    it('accepts string, number, boolean, and null elements', () => {
+      expect(PDFArray.of(['Foo', 23, true, null, PDFString.of('Bar')]).toString()).toBe(
+        '[/Foo 23 true null (Bar)]',
       );
     });
   });
@@ -84,9 +84,10 @@ describe('PDFArray', () => {
       array.push('Foo');
       array.push(23);
       array.push(true);
+      array.push(null);
       array.push(PDFString.of('Bar'));
 
-      expect(array.toString()).toBe('[/Foo 23 true (Bar)]');
+      expect(array.toString()).toBe('[/Foo 23 true null (Bar)]');
     });
 
     it('adds multiple elements to the end of the array', () => {
