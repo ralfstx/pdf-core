@@ -49,22 +49,24 @@ describe('PDFNumber', () => {
       expect(write(number)).toBe('-3.14');
     });
 
-    it('maintains up to 7 decimal digits', () => {
-      const number = new PDFNumber(0.0000001);
-
-      expect(write(number)).toBe('0.0000001');
+    it('keeps short numbers as-is', () => {
+      expect(write(new PDFNumber(0.123456789))).toBe('0.123456789');
     });
 
-    it('removes trailing zeros after decimal point', () => {
-      const number = new PDFNumber(3.14000001);
-
-      expect(write(number)).toBe('3.14');
+    it('converts exponential notation to fixed decimal', () => {
+      expect(write(new PDFNumber(0.0000001))).toBe('0.0000001');
+      expect(write(new PDFNumber(0.00000001))).toBe('0.00000001');
+      expect(write(new PDFNumber(-0.00000001))).toBe('-0.00000001');
     });
 
-    it('removes decimal point an trailing zeros', () => {
-      const number = new PDFNumber(0.00000001);
+    it('limits precision for long numbers', () => {
+      expect(write(new PDFNumber(1 / 3))).toBe('0.33333333');
+      expect(write(new PDFNumber(Math.PI))).toBe('3.1415927');
+    });
 
-      expect(write(number)).toBe('0');
+    it('removes trailing zeros from limited numbers', () => {
+      // 10.00000000001 becomes 10 after toPrecision(8) and trailing zero removal
+      expect(write(new PDFNumber(10.00000000001))).toBe('10');
     });
   });
 
