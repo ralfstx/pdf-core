@@ -6,11 +6,17 @@ import { PDFNumber } from './PDFNumber.ts';
 import { PDFObject } from './PDFObject.ts';
 import { type PDFWriter } from './PDFWriter.ts';
 
+/**
+ * Represents a filter that can be applied to a PDF stream.
+ */
 export type StreamFilter = {
   readonly name: string;
   readonly encode: (bytes: Uint8Array) => Uint8Array;
 };
 
+/**
+ * A StreamFilter that applies Flate (zlib) compression to the stream data.
+ */
 export class FlateDecodeFilter implements StreamFilter {
   get name() {
     return 'FlateDecode';
@@ -21,11 +27,19 @@ export class FlateDecodeFilter implements StreamFilter {
   }
 }
 
+/**
+ * Represents a PDF stream object, which contains binary data along with optional filters.
+ */
 export class PDFStream extends PDFObject {
+  /** The filter applied to the PDF stream, or `undefined` if no filter is applied. */
   readonly filter: StreamFilter | undefined;
+
   #buffer: Uint8Array;
   #pos: number;
 
+  /**
+   * Creates a new PDFStream with optional initial contents and filter.
+   */
   constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
     super();
     this.filter = opts?.filter;
@@ -33,6 +47,9 @@ export class PDFStream extends PDFObject {
     this.#pos = contents?.length ?? 0;
   }
 
+  /**
+   * Appends bytes to the PDF stream.
+   */
   appendBytes(bytes: Uint8Array) {
     const newSize = this.#pos + bytes.byteLength;
     if (newSize > this.#buffer.byteLength) {
@@ -44,14 +61,23 @@ export class PDFStream extends PDFObject {
     this.#pos += bytes.byteLength;
   }
 
+  /**
+   * Returns a copy of the content of the PDF stream.
+   */
   get content() {
     return this.#buffer.slice(0, this.#pos);
   }
 
+  /**
+   * Returns the length of the PDF stream content in bytes.
+   */
   get length() {
     return this.#pos;
   }
 
+  /**
+   * Writes the PDF stream to the given PDFWriter.
+   */
   write(writer: PDFWriter) {
     const encoded = this.filter ? this.filter.encode(this.content) : this.content;
     const dict = new PDFDict();

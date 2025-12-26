@@ -15,8 +15,13 @@ import {
 import { PDFObject } from './PDFObject.ts';
 import { type PDFWriter } from './PDFWriter.ts';
 
+/**
+ * Represents a PDF string object, which can be either a literal string or a hex string.
+ */
 export class PDFString extends PDFObject {
+  /** The string value of the PDFString. */
   readonly string: string;
+  /** Whether the PDFString is hex-encoded. */
   readonly isHex: boolean;
 
   /**
@@ -65,6 +70,9 @@ export class PDFString extends PDFObject {
     }
   }
 
+  /**
+   * Writes the PDF string to the given PDFWriter.
+   */
   write(writer: PDFWriter) {
     if (this.isHex) {
       this.#writeHexString(writer);

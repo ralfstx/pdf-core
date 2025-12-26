@@ -2,13 +2,24 @@ import { CAPITAL_LETTER_A, DIGIT_ZERO, NUMBER_SIGN, SLASH } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
 import { type PDFWriter } from './PDFWriter.ts';
 
+/**
+ * Represents a PDF name object, which is an atomic symbol uniquely
+ * defined by a sequence of characters.
+ */
 export class PDFName extends PDFObject {
+  /** The string value of the PDFName. */
   readonly name: string;
 
+  /**
+   * Creates a PDFName from a string or returns the given PDFName.
+   */
   static of(value: PDFName | string): PDFName {
     return typeof value === 'string' ? new PDFName(value) : value;
   }
 
+  /**
+   * Creates a PDFName from a string.
+   */
   constructor(value: string) {
     super();
     this.name = value;
@@ -23,6 +34,9 @@ export class PDFName extends PDFObject {
     }
   }
 
+  /**
+   * Writes the PDF name to the given PDFWriter.
+   */
   write(writer: PDFWriter) {
     writer.appendByte(SLASH);
     for (let idx = 0, len = this.name.length; idx < len; idx++) {

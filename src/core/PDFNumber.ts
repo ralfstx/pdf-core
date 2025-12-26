@@ -1,13 +1,25 @@
 import { PDFObject } from './PDFObject.ts';
 import { type PDFWriter } from './PDFWriter.ts';
 
+/**
+ * Represents a PDF number object. Numbers in PDF can be integers or real numbers.
+ */
 export class PDFNumber extends PDFObject {
+  /** The numeric value of the PDFNumber. */
   readonly number: number;
 
+  /**
+   * Creates a PDFNumber from a given finite number.
+   * The number must be in the range of a 32-bit signed integer.
+   */
   static of(value: number): PDFNumber {
     return new PDFNumber(value);
   }
 
+  /**
+   * Creates a PDFNumber from a given finite number.
+   * The number must be in the range of a 32-bit signed integer.
+   */
   constructor(value: number) {
     super();
     if (!isFinite(value)) {
@@ -19,6 +31,9 @@ export class PDFNumber extends PDFObject {
     this.number = value;
   }
 
+  /**
+   * Writes the PDF number to the given PDFWriter.
+   */
   write(writer: PDFWriter): void {
     const string = formatNumber(this.number);
     writer.appendString(string);
