@@ -1,37 +1,70 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
-import { PDFRef } from '../core/PDFRef.ts';
+import { type PDFRef } from '../core/PDFRef.ts';
 import { PDFDocument } from './PDFDocument.ts';
 import { PDFPage } from './PDFPage.ts';
 
 describe('PDFDocument', () => {
+  describe('constructor', () => {
+    it('sets version to 1.7 by default', () => {
+      const document = new PDFDocument();
+
+      expect(document.version).toBe('1.7');
+    });
+
+    it('accepts version via options', () => {
+      const document = new PDFDocument({ version: '2.0' });
+
+      expect(document.version).toBe('2.0');
+    });
+  });
+
   describe('addPage', () => {
     it('adds page to document', () => {
       const document = new PDFDocument();
-      document.context.addObject = vi.fn(() => PDFRef.of(7));
       const page = new PDFPage(200, 300);
 
       document.addPage(page);
 
-      // eslint-disable-next-line @typescript-eslint/unbound-method
-      expect(document.context.addObject).toHaveBeenCalledWith(page.pageDict);
       expect(document.pagesDict).toEqual(
         PDFDict.of({
           Type: 'Pages',
-          Kids: PDFArray.of([PDFRef.of(7)]),
+          Kids: expect.any(PDFArray) as PDFArray,
           Count: 1,
         }),
       );
+      const kids = document.pagesDict.get('Kids') as PDFArray;
+      expect(kids.size()).toBe(1);
+      expect(document.context.getObject(kids.at(0) as PDFRef)).toEqual(page.pageDict);
     });
   });
 
   describe('write', () => {
-    it('includes PDF header', () => {
+    it('includes PDF header with version', () => {
       const document = new PDFDocument();
 
       expect(toString(document.write())).toMatch(/^%PDF-1.7\n/);
+    });
+
+    it('includes PDF header with custom version', () => {
+      const document = new PDFDocument({ version: '2.0' });
+
+      expect(toString(document.write())).toMatch(/^%PDF-2.0\n/);
+    });
+
+    it('includes binary marker after header', () => {
+      const document = new PDFDocument();
+
+      const bytes = document.write();
+      // Binary marker starts at byte 9 (after "%PDF-1.7\n")
+      expect(bytes[9]).toBe(0x25); // %
+      expect(bytes[10]).toBe(0xe2);
+      expect(bytes[11]).toBe(0xe3);
+      expect(bytes[12]).toBe(0xcf);
+      expect(bytes[13]).toBe(0xd3);
+      expect(bytes[14]).toBe(0x0a); // \n
     });
 
     it('includes startxref and EOF mark', () => {
