@@ -29,9 +29,8 @@ export class PDFStream extends PDFObject {
   constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
     super();
     this.filter = opts?.filter;
-    this.#buffer = contents ?? new Uint8Array(1024);
-    this.#pos = 0;
-    if (contents) this.appendBytes(contents);
+    this.#buffer = contents ? Uint8Array.from(contents) : new Uint8Array(1024);
+    this.#pos = contents?.length ?? 0;
   }
 
   appendBytes(bytes: Uint8Array) {
