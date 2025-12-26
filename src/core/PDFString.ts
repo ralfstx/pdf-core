@@ -19,12 +19,38 @@ export class PDFString extends PDFObject {
   readonly string: string;
   readonly isHex: boolean;
 
+  /**
+   * Creates a PDFString from a byte string (each character must be 0-255).
+   * For Unicode text, use `PDFString.unicode()` instead.
+   */
   static of(value: string): PDFString {
     return new PDFString(value);
   }
 
+  /**
+   * Creates a hex-encoded PDFString from a byte string (each character must be 0-255).
+   * For Unicode text, use `PDFString.unicode()` instead.
+   */
   static hex(value: string): PDFString {
     return new PDFString(value, true);
+  }
+
+  /**
+   * Creates a PDFString from a Unicode string using UTF-16BE encoding with BOM.
+   * This is the standard way to encode Unicode text in PDF for metadata,
+   * bookmarks, form fields, etc.
+   */
+  static unicode(value: string): PDFString {
+    if (value.length === 0) {
+      return new PDFString('', true);
+    }
+    // UTF-16BE BOM
+    let encoded = '\xFE\xFF';
+    for (let i = 0; i < value.length; i++) {
+      const code = value.charCodeAt(i);
+      encoded += String.fromCharCode(code >> 8, code & 0xff);
+    }
+    return new PDFString(encoded, true);
   }
 
   private constructor(value: string, hex = false) {

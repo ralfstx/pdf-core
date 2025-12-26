@@ -12,6 +12,67 @@ describe('PDFString', () => {
     });
   });
 
+  describe('of', () => {
+    it('creates PDFString for string', () => {
+      const str = PDFString.of('Foo');
+
+      expect(str).toBeInstanceOf(PDFString);
+      expect(str.string).toBe('Foo');
+      expect(str.isHex).toBe(false);
+    });
+
+    it('throws for multi-byte characters', () => {
+      expect(() => PDFString.of('日本')).toThrowError(
+        'PDFString cannot contain multi-byte characters',
+      );
+    });
+  });
+
+  describe('hex', () => {
+    it('creates hex PDFString for string', () => {
+      const str = PDFString.hex('Foo');
+
+      expect(str).toBeInstanceOf(PDFString);
+      expect(str.string).toBe('Foo');
+      expect(str.isHex).toBe(true);
+    });
+
+    it('throws for multi-byte characters', () => {
+      expect(() => PDFString.hex('日本')).toThrowError(
+        'PDFString cannot contain multi-byte characters',
+      );
+    });
+  });
+
+  describe('unicode', () => {
+    it('creates unicode PDFString for string', () => {
+      const str = PDFString.unicode('Foo');
+
+      expect(str).toBeInstanceOf(PDFString);
+      expect(str.string).toBe('\xFE\xFF\x00F\x00o\x00o');
+      expect(str.isHex).toBe(true);
+    });
+
+    it('encodes empty string without BOM', () => {
+      expect(PDFString.unicode('').string).toBe('');
+    });
+
+    it('encodes ASCII text as UTF-16BE with BOM', () => {
+      const str = PDFString.unicode('Hi');
+      expect(str.string).toBe('\xFE\xFF\x00H\x00i');
+    });
+
+    it('encodes Unicode text with BOM', () => {
+      const str = PDFString.unicode('日本');
+      expect(str.string).toBe('\xFE\xFF\x65\xE5\x67\x2C');
+    });
+
+    it('encodes emoji (surrogate pairs) as UTF-16BE', () => {
+      const str = PDFString.unicode('😎');
+      expect(str.string).toBe('\xFE\xFF\xD8\x3D\xDE\x0E');
+    });
+  });
+
   describe('write literal', () => {
     it('writes the empty string', () => {
       expect(write(PDFString.of(''))).toBe('()');
