@@ -82,6 +82,26 @@ describe('PDFDocument', () => {
 
       expect(xref).toMatch(/^xref\n0 \d+\n0000000000 65535 f \n/);
     });
+
+    it('includes ID array in trailer', () => {
+      const document = new PDFDocument();
+
+      const dataString = toString(document.write());
+      // ID array contains two identical 16-byte hex strings (32 hex chars each)
+      expect(dataString).toMatch(/\/ID \[\s*<[0-9A-F]{32}>\s*<[0-9A-F]{32}>\s*\]/);
+    });
+
+    it('generates different IDs for different documents', () => {
+      const doc1 = new PDFDocument();
+      const doc2 = new PDFDocument();
+
+      const id1 = toString(doc1.write()).match(/<([0-9A-F]{32})>/)?.[1];
+      const id2 = toString(doc2.write()).match(/<([0-9A-F]{32})>/)?.[1];
+
+      expect(id1).toBeDefined();
+      expect(id2).toBeDefined();
+      expect(id1).not.toBe(id2);
+    });
   });
 });
 

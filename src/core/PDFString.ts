@@ -41,6 +41,18 @@ export class PDFString extends PDFObject {
   }
 
   /**
+   * Creates a hex-encoded PDFString from a Uint8Array.
+   * Useful for binary data like file IDs or encrypted content.
+   */
+  static ofBytes(bytes: Uint8Array): PDFString {
+    let value = '';
+    for (let i = 0; i < bytes.length; i++) {
+      value += String.fromCharCode(bytes[i]);
+    }
+    return new PDFString(value, true);
+  }
+
+  /**
    * Creates a PDFString from a Unicode string using UTF-16BE encoding with BOM.
    * This is the standard way to encode Unicode text in PDF for metadata,
    * bookmarks, form fields, etc.

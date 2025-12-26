@@ -2,6 +2,7 @@ import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFRef } from '../core/PDFRef.ts';
+import { PDFString } from '../core/PDFString.ts';
 import { PDFWriter } from '../core/PDFWriter.ts';
 import { PDFContext } from './PDFContext.ts';
 import { type PDFPage } from './PDFPage.ts';
@@ -102,13 +103,25 @@ export class PDFDocument {
   }
 
   #writeTrailer(writer: PDFWriter, xrefOffset: number) {
+    const fileId = this.#generateFileId();
     writer.appendString('trailer\n');
     PDFDict.of({
       Size: PDFNumber.of(this.context.size + 1),
       Root: this.catalogRef,
+      ID: PDFArray.of([fileId, fileId]),
     }).write(writer);
     writer.appendString('startxref\n');
     writer.appendString(`${xrefOffset}\n`);
     writer.appendString('%%EOF\n');
+  }
+
+  /**
+   * Generates a unique file identifier for this document.
+   * The ID is a 16-byte random string, used for encryption and file identification.
+   */
+  #generateFileId(): PDFString {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    return PDFString.ofBytes(bytes);
   }
 }
