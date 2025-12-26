@@ -10,7 +10,7 @@ describe('PDFDocument', () => {
   describe('addPage', () => {
     it('adds page to document', () => {
       const document = new PDFDocument();
-      document.context.addObject = vi.fn(() => new PDFRef(7));
+      document.context.addObject = vi.fn(() => PDFRef.of(7));
       const page = new PDFPage(200, 300);
 
       document.addPage(page);
@@ -20,7 +20,7 @@ describe('PDFDocument', () => {
       expect(document.pagesDict).toEqual(
         PDFDict.of({
           Type: 'Pages',
-          Kids: PDFArray.of([new PDFRef(7)]),
+          Kids: PDFArray.of([PDFRef.of(7)]),
           Count: 1,
         }),
       );

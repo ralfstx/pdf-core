@@ -20,8 +20,8 @@ describe('PDFContext', () => {
 
     expect(context.size).toBe(2);
     expect(Array.from(context.objects())).toEqual([
-      [new PDFRef(1), PDFString.of('foo')],
-      [new PDFRef(2), PDFString.of('bar')],
+      [PDFRef.of(1), PDFString.of('foo')],
+      [PDFRef.of(2), PDFString.of('bar')],
     ]);
   });
 });

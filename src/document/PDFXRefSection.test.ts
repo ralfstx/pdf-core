@@ -14,16 +14,16 @@ describe('PDFXRefSection', () => {
 
     it('writes subsection with one entry', () => {
       const xref = new PDFXRefSection();
-      xref.addEntry(new PDFRef(0, 65535), 23, true);
+      xref.addEntry(PDFRef.of(0, 65535), 23, true);
 
       expect(write(xref)).toBe('xref\n' + '0 1\n' + '0000000023 65535 f \n');
     });
 
     it('writes subsection with multiple entries', () => {
       const xref = new PDFXRefSection();
-      xref.addEntry(new PDFRef(0, 65535), 23, true);
-      xref.addEntry(new PDFRef(1, 0), 42);
-      xref.addEntry(new PDFRef(2, 1), 71);
+      xref.addEntry(PDFRef.of(0, 65535), 23, true);
+      xref.addEntry(PDFRef.of(1, 0), 42);
+      xref.addEntry(PDFRef.of(2, 1), 71);
 
       expect(write(xref)).toBe(
         'xref\n' +
@@ -36,10 +36,10 @@ describe('PDFXRefSection', () => {
 
     it('writes multiple subsections (last subsection with single entry)', () => {
       const xref = new PDFXRefSection();
-      xref.addEntry(new PDFRef(1, 0), 11);
-      xref.addEntry(new PDFRef(2, 1), 22);
+      xref.addEntry(PDFRef.of(1, 0), 11);
+      xref.addEntry(PDFRef.of(2, 1), 22);
 
-      xref.addEntry(new PDFRef(5, 0), 55);
+      xref.addEntry(PDFRef.of(5, 0), 55);
 
       expect(write(xref)).toBe(
         'xref\n' +
@@ -53,11 +53,11 @@ describe('PDFXRefSection', () => {
 
     it('writes multiple subsections (last subsection with multiple entries)', () => {
       const xref = new PDFXRefSection();
-      xref.addEntry(new PDFRef(1, 0), 11);
-      xref.addEntry(new PDFRef(2, 1), 22);
+      xref.addEntry(PDFRef.of(1, 0), 11);
+      xref.addEntry(PDFRef.of(2, 1), 22);
 
-      xref.addEntry(new PDFRef(5, 2), 55);
-      xref.addEntry(new PDFRef(6, 3), 66);
+      xref.addEntry(PDFRef.of(5, 2), 55);
+      xref.addEntry(PDFRef.of(6, 3), 66);
 
       expect(write(xref)).toBe(
         'xref\n' +

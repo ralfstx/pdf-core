@@ -46,13 +46,13 @@ describe('PDFPage', () => {
     it('registers the font if document is already set', () => {
       const page = new PDFPage(200, 300);
       new PDFDocument().addPage(page);
-      const font = { _addToDocument: vi.fn(() => new PDFRef(23)) } as PDFFont;
+      const font = { _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
 
       page.addFont(font);
 
       expect(page.resourcesDict.get('Font')).toEqual(
         PDFDict.of({
-          F1: new PDFRef(23),
+          F1: PDFRef.of(23),
         }),
       );
     });
@@ -95,8 +95,8 @@ describe('PDFPage', () => {
 
     it('registers existing fonts', () => {
       const page = new PDFPage(200, 300);
-      const font1 = { _addToDocument: vi.fn(() => new PDFRef(23)) } as PDFFont;
-      const font2 = { _addToDocument: vi.fn(() => new PDFRef(42)) } as PDFFont;
+      const font1 = { _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
+      const font2 = { _addToDocument: vi.fn(() => PDFRef.of(42)) } as PDFFont;
       page.addFont(font1);
       page.addFont(font2);
 
@@ -104,8 +104,8 @@ describe('PDFPage', () => {
 
       expect(page.resourcesDict.get('Font')).toEqual(
         PDFDict.of({
-          F1: new PDFRef(23),
-          F2: new PDFRef(42),
+          F1: PDFRef.of(23),
+          F2: PDFRef.of(42),
         }),
       );
     });

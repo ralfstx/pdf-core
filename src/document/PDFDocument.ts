@@ -49,7 +49,7 @@ export class PDFDocument {
 
   #writeObjects(writer: PDFWriter) {
     const xref = new PDFXRefSection();
-    xref.addEntry(new PDFRef(0, 65535), 0, true);
+    xref.addEntry(PDFRef.of(0, 65535), 0, true);
     for (const [ref, obj] of this.context.objects()) {
       const offset = writer.position;
       xref.addEntry(ref, offset);
