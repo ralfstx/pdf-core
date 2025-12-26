@@ -4,6 +4,7 @@ import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFRef } from '../core/PDFRef.ts';
 import { PDFString } from '../core/PDFString.ts';
 import { PDFWriter } from '../core/PDFWriter.ts';
+import { type PDFFont } from '../font/PDFFont.ts';
 import { PDFContext } from './PDFContext.ts';
 import { type PDFPage } from './PDFPage.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';
@@ -36,6 +37,8 @@ export class PDFDocument {
    */
   readonly version: PDFVersion;
 
+  readonly #pages: PDFPage[] = [];
+
   /**
    * Creates a new PDFDocument.
    */
@@ -56,23 +59,48 @@ export class PDFDocument {
    * Adds a page to the PDF document.
    */
   addPage(page: PDFPage) {
-    const pageRef = this.context.addObject(page.pageDict);
-    const kids = this.pagesDict.get('Kids') as PDFArray;
-    kids.push(pageRef);
-    this.pagesDict.set('Count', kids.size());
-    page._addToDocument(this);
+    this.#pages.push(page);
   }
 
   /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
   write(): Uint8Array {
+    this.#finalizePages();
     const writer = new PDFWriter();
     this.#writeHeader(writer);
     const xref = this.#writeObjects(writer);
     const xrefOffset = this.#writeXRef(writer, xref);
     this.#writeTrailer(writer, xrefOffset);
     return writer.getBytes();
+  }
+
+  #finalizePages() {
+    const kids = this.pagesDict.get('Kids') as PDFArray;
+    for (const page of this.#pages) {
+      const pageRef = this.context.addObject(page.pageDict);
+      kids.push(pageRef);
+      page.pageDict.set('Parent', this.pagesRef);
+      const contentRef = this.context.addObject(page.contentStream);
+      page.pageDict.set('Contents', contentRef);
+      this.#registerFonts(page);
+    }
+    this.pagesDict.set('Count', kids.size());
+  }
+
+  #registerFonts(page: PDFPage) {
+    const fonts = [...page.fonts()];
+    if (fonts.length === 0) return;
+    const fontsDict = page.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
+    for (let idx = 0; idx < fonts.length; idx++) {
+      const [name, font] = fonts[idx];
+      const fontRef = this.#registerFont(font);
+      fontsDict.set(name, fontRef);
+    }
+  }
+
+  #registerFont(font: PDFFont): PDFRef {
+    return font._addToDocument(this);
   }
 
   #writeHeader(writer: PDFWriter) {

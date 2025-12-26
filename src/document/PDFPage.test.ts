@@ -1,12 +1,10 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import { PDFName } from '../core/PDFName.ts';
-import { PDFRef } from '../core/PDFRef.ts';
 import { write } from '../core/test-utils.ts';
 import { type PDFFont } from '../font/PDFFont.ts';
-import { PDFDocument } from './PDFDocument.ts';
 import { PDFInstruction } from './PDFInstruction.ts';
 import { PDFPage } from './PDFPage.ts';
 
@@ -32,7 +30,7 @@ describe('PDFPage', () => {
     });
   });
 
-  describe('addPage', () => {
+  describe('addFont', () => {
     it('returns a unique name for the font', () => {
       const page = new PDFPage(200, 300);
 
@@ -43,18 +41,18 @@ describe('PDFPage', () => {
       expect(name2).toEqual(PDFName.of('F2'));
     });
 
-    it('registers the font if document is already set', () => {
+    it('tracks fonts for later registration', () => {
       const page = new PDFPage(200, 300);
-      new PDFDocument().addPage(page);
-      const font = { _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
+      const font1 = {} as PDFFont;
+      const font2 = {} as PDFFont;
 
-      page.addFont(font);
+      page.addFont(font1);
+      page.addFont(font2);
 
-      expect(page.resourcesDict.get('Font')).toEqual(
-        PDFDict.of({
-          F1: PDFRef.of(23),
-        }),
-      );
+      expect([...page.fonts()]).toEqual([
+        [PDFName.of('F1'), font1],
+        [PDFName.of('F2'), font2],
+      ]);
     });
   });
 
@@ -67,46 +65,6 @@ describe('PDFPage', () => {
 
       expect(write(page.contentStream)).toBe(
         '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + 'endstream\n',
-      );
-    });
-  });
-
-  describe('_addToDocument', () => {
-    it('throws if the page is already added to a document', () => {
-      const page = new PDFPage(200, 300);
-
-      page._addToDocument(new PDFDocument());
-
-      expect(() => page._addToDocument(new PDFDocument())).toThrow(
-        'PDFPage already added to a PDFDocument',
-      );
-    });
-
-    it('registers the page and content stream in the document', () => {
-      const page = new PDFPage(200, 300);
-      const document = new PDFDocument();
-      document.addPage = vi.fn();
-
-      page._addToDocument(document);
-
-      expect(page.pageDict.get('Parent')).toBe(document.pagesRef);
-      expect(page.pageDict.get('Contents')).toBeInstanceOf(PDFRef);
-    });
-
-    it('registers existing fonts', () => {
-      const page = new PDFPage(200, 300);
-      const font1 = { _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
-      const font2 = { _addToDocument: vi.fn(() => PDFRef.of(42)) } as PDFFont;
-      page.addFont(font1);
-      page.addFont(font2);
-
-      new PDFDocument().addPage(page);
-
-      expect(page.resourcesDict.get('Font')).toEqual(
-        PDFDict.of({
-          F1: PDFRef.of(23),
-          F2: PDFRef.of(42),
-        }),
       );
     });
   });

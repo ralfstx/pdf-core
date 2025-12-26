@@ -1,8 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
-import { type PDFRef } from '../core/PDFRef.ts';
+import { PDFRef } from '../core/PDFRef.ts';
+import { type PDFFont } from '../font/PDFFont.ts';
 import { PDFDocument } from './PDFDocument.ts';
 import { PDFPage } from './PDFPage.ts';
 
@@ -22,11 +23,12 @@ describe('PDFDocument', () => {
   });
 
   describe('addPage', () => {
-    it('adds page to document', () => {
+    it('registers page in document when written', () => {
       const document = new PDFDocument();
       const page = new PDFPage(200, 300);
 
       document.addPage(page);
+      document.write();
 
       expect(document.pagesDict).toEqual(
         PDFDict.of({
@@ -101,6 +103,43 @@ describe('PDFDocument', () => {
       expect(id1).toBeDefined();
       expect(id2).toBeDefined();
       expect(id1).not.toBe(id2);
+    });
+
+    it('registers fonts from pages', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      const addToDocument = vi.fn(() => PDFRef.of(23));
+      const font = { _addToDocument: addToDocument } as PDFFont;
+      page.addFont(font);
+      doc.addPage(page);
+
+      doc.write();
+
+      expect(addToDocument).toHaveBeenCalledWith(doc);
+      expect(page.resourcesDict.get('Font')).toEqual(
+        PDFDict.of({
+          F1: PDFRef.of(23),
+        }),
+      );
+    });
+
+    it('registers fonts added after addPage', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      const font1 = { _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
+      const font2 = { _addToDocument: vi.fn(() => PDFRef.of(42)) } as PDFFont;
+      doc.addPage(page);
+      page.addFont(font1);
+      page.addFont(font2);
+
+      doc.write();
+
+      expect(page.resourcesDict.get('Font')).toEqual(
+        PDFDict.of({
+          F1: PDFRef.of(23),
+          F2: PDFRef.of(42),
+        }),
+      );
     });
   });
 });
