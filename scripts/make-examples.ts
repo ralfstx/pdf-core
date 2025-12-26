@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import process from 'node:process';
 
 import { PDFString } from '../src/core/PDFString.ts';
-import { PDFOperation } from '../src/document/PDFOperation.ts';
+import { PDFInstruction } from '../src/document/PDFInstruction.ts';
 import { PDFEmbeddedFont } from '../src/font/PDFEmbeddedFont.ts';
 import { type PDFFont } from '../src/font/PDFFont.ts';
 import { PDFStandardFont } from '../src/font/PDFStandardFont.ts';
@@ -52,16 +52,18 @@ function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFo
   const font2Name = page.addFont(fonts.DejaVuSans);
 
   // line 1
-  page.append(new PDFOperation('BT'));
-  page.append(new PDFOperation('Tf', font1Name, 12));
-  page.append(new PDFOperation('Td', 50, page.height - 50));
-  page.append(new PDFOperation('Tj', PDFString.of(name)));
-  page.append(new PDFOperation('ET'));
+  page.append(new PDFInstruction('BT'));
+  page.append(new PDFInstruction('Tf', font1Name, 12));
+  page.append(new PDFInstruction('Td', 50, page.height - 50));
+  page.append(new PDFInstruction('Tj', PDFString.of(name)));
+  page.append(new PDFInstruction('ET'));
 
   // line 2
-  page.append(new PDFOperation('BT'));
-  page.append(new PDFOperation('Tf', font2Name, 18));
-  page.append(new PDFOperation('Td', 50, page.height - 100));
-  page.append(new PDFOperation('Tj', PDFString.of('The quick brown fox jumps over the lazy dog.')));
-  page.append(new PDFOperation('ET'));
+  page.append(new PDFInstruction('BT'));
+  page.append(new PDFInstruction('Tf', font2Name, 18));
+  page.append(new PDFInstruction('Td', 50, page.height - 100));
+  page.append(
+    new PDFInstruction('Tj', PDFString.of('The quick brown fox jumps over the lazy dog.')),
+  );
+  page.append(new PDFInstruction('ET'));
 }

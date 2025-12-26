@@ -7,7 +7,7 @@ import { PDFRef } from '../core/PDFRef.ts';
 import { write } from '../core/test-utils.ts';
 import { type PDFFont } from '../font/PDFFont.ts';
 import { PDFDocument } from './PDFDocument.ts';
-import { PDFOperation } from './PDFOperation.ts';
+import { PDFInstruction } from './PDFInstruction.ts';
 import { PDFPage } from './PDFPage.ts';
 
 describe('PDFPage', () => {
@@ -59,11 +59,11 @@ describe('PDFPage', () => {
   });
 
   describe('append', () => {
-    it('appends an operation to the content stream', () => {
+    it('appends an instruction to the content stream', () => {
       const page = new PDFPage(200, 300);
 
-      page.append(new PDFOperation('foo', 23, true));
-      page.append(new PDFOperation('bar', 42, false));
+      page.append(new PDFInstruction('foo', 23, true));
+      page.append(new PDFInstruction('bar', 42, false));
 
       expect(write(page.contentStream)).toBe(
         '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + 'endstream\n',

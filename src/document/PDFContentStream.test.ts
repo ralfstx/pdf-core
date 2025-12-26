@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { FlateDecodeFilter } from '../core/PDFStream.ts';
 import { write } from '../core/test-utils.ts';
 import { PDFContentStream } from './PDFContentStream.ts';
-import { PDFOperation } from './PDFOperation.ts';
+import { PDFInstruction } from './PDFInstruction.ts';
 
 describe('PDFContentStream', () => {
   it('creates empty stream without filter', () => {
@@ -20,11 +20,11 @@ describe('PDFContentStream', () => {
     expect(stream.filter?.name).toEqual('FlateDecode');
   });
 
-  it('appends operations', () => {
+  it('appends instructions', () => {
     const stream = new PDFContentStream();
 
-    stream.append(new PDFOperation('foo'));
-    stream.append(new PDFOperation('bar', 23, true));
+    stream.append(new PDFInstruction('foo'));
+    stream.append(new PDFInstruction('bar', 23, true));
 
     expect(write(stream)).toBe('<<\n  /Length 16\n>>\nstream\nfoo\n23 true bar\nendstream\n');
   });

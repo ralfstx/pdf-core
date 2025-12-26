@@ -4,7 +4,7 @@ import { PDFName } from '../core/PDFName.ts';
 import { type PDFFont } from '../font/PDFFont.ts';
 import { PDFContentStream } from './PDFContentStream.ts';
 import { type PDFDocument } from './PDFDocument.ts';
-import { type PDFOperation } from './PDFOperation.ts';
+import { type PDFInstruction } from './PDFInstruction.ts';
 
 export class PDFPage {
   readonly width: number;
@@ -34,8 +34,8 @@ export class PDFPage {
     return name;
   }
 
-  append(operation: PDFOperation) {
-    this.contentStream.append(operation);
+  append(instruction: PDFInstruction) {
+    this.contentStream.append(instruction);
   }
 
   /**

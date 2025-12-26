@@ -4,19 +4,19 @@ import { PDFBool } from '../core/PDFBool.ts';
 import { PDFName } from '../core/PDFName.ts';
 import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFString } from '../core/PDFString.ts';
-import { PDFOperation } from './PDFOperation.ts';
+import { PDFInstruction } from './PDFInstruction.ts';
 
-describe('PDFOperation', () => {
+describe('PDFInstruction', () => {
   describe('constructor', () => {
     it('sets operand', () => {
-      const op = new PDFOperation('BT');
+      const op = new PDFInstruction('BT');
 
       expect(op.operator).toBe('BT');
       expect(op.operands).toEqual([]);
     });
 
     it('sets operators of different types', () => {
-      const op = new PDFOperation('Tj', PDFString.of('Hello'), 'World', 23, true);
+      const op = new PDFInstruction('Tj', PDFString.of('Hello'), 'World', 23, true);
 
       expect(op.operator).toBe('Tj');
       expect(op.operands).toEqual([
@@ -30,8 +30,8 @@ describe('PDFOperation', () => {
 
   describe('toString', () => {
     it('returns string representation', () => {
-      expect(new PDFOperation('BT').toString()).toBe('BT');
-      expect(new PDFOperation('Tj', PDFString.of('Foo Bar')).toString()).toBe('(Foo Bar) Tj');
+      expect(new PDFInstruction('BT').toString()).toBe('BT');
+      expect(new PDFInstruction('Tj', PDFString.of('Foo Bar')).toString()).toBe('(Foo Bar) Tj');
     });
   });
 });
