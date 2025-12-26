@@ -7,17 +7,33 @@ type Entry = {
   deleted: boolean;
 };
 
+/**
+ * Represents a PDF cross-reference (xref) section, which maps object
+ * numbers to their byte offsets in the PDF file.
+ */
 export class PDFXRefSection {
   private readonly entries: Entry[];
 
+  /**
+   * Constructs a new PDFXRefSection instance.
+   */
   constructor() {
     this.entries = [];
   }
 
+  /**
+   * Adds an entry to the xref section.
+   */
   addEntry(ref: PDFRef, offset: number, deleted?: boolean): void {
+    if (this.entries.some((e) => e.ref.obj === ref.obj)) {
+      throw new Error(`Duplicate entry for object ${ref.obj}`);
+    }
     this.entries.push({ ref, offset, deleted: !!deleted });
   }
 
+  /**
+   * Writes the xref section to the given PDFWriter.
+   */
   write(writer: PDFWriter) {
     writer.appendString('xref\n');
     this.entries.sort((a, b) => a.ref.obj - b.ref.obj);
@@ -32,7 +48,7 @@ export class PDFXRefSection {
       if (entry.ref.obj !== nextObjectNumber++) {
         this.#writeSubsection(writer, this.entries.slice(startIdx, idx));
         startIdx = idx;
-        nextObjectNumber = this.entries[idx + 1]?.ref.obj ?? 0;
+        nextObjectNumber = entry.ref.obj + 1;
       }
     }
     this.#writeSubsection(writer, this.entries.slice(startIdx));

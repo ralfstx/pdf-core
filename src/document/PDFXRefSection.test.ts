@@ -5,6 +5,15 @@ import { write } from '../core/test-utils.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';
 
 describe('PDFXRefSection', () => {
+  describe('addEntry', () => {
+    it('throws on duplicate object number', () => {
+      const xref = new PDFXRefSection();
+      xref.addEntry(PDFRef.of(1, 0), 11);
+
+      expect(() => xref.addEntry(PDFRef.of(1, 1), 22)).toThrow('Duplicate entry for object 1');
+    });
+  });
+
   describe('write', () => {
     it('writes empty xref section', () => {
       const xref = new PDFXRefSection();
@@ -67,6 +76,23 @@ describe('PDFXRefSection', () => {
           '5 2\n' +
           '0000000055 00002 n \n' +
           '0000000066 00003 n \n',
+      );
+    });
+
+    it('writes multiple non-consecutive single-entry subsections', () => {
+      const xref = new PDFXRefSection();
+      xref.addEntry(PDFRef.of(1, 0), 11);
+      xref.addEntry(PDFRef.of(3, 0), 33);
+      xref.addEntry(PDFRef.of(5, 0), 55);
+
+      expect(write(xref)).toBe(
+        'xref\n' +
+          '1 1\n' +
+          '0000000011 00000 n \n' +
+          '3 1\n' +
+          '0000000033 00000 n \n' +
+          '5 1\n' +
+          '0000000055 00000 n \n',
       );
     });
   });
