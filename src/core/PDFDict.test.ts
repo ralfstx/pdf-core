@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PDFArray } from './PDFArray.ts';
+import { PDFBool } from './PDFBool.ts';
 import { PDFDict } from './PDFDict.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
@@ -8,11 +9,27 @@ import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
 
 describe('PDFDict', () => {
+  describe('constructor', () => {
+    it('creates empty dict', () => {
+      const dict = new PDFDict();
+
+      expect(write(dict)).toBe('<<\n>>\n');
+    });
+  });
+
   describe('of', () => {
     it('creates dict from plain object', () => {
       const dict = PDFDict.of({ Foo: 'Bar', Bar: 42 });
 
       expect(dict.toString()).toBe('<<\n  /Foo /Bar\n  /Bar 42\n>>\n');
+    });
+  });
+
+  describe('keys', () => {
+    it('returns all keys in the dict', () => {
+      const dict = PDFDict.of({ Foo: 'Bar', Bar: 42 });
+
+      expect(dict.keys()).toEqual(['Foo', 'Bar']);
     });
   });
 
@@ -165,5 +182,15 @@ describe('PDFDict', () => {
 
       expect(write(dict)).toBe('<<\n  /Foo <<\n    /Bar (Baz)\n  >>\n>>\n');
     });
+  });
+
+  it('is iterable', () => {
+    const dict = PDFDict.of({ Foo: 'Foo', Bar: 23, Baz: true });
+
+    expect([...dict]).toEqual([
+      ['Foo', PDFName.of('Foo')],
+      ['Bar', PDFNumber.of(23)],
+      ['Baz', PDFBool.True],
+    ]);
   });
 });

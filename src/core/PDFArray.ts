@@ -15,6 +15,14 @@ export class PDFArray extends PDFObject {
     this.elements = elements?.slice() ?? [];
   }
 
+  *[Symbol.iterator](): Iterator<PDFObject> {
+    yield* this.elements;
+  }
+
+  at(index: number): PDFObject | undefined {
+    return this.elements.at(index);
+  }
+
   push(...elements: (PDFObject | string | number | boolean)[]) {
     this.elements.push(...elements.map((element) => toPDFObject(element)));
   }

@@ -20,6 +20,14 @@ export class PDFDict extends PDFObject {
     this.entries = {};
   }
 
+  *[Symbol.iterator](): Iterator<[string, PDFObject]> {
+    yield* Object.entries(this.entries);
+  }
+
+  keys(): string[] {
+    return Object.keys(this.entries);
+  }
+
   set(name: PDFName | string, value: PDFObject | string | number | boolean) {
     // Convert to PDFName to ensure valid string
     const key = PDFName.of(name).name;

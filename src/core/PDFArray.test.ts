@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import { PDFArray } from './PDFArray.ts';
+import { PDFBool } from './PDFBool.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
+import { type PDFObject } from './PDFObject.ts';
 import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
 
@@ -19,6 +21,15 @@ describe('PDFArray', () => {
 
       expect(write(array)).toBe('[/Foo 23 (Bar)]');
     });
+
+    it('creates a copy of the provided array', () => {
+      const elements: PDFObject[] = [PDFName.of('Foo'), PDFNumber.of(23), PDFString.of('Bar')];
+
+      const array = new PDFArray(elements);
+      elements.push(PDFBool.True);
+
+      expect(write(array)).toBe('[/Foo 23 (Bar)]');
+    });
   });
 
   describe('of', () => {
@@ -30,6 +41,31 @@ describe('PDFArray', () => {
       expect(PDFArray.of(['Foo', 23, true, PDFString.of('Bar')]).toString()).toBe(
         '[/Foo 23 true (Bar)]',
       );
+    });
+  });
+
+  describe('at', () => {
+    it('returns the element at the given index', () => {
+      const array = PDFArray.of(['Foo', 23, true]);
+
+      expect(array.at(0)).toEqual(PDFName.of('Foo'));
+      expect(array.at(1)).toEqual(PDFNumber.of(23));
+      expect(array.at(2)).toEqual(PDFBool.True);
+    });
+
+    it('supports negative indices', () => {
+      const array = PDFArray.of(['Foo', 23, true]);
+
+      expect(array.at(-1)).toEqual(PDFBool.True);
+      expect(array.at(-2)).toEqual(PDFNumber.of(23));
+      expect(array.at(-3)).toEqual(PDFName.of('Foo'));
+    });
+
+    it('returns undefined for out-of-bounds indices', () => {
+      const array = PDFArray.of(['Foo', 23, true]);
+
+      expect(array.at(-4)).toBeUndefined();
+      expect(array.at(3)).toBeUndefined();
     });
   });
 
@@ -90,5 +126,11 @@ describe('PDFArray', () => {
           ' /Test-10 /Test-11]',
       );
     });
+  });
+
+  it('is iterable', () => {
+    const array = PDFArray.of(['Foo', 23, true]);
+
+    expect([...array]).toEqual([PDFName.of('Foo'), PDFNumber.of(23), PDFBool.True]);
   });
 });
