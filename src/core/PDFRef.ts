@@ -1,5 +1,5 @@
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents a reference to a PDF object, identified by its object
@@ -45,7 +45,7 @@ export class PDFRef extends PDFObject {
   /**
    * Writes the PDF reference to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     writer.appendString(`${this.obj} ${this.gen} R`);
   }
 }

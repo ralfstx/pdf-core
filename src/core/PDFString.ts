@@ -13,7 +13,7 @@ import {
   TAB,
 } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents a PDF string object, which can be either a literal string or a hex string.
@@ -85,7 +85,7 @@ export class PDFString extends PDFObject {
   /**
    * Writes the PDF string to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     if (this.isHex) {
       this.#writeHexString(writer);
     } else {

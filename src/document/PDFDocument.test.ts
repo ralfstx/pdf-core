@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import { PDFRef } from '../core/PDFRef.ts';
-import { type PDFFont } from '../font/PDFFont.ts';
+import type { PDFFont } from '../font/PDFFont.ts';
 import { PDFDocument } from './PDFDocument.ts';
 import { PDFPage } from './PDFPage.ts';
 
@@ -109,7 +109,7 @@ describe('PDFDocument', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
       const addToDocument = vi.fn(() => PDFRef.of(23));
-      const font = { _addToDocument: addToDocument } as PDFFont;
+      const font = { name: 'F1', _addToDocument: addToDocument } as PDFFont;
       page.addFont(font);
       doc.addPage(page);
 
@@ -126,8 +126,8 @@ describe('PDFDocument', () => {
     it('registers fonts added after addPage', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
-      const font1 = { _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
-      const font2 = { _addToDocument: vi.fn(() => PDFRef.of(42)) } as PDFFont;
+      const font1 = { name: 'F1', _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
+      const font2 = { name: 'F2', _addToDocument: vi.fn(() => PDFRef.of(42)) } as PDFFont;
       doc.addPage(page);
       page.addFont(font1);
       page.addFont(font2);

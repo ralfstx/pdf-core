@@ -4,7 +4,7 @@ import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import { PDFName } from '../core/PDFName.ts';
 import { write } from '../core/test-utils.ts';
-import { type PDFFont } from '../font/PDFFont.ts';
+import type { PDFFont } from '../font/PDFFont.ts';
 import { PDFInstruction } from './PDFInstruction.ts';
 import { PDFPage } from './PDFPage.ts';
 

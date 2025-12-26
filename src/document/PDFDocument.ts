@@ -4,9 +4,9 @@ import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFRef } from '../core/PDFRef.ts';
 import { PDFString } from '../core/PDFString.ts';
 import { PDFWriter } from '../core/PDFWriter.ts';
-import { type PDFFont } from '../font/PDFFont.ts';
+import type { PDFFont } from '../font/PDFFont.ts';
 import { PDFContext } from './PDFContext.ts';
-import { type PDFPage } from './PDFPage.ts';
+import type { PDFPage } from './PDFPage.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';
 
 /**

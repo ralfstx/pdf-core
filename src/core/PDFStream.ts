@@ -4,7 +4,7 @@ import { PDFDict } from './PDFDict.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents a filter that can be applied to a PDF stream.
@@ -50,7 +50,7 @@ export class PDFStream extends PDFObject {
   /**
    * Appends bytes to the PDF stream.
    */
-  appendBytes(bytes: Uint8Array) {
+  appendBytes(bytes: Uint8Array): void {
     const newSize = this.#pos + bytes.byteLength;
     if (newSize > this.#buffer.byteLength) {
       const newBuffer = new Uint8Array(newSize * 1.5);
@@ -64,21 +64,21 @@ export class PDFStream extends PDFObject {
   /**
    * Returns a copy of the content of the PDF stream.
    */
-  get content() {
+  get content(): Uint8Array {
     return this.#buffer.slice(0, this.#pos);
   }
 
   /**
    * Returns the length of the PDF stream content in bytes.
    */
-  get length() {
+  get length(): number {
     return this.#pos;
   }
 
   /**
    * Writes the PDF stream to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     const encoded = this.filter ? this.filter.encode(this.content) : this.content;
     const dict = new PDFDict();
     dict.set('Length', PDFNumber.of(encoded.byteLength));

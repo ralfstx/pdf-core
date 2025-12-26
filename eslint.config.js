@@ -61,7 +61,10 @@ export default tseslint.config(
       'no-else-return': ['error', { allowElseIf: false }],
       'dot-notation': 'error',
 
-      '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
+      '@typescript-eslint/consistent-type-imports': [
+        'error',
+        { fixStyle: 'separate-type-imports' },
+      ],
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
       '@typescript-eslint/no-namespace': ['error', { allowDeclarations: true }],
@@ -69,6 +72,7 @@ export default tseslint.config(
 
       'simple-import-sort/imports': 'error',
 
+      'import/consistent-type-specifier-style': ['error', 'prefer-top-level'],
       'import/extensions': ['error', 'ignorePackages', { js: 'never', ts: 'always' }],
       'import/no-default-export': 'error',
       'import/no-duplicates': 'error',

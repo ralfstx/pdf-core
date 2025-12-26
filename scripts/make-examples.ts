@@ -8,7 +8,7 @@ import process from 'node:process';
 import { PDFString } from '../src/core/PDFString.ts';
 import { PDFInstruction } from '../src/document/PDFInstruction.ts';
 import { PDFEmbeddedFont } from '../src/font/PDFEmbeddedFont.ts';
-import { type PDFFont } from '../src/font/PDFFont.ts';
+import type { PDFFont } from '../src/font/PDFFont.ts';
 import { PDFStandardFont } from '../src/font/PDFStandardFont.ts';
 import { PDFDocument, PDFPage } from '../src/index.ts';
 
@@ -34,7 +34,8 @@ async function makeExample() {
   const page1 = new PDFPage(595.28, 841.89);
   createContents(page1, 'Page 1', fonts);
   doc.addPage(page1);
-  const page2 = new PDFPage(595.28, 841.89);
+  // A4 landscape
+  const page2 = new PDFPage(841.89, 595.28);
   createContents(page2, 'Page 2', fonts);
   doc.addPage(page2);
   const result = doc.write();

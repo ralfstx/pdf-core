@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 class TestObject extends PDFObject {
   write(writer: PDFWriter): void {

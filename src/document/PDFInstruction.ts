@@ -1,4 +1,4 @@
-import { type PDFObject } from '../core/PDFObject.ts';
+import type { PDFObject } from '../core/PDFObject.ts';
 import { toPDFObject } from '../core/utils.ts';
 
 /**

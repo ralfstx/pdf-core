@@ -1,5 +1,5 @@
 import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
-import { type PDFInstruction } from './PDFInstruction.ts';
+import type { PDFInstruction } from './PDFInstruction.ts';
 
 /**
  * Represents a content stream in a PDF document, which contains a sequence of
@@ -14,7 +14,7 @@ export class PDFContentStream extends PDFStream {
   /**
    * Appends a PDF instruction to the content stream.
    */
-  append(instruction: PDFInstruction) {
+  append(instruction: PDFInstruction): void {
     const content = String(instruction) + '\n';
     const bytes = new TextEncoder().encode(content);
     this.appendBytes(bytes);

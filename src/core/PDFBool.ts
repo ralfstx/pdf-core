@@ -1,5 +1,5 @@
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents a PDF boolean object, which can be either `true` or `false`.

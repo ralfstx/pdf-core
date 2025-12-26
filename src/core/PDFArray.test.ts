@@ -4,7 +4,7 @@ import { PDFArray } from './PDFArray.ts';
 import { PDFBool } from './PDFBool.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFNumber } from './PDFNumber.ts';
-import { type PDFObject } from './PDFObject.ts';
+import type { PDFObject } from './PDFObject.ts';
 import { PDFString } from './PDFString.ts';
 import { write } from './test-utils.ts';
 

@@ -1,6 +1,6 @@
 import { LEFT_SQUARE_BRACKET, LF, RIGHT_SQUARE_BRACKET, SPACE } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 import { toPDFObject } from './utils.ts';
 
 /**
@@ -38,7 +38,7 @@ export class PDFArray extends PDFObject {
   /**
    * Adds one or more elements to the end of the array.
    */
-  push(...elements: (PDFObject | string | number | boolean | null)[]) {
+  push(...elements: (PDFObject | string | number | boolean | null)[]): void {
     this.elements.push(...elements.map((element) => toPDFObject(element)));
   }
 
@@ -52,7 +52,7 @@ export class PDFArray extends PDFObject {
   /**
    * Writes the PDF array to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     writer.appendByte(LEFT_SQUARE_BRACKET);
     for (let index = 0, len = this.elements.length; index < len; index++) {
       if (index > 0) {

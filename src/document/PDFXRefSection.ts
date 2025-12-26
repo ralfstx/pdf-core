@@ -1,5 +1,5 @@
-import { type PDFRef } from '../core/PDFRef.ts';
-import { type PDFWriter } from '../core/PDFWriter.ts';
+import type { PDFRef } from '../core/PDFRef.ts';
+import type { PDFWriter } from '../core/PDFWriter.ts';
 
 type Entry = {
   ref: PDFRef;
@@ -34,7 +34,7 @@ export class PDFXRefSection {
   /**
    * Writes the xref section to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     writer.appendString('xref\n');
     this.entries.sort((a, b) => a.ref.obj - b.ref.obj);
     if (this.entries.length === 0) {

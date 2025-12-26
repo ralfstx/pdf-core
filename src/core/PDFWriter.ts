@@ -28,17 +28,17 @@ export class PDFWriter {
   }
 
   /** Increases the indentation level for pretty-printing. */
-  indent() {
+  indent(): void {
     this.#indentLevel++;
   }
 
   /** Decreases the indentation level for pretty-printing. */
-  unindent() {
+  unindent(): void {
     if (this.#indentLevel) this.#indentLevel--;
   }
 
   /** Appends indentation spaces based on the current indentation level. */
-  appendIndent() {
+  appendIndent(): void {
     for (let i = 0; i < this.#indentLevel; i++) {
       this.appendByte(SPACE);
       this.appendByte(SPACE);
@@ -46,21 +46,21 @@ export class PDFWriter {
   }
 
   /** Appends a string to the byte array. */
-  appendString(str: string) {
+  appendString(str: string): void {
     for (let idx = 0, len = str.length; idx < len; idx++) {
       this.appendByte(str[idx].charCodeAt(0));
     }
   }
 
   /** Ensures the current position is at the start of a new line. */
-  ensureNewLine() {
+  ensureNewLine(): void {
     if (this.#bytes.at(this.#offset - 1) !== LF) {
       this.appendByte(LF);
     }
   }
 
   /** Appends a single byte to the byte array. */
-  appendByte(byte: number) {
+  appendByte(byte: number): void {
     this.#grow(1);
     this.#bytes[this.#offset++] = byte;
     if (byte === LF) {
@@ -71,7 +71,7 @@ export class PDFWriter {
   }
 
   /** Appends multiple bytes to the byte array. */
-  appendBytes(data: ArrayLike<number>) {
+  appendBytes(data: ArrayLike<number>): void {
     this.#grow(data.length);
     this.#bytes.set(data, this.#offset);
     this.#offset += data.length;

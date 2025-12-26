@@ -1,7 +1,7 @@
 import { SPACE } from './Chars.ts';
 import { PDFName } from './PDFName.ts';
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 import { toPDFObject } from './utils.ts';
 
 /**
@@ -45,7 +45,7 @@ export class PDFDict extends PDFObject {
   /**
    * Sets a key-value pair in the dictionary.
    */
-  set(name: PDFName | string, value: PDFObject | string | number | boolean | null) {
+  set(name: PDFName | string, value: PDFObject | string | number | boolean | null): void {
     // Convert to PDFName to ensure valid string
     const key = PDFName.of(name).name;
     this.entries[key] = toPDFObject(value);
@@ -85,7 +85,7 @@ export class PDFDict extends PDFObject {
   /**
    * Writes the PDF dictionary to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     writer.appendString('<<\n');
     writer.indent();
     for (const [name, value] of Object.entries(this.entries)) {

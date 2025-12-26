@@ -1,6 +1,6 @@
 import { CAPITAL_LETTER_A, DIGIT_ZERO, NUMBER_SIGN, SLASH } from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents a PDF name object, which is an atomic symbol uniquely
@@ -37,7 +37,7 @@ export class PDFName extends PDFObject {
   /**
    * Writes the PDF name to the given PDFWriter.
    */
-  write(writer: PDFWriter) {
+  write(writer: PDFWriter): void {
     writer.appendByte(SLASH);
     for (let idx = 0, len = this.name.length; idx < len; idx++) {
       const byte = this.name.charCodeAt(idx);

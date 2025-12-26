@@ -1,5 +1,5 @@
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents the PDF null object. Use the singleton instance `PDFNull.Null`.

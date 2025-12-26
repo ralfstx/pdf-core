@@ -1,9 +1,9 @@
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import { PDFName } from '../core/PDFName.ts';
-import { type PDFFont } from '../font/PDFFont.ts';
+import type { PDFFont } from '../font/PDFFont.ts';
 import { PDFContentStream } from './PDFContentStream.ts';
-import { type PDFInstruction } from './PDFInstruction.ts';
+import type { PDFInstruction } from './PDFInstruction.ts';
 
 /**
  * Represents a single page within a PDF document.
@@ -62,7 +62,7 @@ export class PDFPage {
   /**
    * Appends a PDF instruction to the page's content stream.
    */
-  append(instruction: PDFInstruction) {
+  append(instruction: PDFInstruction): void {
     this.contentStream.append(instruction);
   }
 }

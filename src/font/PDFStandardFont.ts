@@ -1,7 +1,7 @@
 import { PDFDict } from '../core/PDFDict.ts';
-import { type PDFRef } from '../core/PDFRef.ts';
-import { type PDFDocument } from '../document/PDFDocument.ts';
-import { type PDFFont } from './PDFFont.ts';
+import type { PDFRef } from '../core/PDFRef.ts';
+import type { PDFDocument } from '../document/PDFDocument.ts';
+import type { PDFFont } from './PDFFont.ts';
 
 export type StandardFontName =
   | 'Courier'
@@ -24,7 +24,9 @@ export type StandardFontName =
  * See PDF 1.7, section 5.5.1
  */
 export class PDFStandardFont implements PDFFont {
+  /** The name of the standard font. */
   readonly name: StandardFontName;
+
   #fontObjectRef: PDFRef | undefined;
 
   constructor(name: StandardFontName) {

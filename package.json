@@ -31,6 +31,7 @@
     "build": "tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:fontkit",
     "verify": "npm run lint && npm run test && npm run build",
     "format": "prettier --write .",
+    "fix": "eslint . --fix && npm run format",
     "coverage": "vitest --coverage --run "
   },
   "dependencies": {

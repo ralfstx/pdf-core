@@ -1,5 +1,5 @@
 import { PDFObject } from './PDFObject.ts';
-import { type PDFWriter } from './PDFWriter.ts';
+import type { PDFWriter } from './PDFWriter.ts';
 
 /**
  * Represents a PDF number object. Numbers in PDF can be integers or real numbers.
