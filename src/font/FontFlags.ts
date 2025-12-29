@@ -1,4 +1,5 @@
-import type { Font } from 'fontkit';
+import type { Font } from '@ralfstx/opentype';
+import { MacStyle } from '@ralfstx/opentype';
 
 // From the PDF 1.7 spec, section 5.7.1 Font Descriptor Flags
 const bitFlags = {
@@ -20,15 +21,12 @@ export function deriveFontFlags(font: Font): number {
   };
   // Assume the font does not use the Adobe standard Latin character set
   flipBit(bitFlags.symbolic);
-  // post table is not exposed in fontkit types
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-  if ((font as any).post?.isFixedPitch) flipBit(bitFlags.fixedPitch);
+  if (font.tables.post?.isFixedPitch) flipBit(bitFlags.fixedPitch);
   // https://learn.microsoft.com/en-us/typography/opentype/spec/ibmfc#sfamilyclass
-  const familyClass = font['OS/2']?.sFamilyClass ?? 0;
+  const familyClass = font.tables['OS/2']?.sFamilyClass ?? 0;
   if (1 <= familyClass && familyClass <= 7) flipBit(bitFlags.serif);
   if (familyClass === 10) flipBit(bitFlags.script);
-  // head table is not exposed in fontkit types
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-  if ((font as any).head?.macStyle?.italic) flipBit(bitFlags.italic);
+  const macStyle = font.tables.head?.macStyle ?? 0;
+  if (macStyle & MacStyle.italic) flipBit(bitFlags.italic);
   return flags;
 }

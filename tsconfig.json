@@ -1,31 +1,18 @@
 {
   "compilerOptions": {
+    "baseUrl": "./",
     "module": "NodeNext",
     "target": "ES2022",
-    "outDir": "dist",
     "lib": ["ES2024", "DOM"],
-    "sourceMap": true,
+    "outDir": "dist",
     "declaration": true,
+    "sourceMap": true,
     "incremental": true,
-
-    /* deno compat */
-    "allowImportingTsExtensions": true,
-    "emitDeclarationOnly": true,
-
-    /* Strict Type-Checking Options */
+    "skipLibCheck": true,
     "strict": true,
-
-    /* Additional Checks */
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noImplicitReturns": true,
-    "noFallthroughCasesInSwitch": true,
-
-    /* Module Resolution Options */
-    "esModuleInterop": true,
-    "preserveSymlinks": true,
-    "skipLibCheck": true
+    "allowImportingTsExtensions": true,
+    "emitDeclarationOnly": true
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts", "scripts/**/*.ts"],
+  "include": ["src/**/*.ts", "src/**/*.d.ts"],
   "exclude": ["node_modules", "dist"]
 }

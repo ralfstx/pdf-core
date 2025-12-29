@@ -1,15 +1,14 @@
 {
-  "name": "pdf-core",
-  "version": "0.0.1",
-  "description": "Generate PDF documents from JavaScript objects",
+  "name": "@ralfstx/pdf-core",
+  "version": "0.1.0",
+  "description": "Library for creating PDF documents.",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git://github.com/eclipsesource/pdf-maker.git"
+    "url": "git://github.com/ralfstx/pdf-core.git"
   },
-  "homepage": "https://github.com/eclipsesource/pdf-maker#readme",
+  "homepage": "https://github.com/ralfstx/pdf-core",
   "keywords": [
-    "pdf-maker",
     "pdf"
   ],
   "type": "module",
@@ -20,27 +19,22 @@
     "import": "./dist/index.js",
     "module": "./dist/index.js"
   },
-  "engines": {
-    "node": ">=16.13.0",
-    "npm": ">=8"
-  },
   "scripts": {
     "dev": "node --watch scripts/make-examples.ts",
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",
-    "build": "tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:fontkit",
+    "build": "rm -rf dist && tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:@ralfstx/opentype",
     "verify": "npm run lint && npm run test && npm run build",
     "format": "prettier --write .",
     "fix": "eslint . --fix && npm run format",
     "coverage": "vitest --coverage --run "
   },
   "dependencies": {
-    "fontkit": "^2.0.4",
+    "@ralfstx/opentype": "^0.1.0",
     "pako": "^2.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.25.1",
-    "@types/fontkit": "^2.0.8",
     "@types/node": "^25.0.3",
     "@types/pako": "^2.0.4",
     "@vitest/coverage-v8": "^4.0.16",

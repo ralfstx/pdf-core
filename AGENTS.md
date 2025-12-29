@@ -61,7 +61,7 @@ represented as `PDFInstruction` objects with an operator and operands.
 
 External dependencies are minimal:
 
-- `fontkit` - Font parsing and subsetting.
+- `@ralfstx/opentype` - Font parsing and subsetting.
 - `pako` - Compression (FlateDecode filter for streams).
 
 ## Coding Conventions
@@ -87,7 +87,6 @@ bottom.
 - UPPER_SNAKE_CASE for constants and env keys.
 - File naming: PascalCase for class files (`PDFDict.ts`), otherwise
   kebab-case (`test-utils.ts`).
-- Private fields use `#` prefix (e.g., `#pages`, `#nextObjectNumber`).
 
 ### Error Handling
 

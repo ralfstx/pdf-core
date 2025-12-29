@@ -1,6 +1,7 @@
 import { PDFDict } from '../core/PDFDict.ts';
 import type { PDFRef } from '../core/PDFRef.ts';
 import type { PDFDocument } from '../document/PDFDocument.ts';
+import { PDFString } from '../index.ts';
 import type { PDFFont } from './PDFFont.ts';
 
 export type StandardFontName =
@@ -31,6 +32,10 @@ export class PDFStandardFont implements PDFFont {
 
   constructor(name: StandardFontName) {
     this.name = name;
+  }
+
+  encodeText(text: string) {
+    return PDFString.of(text);
   }
 
   _addToDocument(document: PDFDocument): PDFRef {

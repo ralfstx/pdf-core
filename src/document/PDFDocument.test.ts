@@ -109,7 +109,7 @@ describe('PDFDocument', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
       const addToDocument = vi.fn(() => PDFRef.of(23));
-      const font = { name: 'F1', _addToDocument: addToDocument } as PDFFont;
+      const font = { name: 'F1', _addToDocument: addToDocument, encodeText: vi.fn() } as PDFFont;
       page.addFont(font);
       doc.addPage(page);
 
@@ -126,8 +126,16 @@ describe('PDFDocument', () => {
     it('registers fonts added after addPage', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
-      const font1 = { name: 'F1', _addToDocument: vi.fn(() => PDFRef.of(23)) } as PDFFont;
-      const font2 = { name: 'F2', _addToDocument: vi.fn(() => PDFRef.of(42)) } as PDFFont;
+      const font1 = {
+        name: 'F1',
+        _addToDocument: vi.fn(() => PDFRef.of(23)),
+        encodeText: vi.fn(),
+      } as PDFFont;
+      const font2 = {
+        name: 'F2',
+        _addToDocument: vi.fn(() => PDFRef.of(42)),
+        encodeText: vi.fn(),
+      } as PDFFont;
       doc.addPage(page);
       page.addFont(font1);
       page.addFont(font2);
