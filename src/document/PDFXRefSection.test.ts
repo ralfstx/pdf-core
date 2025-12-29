@@ -35,11 +35,7 @@ describe('PDFXRefSection', () => {
       xref.addEntry(PDFRef.of(2, 1), 71);
 
       expect(write(xref)).toBe(
-        'xref\n' +
-          '0 3\n' +
-          '0000000023 65535 f \n' +
-          '0000000042 00000 n \n' +
-          '0000000071 00001 n \n',
+        'xref\n' + '0 3\n' + '0000000023 65535 f \n' + '0000000042 00000 n \n' + '0000000071 00001 n \n',
       );
     });
 
@@ -51,12 +47,7 @@ describe('PDFXRefSection', () => {
       xref.addEntry(PDFRef.of(5, 0), 55);
 
       expect(write(xref)).toBe(
-        'xref\n' +
-          '1 2\n' +
-          '0000000011 00000 n \n' +
-          '0000000022 00001 n \n' +
-          '5 1\n' +
-          '0000000055 00000 n \n',
+        'xref\n' + '1 2\n' + '0000000011 00000 n \n' + '0000000022 00001 n \n' + '5 1\n' + '0000000055 00000 n \n',
       );
     });
 

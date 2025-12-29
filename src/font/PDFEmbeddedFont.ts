@@ -86,9 +86,7 @@ export class PDFEmbeddedFont implements PDFFont {
     fontDescriptor.set('Flags', deriveFontFlags(this.font));
     fontDescriptor.set(
       'FontBBox',
-      PDFArray.of(
-        [head.xMin, head.yMin, head.xMax, head.yMax].map((n) => Math.round(n * this.scale)),
-      ),
+      PDFArray.of([head.xMin, head.yMin, head.xMax, head.yMax].map((n) => Math.round(n * this.scale))),
     );
     fontDescriptor.set('ItalicAngle', this.font.tables.post?.italicAngle ?? 0);
     fontDescriptor.set('Ascent', Math.round(this.font.ascent * this.scale));
@@ -289,7 +287,6 @@ function toUnicodeHex(codePoint: number): string {
   const highSurrogate = Math.floor((codePoint - 0x10000) / 0x400) + 0xd800;
   const lowSurrogate = ((codePoint - 0x10000) % 0x400) + 0xdc00;
   return (
-    highSurrogate.toString(16).toUpperCase().padStart(4, '0') +
-    lowSurrogate.toString(16).toUpperCase().padStart(4, '0')
+    highSurrogate.toString(16).toUpperCase().padStart(4, '0') + lowSurrogate.toString(16).toUpperCase().padStart(4, '0')
   );
 }

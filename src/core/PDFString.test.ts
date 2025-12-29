@@ -6,9 +6,7 @@ import { write } from './test-utils.ts';
 describe('PDFString', () => {
   describe('constructor', () => {
     it('throws for multi-byte sequence', () => {
-      expect(() => PDFString.of('Foo😎bar')).toThrowError(
-        'PDFString cannot contain multi-byte characters',
-      );
+      expect(() => PDFString.of('Foo😎bar')).toThrowError('PDFString cannot contain multi-byte characters');
     });
   });
 
@@ -22,9 +20,7 @@ describe('PDFString', () => {
     });
 
     it('throws for multi-byte characters', () => {
-      expect(() => PDFString.of('日本')).toThrowError(
-        'PDFString cannot contain multi-byte characters',
-      );
+      expect(() => PDFString.of('日本')).toThrowError('PDFString cannot contain multi-byte characters');
     });
   });
 
@@ -38,9 +34,7 @@ describe('PDFString', () => {
     });
 
     it('throws for multi-byte characters', () => {
-      expect(() => PDFString.hex('日本')).toThrowError(
-        'PDFString cannot contain multi-byte characters',
-      );
+      expect(() => PDFString.hex('日本')).toThrowError('PDFString cannot contain multi-byte characters');
     });
   });
 

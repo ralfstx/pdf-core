@@ -21,9 +21,7 @@ describe('PDFStream', () => {
       const filter = { name: 'Test', encode: (content: Uint8Array) => content.slice(0, -1) };
       const stream = new PDFStream(new Uint8Array([0x46, 0x6f, 0x6f]), { filter });
 
-      expect(write(stream)).toBe(
-        '<<\n  /Length 2\n  /Filter /Test\n>>\nstream\n\x46\x6f\nendstream\n',
-      );
+      expect(write(stream)).toBe('<<\n  /Length 2\n  /Filter /Test\n>>\nstream\n\x46\x6f\nendstream\n');
     });
   });
 
@@ -82,8 +80,6 @@ describe('FlateDecodeFilter', () => {
 
     const stream = new PDFStream(content, { filter });
 
-    expect(write(stream)).toMatch(
-      /^<<\n {2}\/Length 286\n {2}\/Filter \/FlateDecode\n>>\nstream\n/,
-    );
+    expect(write(stream)).toMatch(/^<<\n {2}\/Length 286\n {2}\/Filter \/FlateDecode\n>>\nstream\n/);
   });
 });

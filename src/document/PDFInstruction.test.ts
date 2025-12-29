@@ -19,12 +19,7 @@ describe('PDFInstruction', () => {
       const op = new PDFInstruction('Tj', PDFString.of('Hello'), 'World', 23, true);
 
       expect(op.operator).toBe('Tj');
-      expect(op.operands).toEqual([
-        PDFString.of('Hello'),
-        PDFName.of('World'),
-        PDFNumber.of(23),
-        PDFBool.True,
-      ]);
+      expect(op.operands).toEqual([PDFString.of('Hello'), PDFName.of('World'), PDFNumber.of(23), PDFBool.True]);
     });
   });
 

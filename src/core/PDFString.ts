@@ -124,12 +124,7 @@ export class PDFString extends PDFObject {
         writer.appendBytes([BACKSLASH, byte]);
       } else if (byte > 126) {
         // octal escape
-        writer.appendBytes([
-          BACKSLASH,
-          hexDigit(byte >> 6),
-          hexDigit((byte >> 3) & 7),
-          hexDigit(byte & 7),
-        ]);
+        writer.appendBytes([BACKSLASH, hexDigit(byte >> 6), hexDigit((byte >> 3) & 7), hexDigit(byte & 7)]);
       } else {
         writer.appendByte(byte);
       }

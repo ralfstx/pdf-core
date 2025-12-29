@@ -16,10 +16,7 @@ export class PDFInstruction {
    * operands. Operands can be given as primitive values or as
    * `PDFObject`. Note that strings are converted to `PDFName` objects.
    */
-  constructor(
-    operator: string,
-    ...operands: readonly (PDFObject | string | number | boolean | null)[]
-  ) {
+  constructor(operator: string, ...operands: readonly (PDFObject | string | number | boolean | null)[]) {
     this.operator = operator;
     this.operands = operands.map((operand) => toPDFObject(operand));
   }

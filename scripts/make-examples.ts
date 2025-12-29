@@ -62,11 +62,6 @@ function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFo
   page.append(new PDFInstruction('BT'));
   page.append(new PDFInstruction('Tf', font2Name, 18));
   page.append(new PDFInstruction('Td', 50, page.height - 100));
-  page.append(
-    new PDFInstruction(
-      'Tj',
-      fonts.DejaVuSans.encodeText('The quick brown fox jumps over the lazy dog.'),
-    ),
-  );
+  page.append(new PDFInstruction('Tj', fonts.DejaVuSans.encodeText('The quick brown fox jumps over the lazy dog.')));
   page.append(new PDFInstruction('ET'));
 }

@@ -38,9 +38,7 @@ describe('PDFArray', () => {
     });
 
     it('accepts string, number, boolean, and null elements', () => {
-      expect(PDFArray.of(['Foo', 23, true, null, PDFString.of('Bar')]).toString()).toBe(
-        '[/Foo 23 true null (Bar)]',
-      );
+      expect(PDFArray.of(['Foo', 23, true, null, PDFString.of('Bar')]).toString()).toBe('[/Foo 23 true null (Bar)]');
     });
   });
 
@@ -123,8 +121,7 @@ describe('PDFArray', () => {
       const array = PDFArray.of(Array.from({ length: 12 }, (_, i) => PDFName.of('Test-' + i)));
 
       expect(write(array)).toBe(
-        '[/Test-0 /Test-1 /Test-2 /Test-3 /Test-4 /Test-5 /Test-6 /Test-7 /Test-8 /Test-9\n' +
-          ' /Test-10 /Test-11]',
+        '[/Test-0 /Test-1 /Test-2 /Test-3 /Test-4 /Test-5 /Test-6 /Test-7 /Test-8 /Test-9\n' + ' /Test-10 /Test-11]',
       );
     });
   });
