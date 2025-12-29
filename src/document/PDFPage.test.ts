@@ -30,6 +30,19 @@ describe('PDFPage', () => {
     });
   });
 
+  describe('append', () => {
+    it('appends an instruction to the content stream', () => {
+      const page = new PDFPage(200, 300);
+
+      page.append(new PDFInstruction('foo', 23, true));
+      page.append(new PDFInstruction('bar', 42, false));
+
+      expect(write(page.contentStream)).toBe(
+        '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + 'endstream\n',
+      );
+    });
+  });
+
   describe('addFont', () => {
     it('returns a unique name for the font', () => {
       const page = new PDFPage(200, 300);
@@ -56,16 +69,43 @@ describe('PDFPage', () => {
     });
   });
 
-  describe('append', () => {
-    it('appends an instruction to the content stream', () => {
+  describe('addLink', () => {
+    it('adds a URL link', () => {
       const page = new PDFPage(200, 300);
 
-      page.append(new PDFInstruction('foo', 23, true));
-      page.append(new PDFInstruction('bar', 42, false));
+      page.addLink({ type: 'url', x: 10, y: 20, width: 100, height: 50, url: 'https://example.com' });
 
-      expect(write(page.contentStream)).toBe(
-        '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + 'endstream\n',
-      );
+      expect([...page.links()]).toEqual([
+        { type: 'url', x: 10, y: 20, width: 100, height: 50, url: 'https://example.com' },
+      ]);
+    });
+
+    it('adds multiple links', () => {
+      const page = new PDFPage(200, 300);
+
+      page.addLink({ type: 'url', x: 10, y: 20, width: 100, height: 50, url: 'https://example.com' });
+      page.addLink({ type: 'destination', x: 50, y: 60, width: 80, height: 30, destination: 'section2' });
+
+      expect([...page.links()]).toHaveLength(2);
+    });
+  });
+
+  describe('addDestination', () => {
+    it('adds a named destination', () => {
+      const page = new PDFPage(200, 300);
+
+      page.addDestination({ name: 'chapter1', x: 0, y: 300 });
+
+      expect([...page.destinations()]).toEqual([{ name: 'chapter1', x: 0, y: 300 }]);
+    });
+
+    it('adds multiple destinations', () => {
+      const page = new PDFPage(200, 300);
+
+      page.addDestination({ name: 'chapter1', x: 0, y: 300 });
+      page.addDestination({ name: 'section1.1', x: 0, y: 250 });
+
+      expect([...page.destinations()]).toHaveLength(2);
     });
   });
 });

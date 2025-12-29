@@ -84,6 +84,8 @@ export class PDFDocument {
       const contentRef = this.context.addObject(page.contentStream);
       page.pageDict.set('Contents', contentRef);
       this.#registerFonts(page);
+      this.#registerAnnotations(page);
+      this.#registerDestinations(page, pageRef);
     }
     this.pagesDict.set('Count', kids.size());
   }
@@ -101,6 +103,41 @@ export class PDFDocument {
 
   #registerFont(font: PDFFont): PDFRef {
     return font._addToDocument(this);
+  }
+
+  #registerAnnotations(page: PDFPage) {
+    const annots = page.pageDict.update('Annots', (prev) => prev ?? PDFArray.of([])) as PDFArray;
+
+    for (const link of page.links()) {
+      const annot = PDFDict.of({
+        Type: 'Annot',
+        Subtype: 'Link',
+        Rect: PDFArray.of([link.x, link.y, link.x + link.width, link.y + link.height]),
+        ...(link.type === 'destination'
+          ? { A: PDFDict.of({ Type: 'Action', S: 'GoTo', D: PDFString.of(link.destination) }) }
+          : { A: PDFDict.of({ Type: 'Action', S: 'URI', URI: PDFString.of(link.url) }) }),
+        C: PDFArray.of([]),
+        F: 4, // required for PDF/A
+      });
+      const annotRef = this.context.addObject(annot);
+      annots.push(annotRef);
+    }
+  }
+
+  #registerDestinations(page: PDFPage, pageRef: PDFRef) {
+    const names = this.catalog.update('Names', (prev) => prev ?? PDFDict.of({})) as PDFDict;
+    const dests = names.update('Dests', (prev) => prev ?? PDFDict.of({})) as PDFDict;
+    const destNames = dests.update('Names', (prev) => prev ?? PDFArray.of([])) as PDFArray;
+
+    for (const { name, x, y } of page.destinations()) {
+      for (let i = 0; i < destNames.size(); i += 2) {
+        if ((destNames.at(i) as PDFString).string === name) {
+          throw new Error(`Duplicate destination name ${name}`);
+        }
+      }
+      destNames.push(PDFString.of(name));
+      destNames.push(PDFArray.of([pageRef, 'XYZ', x, y, null]));
+    }
   }
 
   #writeHeader(writer: PDFWriter) {

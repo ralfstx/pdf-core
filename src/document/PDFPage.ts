@@ -6,6 +6,24 @@ import { PDFContentStream } from './PDFContentStream.ts';
 import type { PDFInstruction } from './PDFInstruction.ts';
 
 /**
+ * A link annotation on a page.
+ * - `url`: Links to an external URL.
+ * - `destination`: Links to a named destination within the document.
+ */
+export type PDFLink =
+  | { type: 'url'; x: number; y: number; width: number; height: number; url: string }
+  | { type: 'destination'; x: number; y: number; width: number; height: number; destination: string };
+
+/**
+ * A named destination on a page.
+ */
+export type PDFDestination = {
+  name: string;
+  x: number;
+  y: number;
+};
+
+/**
  * Represents a single page within a PDF document.
  */
 export class PDFPage {
@@ -30,7 +48,9 @@ export class PDFPage {
    */
   readonly contentStream: PDFContentStream;
 
-  #fonts: Map<PDFName, PDFFont> = new Map();
+  private _fonts: Map<PDFName, PDFFont> = new Map();
+  private _links: PDFLink[] = [];
+  private _destinations: PDFDestination[] = [];
 
   /**
    * Creates a new PDFPage instance.
@@ -47,15 +67,29 @@ export class PDFPage {
   }
 
   fonts(): IterableIterator<[PDFName, PDFFont]> {
-    return this.#fonts.entries();
+    return this._fonts.entries();
+  }
+
+  /**
+   * Returns an iterator over all link annotations on this page.
+   */
+  links(): IterableIterator<PDFLink> {
+    return this._links.values();
+  }
+
+  /**
+   * Returns an iterator over all named destinations on this page.
+   */
+  destinations(): IterableIterator<PDFDestination> {
+    return this._destinations.values();
   }
 
   /**
    * Adds a font to the page's resources and returns its PDFName.
    */
   addFont(font: PDFFont): PDFName {
-    const name = PDFName.of('F' + (this.#fonts.size + 1));
-    this.#fonts.set(name, font);
+    const name = PDFName.of('F' + (this._fonts.size + 1));
+    this._fonts.set(name, font);
     return name;
   }
 
@@ -64,5 +98,19 @@ export class PDFPage {
    */
   append(instruction: PDFInstruction): void {
     this.contentStream.append(instruction);
+  }
+
+  /**
+   * Adds a link annotation to this page.
+   */
+  addLink(link: PDFLink): void {
+    this._links.push(link);
+  }
+
+  /**
+   * Adds a named destination to this page.
+   */
+  addDestination(destination: PDFDestination): void {
+    this._destinations.push(destination);
   }
 }

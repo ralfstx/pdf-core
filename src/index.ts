@@ -14,7 +14,7 @@ export { PDFContentStream } from './document/PDFContentStream.ts';
 export { PDFContext } from './document/PDFContext.ts';
 export { PDFDocument, type PDFDocumentOptions, type PDFVersion } from './document/PDFDocument.ts';
 export { PDFInstruction } from './document/PDFInstruction.ts';
-export { PDFPage } from './document/PDFPage.ts';
+export { PDFDestination, PDFLink, PDFPage } from './document/PDFPage.ts';
 export { PDFXRefSection } from './document/PDFXRefSection.ts';
 export { PDFEmbeddedFont } from './font/PDFEmbeddedFont.ts';
 export type { PDFFont } from './font/PDFFont.ts';

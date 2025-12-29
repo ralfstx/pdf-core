@@ -149,6 +149,70 @@ describe('PDFDocument', () => {
         }),
       );
     });
+
+    it('creates URL link annotations', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      page.addLink({ type: 'url', x: 10, y: 20, width: 100, height: 50, url: 'https://example.com' });
+      doc.addPage(page);
+
+      doc.write();
+
+      const annots = page.pageDict.get('Annots') as PDFArray;
+      expect(annots.size()).toBe(1);
+      const annotRef = annots.at(0) as PDFRef;
+      const annot = doc.context.getObject(annotRef) as PDFDict;
+      expect(annot.get('Subtype')).toEqual(expect.objectContaining({ name: 'Link' }));
+      expect(annot.get('Rect')).toEqual(PDFArray.of([10, 20, 110, 70]));
+      const action = annot.get('A') as PDFDict;
+      expect(action.get('S')).toEqual(expect.objectContaining({ name: 'URI' }));
+      expect(action.get('URI')).toEqual(expect.objectContaining({ string: 'https://example.com' }));
+    });
+
+    it('creates destination link annotations', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      page.addLink({ type: 'destination', x: 10, y: 20, width: 100, height: 50, destination: 'chapter1' });
+      doc.addPage(page);
+
+      doc.write();
+
+      const annots = page.pageDict.get('Annots') as PDFArray;
+      const annotRef = annots.at(0) as PDFRef;
+      const annot = doc.context.getObject(annotRef) as PDFDict;
+      const action = annot.get('A') as PDFDict;
+      expect(action.get('S')).toEqual(expect.objectContaining({ name: 'GoTo' }));
+      expect(action.get('D')).toEqual(expect.objectContaining({ string: 'chapter1' }));
+    });
+
+    it('registers named destinations', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      page.addDestination({ name: 'chapter1', x: 0, y: 300 });
+      doc.addPage(page);
+
+      doc.write();
+
+      const names = doc.catalog.get('Names') as PDFDict;
+      const dests = names.get('Dests') as PDFDict;
+      const destNames = dests.get('Names') as PDFArray;
+      expect(destNames.size()).toBe(2); // name, destination array
+      expect(destNames.at(0)).toEqual(expect.objectContaining({ string: 'chapter1' }));
+      const destArray = destNames.at(1) as PDFArray;
+      expect(destArray.at(1)).toEqual(expect.objectContaining({ name: 'XYZ' }));
+    });
+
+    it('throws on duplicate destination names', () => {
+      const doc = new PDFDocument();
+      const page1 = new PDFPage(200, 300);
+      const page2 = new PDFPage(200, 300);
+      page1.addDestination({ name: 'chapter1', x: 0, y: 300 });
+      page2.addDestination({ name: 'chapter1', x: 0, y: 300 });
+      doc.addPage(page1);
+      doc.addPage(page2);
+
+      expect(() => doc.write()).toThrow('Duplicate destination name chapter1');
+    });
   });
 });
 
