@@ -9,14 +9,17 @@ export class PDFInstruction {
   /** The operator of the PDF instruction. */
   readonly operator: string;
   /** The operands of the PDF instruction. */
-  readonly operands: PDFObject[];
+  readonly operands: readonly PDFObject[];
 
   /**
    * Creates a new PDFInstruction instance with the given operator and
    * operands. Operands can be given as primitive values or as
    * `PDFObject`. Note that strings are converted to `PDFName` objects.
    */
-  constructor(operator: string, ...operands: (PDFObject | string | number | boolean | null)[]) {
+  constructor(
+    operator: string,
+    ...operands: readonly (PDFObject | string | number | boolean | null)[]
+  ) {
     this.operator = operator;
     this.operands = operands.map((operand) => toPDFObject(operand));
   }

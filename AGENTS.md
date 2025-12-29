@@ -69,12 +69,13 @@ External dependencies are minimal:
 ### TypeScript Standards
 
 Always use strict typing, avoid the use of `any`.
-Prefer readonly where applicable.
-Prefer type aliases over interfaces.
+Use readonly arrays and objects where possible to enforce immutability.
+Use type aliases instead of interfaces.
 
 Use async/await—avoid raw Promises where possible, avoid promise chains.
 
-Only use TypeScript features that support type stripping.
+Only use TypeScript features that support type stripping, i.e., no
+enums, parameter properties, etc.
 
 Order functions so that called functions appear after their callers.
 This helps keeping the relevant code in view when reading from top to

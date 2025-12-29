@@ -12,14 +12,14 @@ export class PDFArray extends PDFObject {
   /**
    * Creates a PDFArray from an array of PDFObjects or primitive values.
    */
-  static of(elements: (PDFObject | string | number | boolean | null)[]): PDFArray {
+  static of(elements: readonly (PDFObject | string | number | boolean | null)[]): PDFArray {
     return new PDFArray(elements.map((element) => toPDFObject(element)));
   }
 
   /**
    * Creates a new empty PDFArray instance.
    */
-  constructor(elements?: PDFObject[]) {
+  constructor(elements?: readonly PDFObject[]) {
     super();
     this.elements = elements?.slice() ?? [];
   }
