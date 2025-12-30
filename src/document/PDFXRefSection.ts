@@ -46,15 +46,15 @@ export class PDFXRefSection {
     for (let idx = 0, len = this.entries.length; idx < len; idx++) {
       const entry = this.entries[idx];
       if (entry.ref.obj !== nextObjectNumber++) {
-        this.#writeSubsection(writer, this.entries.slice(startIdx, idx));
+        this.writeSubsection(writer, this.entries.slice(startIdx, idx));
         startIdx = idx;
         nextObjectNumber = entry.ref.obj + 1;
       }
     }
-    this.#writeSubsection(writer, this.entries.slice(startIdx));
+    this.writeSubsection(writer, this.entries.slice(startIdx));
   }
 
-  #writeSubsection(writer: PDFWriter, entries: Entry[]) {
+  private writeSubsection(writer: PDFWriter, entries: Entry[]) {
     if (entries.length === 0) return; // should never be called with empty entries
     const firstObjectNumber = String(entries[0].ref.obj);
     writer.appendString(`${firstObjectNumber} ${entries.length}\n`);

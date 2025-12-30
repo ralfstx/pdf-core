@@ -17,7 +17,7 @@ export class PDFEmbeddedFont implements PDFFont {
   readonly data: Uint8Array;
   readonly scale: number;
   readonly name: string;
-  #fontObjectRef: PDFRef | undefined;
+  private fontObjectRef: PDFRef | undefined;
 
   constructor(data: Uint8Array) {
     this.data = data;
@@ -47,7 +47,7 @@ export class PDFEmbeddedFont implements PDFFont {
   }
 
   _addToDocument(document: PDFDocument): PDFRef {
-    return (this.#fontObjectRef ??= this.registerFont(document));
+    return (this.fontObjectRef ??= this.registerFont(document));
   }
 
   private registerFont(document: PDFDocument): PDFRef {

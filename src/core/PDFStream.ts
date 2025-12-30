@@ -34,7 +34,7 @@ export class PDFStream extends PDFObject {
   /** The filter applied to the PDF stream, or `undefined` if no filter is applied. */
   readonly filter: StreamFilter | undefined;
 
-  #buffer: Uint8Array;
+  private buffer: Uint8Array;
   #pos: number;
 
   /**
@@ -43,7 +43,7 @@ export class PDFStream extends PDFObject {
   constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
     super();
     this.filter = opts?.filter;
-    this.#buffer = contents ? Uint8Array.from(contents) : new Uint8Array(1024);
+    this.buffer = contents ? Uint8Array.from(contents) : new Uint8Array(1024);
     this.#pos = contents?.length ?? 0;
   }
 
@@ -52,12 +52,12 @@ export class PDFStream extends PDFObject {
    */
   appendBytes(bytes: Uint8Array): void {
     const newSize = this.#pos + bytes.byteLength;
-    if (newSize > this.#buffer.byteLength) {
+    if (newSize > this.buffer.byteLength) {
       const newBuffer = new Uint8Array(newSize * 1.5);
-      newBuffer.set(this.#buffer);
-      this.#buffer = newBuffer;
+      newBuffer.set(this.buffer);
+      this.buffer = newBuffer;
     }
-    this.#buffer.set(bytes, this.#pos);
+    this.buffer.set(bytes, this.#pos);
     this.#pos += bytes.byteLength;
   }
 
@@ -65,7 +65,7 @@ export class PDFStream extends PDFObject {
    * Returns a copy of the content of the PDF stream.
    */
   get content(): Uint8Array {
-    return this.#buffer.slice(0, this.#pos);
+    return this.buffer.slice(0, this.#pos);
   }
 
   /**

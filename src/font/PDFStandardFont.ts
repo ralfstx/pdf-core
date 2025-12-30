@@ -28,7 +28,7 @@ export class PDFStandardFont implements PDFFont {
   /** The name of the standard font. */
   readonly name: StandardFontName;
 
-  #fontObjectRef: PDFRef | undefined;
+  private fontObjectRef: PDFRef | undefined;
 
   constructor(name: StandardFontName) {
     this.name = name;
@@ -39,10 +39,10 @@ export class PDFStandardFont implements PDFFont {
   }
 
   _addToDocument(document: PDFDocument): PDFRef {
-    return (this.#fontObjectRef ??= this.#registerFont(document));
+    return (this.fontObjectRef ??= this.registerFont(document));
   }
 
-  #registerFont(document: PDFDocument): PDFRef {
+  private registerFont(document: PDFDocument): PDFRef {
     const fontObject = PDFDict.of({
       Type: 'Font',
       Subtype: 'Type1',

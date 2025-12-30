@@ -37,7 +37,7 @@ export class PDFDocument {
    */
   readonly version: PDFVersion;
 
-  readonly #pages: PDFPage[] = [];
+  private readonly pages: PDFPage[] = [];
 
   /**
    * Creates a new PDFDocument.
@@ -59,53 +59,53 @@ export class PDFDocument {
    * Adds a page to the PDF document.
    */
   addPage(page: PDFPage) {
-    this.#pages.push(page);
+    this.pages.push(page);
   }
 
   /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
   write(): Uint8Array {
-    this.#finalizePages();
+    this.finalizePages();
     const writer = new PDFWriter();
-    this.#writeHeader(writer);
-    const xref = this.#writeObjects(writer);
-    const xrefOffset = this.#writeXRef(writer, xref);
-    this.#writeTrailer(writer, xrefOffset);
+    this.writeHeader(writer);
+    const xref = this.writeObjects(writer);
+    const xrefOffset = this.writeXRef(writer, xref);
+    this.writeTrailer(writer, xrefOffset);
     return writer.getBytes();
   }
 
-  #finalizePages() {
+  private finalizePages() {
     const kids = this.pagesDict.get('Kids') as PDFArray;
-    for (const page of this.#pages) {
+    for (const page of this.pages) {
       const pageRef = this.context.addObject(page.pageDict);
       kids.push(pageRef);
       page.pageDict.set('Parent', this.pagesRef);
       const contentRef = this.context.addObject(page.contentStream);
       page.pageDict.set('Contents', contentRef);
-      this.#registerFonts(page);
-      this.#registerAnnotations(page);
-      this.#registerDestinations(page, pageRef);
+      this.registerFonts(page);
+      this.registerAnnotations(page);
+      this.registerDestinations(page, pageRef);
     }
     this.pagesDict.set('Count', kids.size());
   }
 
-  #registerFonts(page: PDFPage) {
+  private registerFonts(page: PDFPage) {
     const fonts = [...page.fonts()];
     if (fonts.length === 0) return;
     const fontsDict = page.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
     for (let idx = 0; idx < fonts.length; idx++) {
       const [name, font] = fonts[idx];
-      const fontRef = this.#registerFont(font);
+      const fontRef = this.registerFont(font);
       fontsDict.set(name, fontRef);
     }
   }
 
-  #registerFont(font: PDFFont): PDFRef {
+  registerFont(font: PDFFont): PDFRef {
     return font._addToDocument(this);
   }
 
-  #registerAnnotations(page: PDFPage) {
+  private registerAnnotations(page: PDFPage) {
     const annots = page.pageDict.update('Annots', (prev) => prev ?? PDFArray.of([])) as PDFArray;
 
     for (const link of page.links()) {
@@ -124,7 +124,7 @@ export class PDFDocument {
     }
   }
 
-  #registerDestinations(page: PDFPage, pageRef: PDFRef) {
+  private registerDestinations(page: PDFPage, pageRef: PDFRef) {
     const names = this.catalog.update('Names', (prev) => prev ?? PDFDict.of({})) as PDFDict;
     const dests = names.update('Dests', (prev) => prev ?? PDFDict.of({})) as PDFDict;
     const destNames = dests.update('Names', (prev) => prev ?? PDFArray.of([])) as PDFArray;
@@ -140,14 +140,14 @@ export class PDFDocument {
     }
   }
 
-  #writeHeader(writer: PDFWriter) {
+  private writeHeader(writer: PDFWriter) {
     writer.appendString(`%PDF-${this.version}\n`);
     // Binary marker: 4 bytes with high bit set to indicate binary content.
     // This helps tools identify the file as binary rather than text.
     writer.appendBytes(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])); // %âãÏÓ\n
   }
 
-  #writeObjects(writer: PDFWriter) {
+  private writeObjects(writer: PDFWriter) {
     const xref = new PDFXRefSection();
     xref.addEntry(PDFRef.of(0, 65535), 0, true);
     for (const [ref, obj] of this.context.objects()) {
@@ -161,14 +161,14 @@ export class PDFDocument {
     return xref;
   }
 
-  #writeXRef(writer: PDFWriter, xref: PDFXRefSection) {
+  private writeXRef(writer: PDFWriter, xref: PDFXRefSection) {
     const offset = writer.position;
     xref.write(writer);
     return offset;
   }
 
-  #writeTrailer(writer: PDFWriter, xrefOffset: number) {
-    const fileId = this.#generateFileId();
+  private writeTrailer(writer: PDFWriter, xrefOffset: number) {
+    const fileId = this.generateFileId();
     writer.appendString('trailer\n');
     PDFDict.of({
       Size: PDFNumber.of(this.context.size + 1),
@@ -184,7 +184,7 @@ export class PDFDocument {
    * Generates a unique file identifier for this document.
    * The ID is a 16-byte random string, used for encryption and file identification.
    */
-  #generateFileId(): PDFString {
+  private generateFileId(): PDFString {
     const bytes = new Uint8Array(16);
     crypto.getRandomValues(bytes);
     return PDFString.ofBytes(bytes);

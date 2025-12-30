@@ -7,18 +7,18 @@ import { PDFRef } from '../core/PDFRef.ts';
  */
 export class PDFContext {
   #nextObjectNumber = 1;
-  #objects: Map<PDFRef, PDFObject> = new Map();
+  private _objects: Map<PDFRef, PDFObject> = new Map();
 
   /**
    * Returns an iterator over the PDF objects in the context.
    */
   *objects(): IterableIterator<[PDFRef, PDFObject]> {
-    yield* this.#objects.entries();
+    yield* this._objects.entries();
   }
 
   /** Returns the number of objects in the context. */
   get size(): number {
-    return this.#objects.size;
+    return this._objects.size;
   }
 
   /**
@@ -26,7 +26,7 @@ export class PDFContext {
    * `undefined` if it does not exist.
    */
   getObject(ref: PDFRef): PDFObject | undefined {
-    return this.#objects.get(ref);
+    return this._objects.get(ref);
   }
 
   /**
@@ -34,7 +34,7 @@ export class PDFContext {
    */
   addObject(obj: PDFObject): PDFRef {
     const ref = PDFRef.of(this.#nextObjectNumber);
-    this.#objects.set(ref, obj);
+    this._objects.set(ref, obj);
     this.#nextObjectNumber++;
     return ref;
   }

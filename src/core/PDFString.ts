@@ -87,13 +87,13 @@ export class PDFString extends PDFObject {
    */
   write(writer: PDFWriter): void {
     if (this.isHex) {
-      this.#writeHexString(writer);
+      this.writeHexString(writer);
     } else {
-      this.#writeLiteralString(writer);
+      this.writeLiteralString(writer);
     }
   }
 
-  #writeHexString(writer: PDFWriter) {
+  private writeHexString(writer: PDFWriter) {
     writer.appendByte(LT);
     for (let idx = 0, len = this.string.length; idx < len; idx++) {
       const byte = this.string.charCodeAt(idx);
@@ -103,7 +103,7 @@ export class PDFString extends PDFObject {
     writer.appendByte(GT);
   }
 
-  #writeLiteralString(writer: PDFWriter) {
+  private writeLiteralString(writer: PDFWriter) {
     writer.appendByte(LEFT_PAREN);
     for (let idx = 0, len = this.string.length; idx < len; idx++) {
       const byte = this.string.charCodeAt(idx);
