@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
@@ -44,6 +44,19 @@ describe('PDFDocument', () => {
   });
 
   describe('write', () => {
+    beforeEach(() => {
+      // Mock Date to return a fixed timestamp for predictable CreationDate/ModDate
+      const fixedDate = new Date('2025-01-01T12:00:00Z');
+      vi.useFakeTimers();
+      vi.setSystemTime(fixedDate);
+      vi.stubEnv('TZ', 'UTC');
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+    });
+
     it('includes PDF header with version', () => {
       const document = new PDFDocument();
 
@@ -212,6 +225,123 @@ describe('PDFDocument', () => {
       doc.addPage(page2);
 
       expect(() => doc.write()).toThrow('Duplicate destination name chapter1');
+    });
+
+    it('does not include Info dict when no info is set', () => {
+      const doc = new PDFDocument();
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).not.toMatch(/\/Info/);
+    });
+
+    it('includes Info dict with title', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'My Document' });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Info \d+ \d+ R/);
+      expect(dataString).toMatch(/\/Title <FEFF004D007900200044006F00630075006D0065006E0074>/);
+    });
+
+    it('includes Info dict with author', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ author: 'John Doe' });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Author <FEFF004A006F0068006E00200044006F0065>/);
+    });
+
+    it('includes Info dict with creation date', () => {
+      const doc = new PDFDocument();
+      // Use a fixed date for testing (UTC+0)
+      const date = new Date('2025-12-30T10:30:45Z');
+      doc.setInfo({ creationDate: date });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/CreationDate \(D:20251230103045Z\)/);
+    });
+
+    it('accepts info via constructor options', () => {
+      const doc = new PDFDocument({ info: { title: 'Test Title' } });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Title/);
+    });
+
+    it('overwrites info from previous setInfo call', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'My Title' });
+      doc.setInfo({ author: 'My Author' });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).not.toMatch(/\/Title/);
+      expect(dataString).toMatch(/\/Author/);
+    });
+
+    it('includes all metadata fields', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({
+        title: 'Title',
+        author: 'Author',
+        subject: 'Subject',
+        keywords: 'key1, key2',
+        creator: 'Creator App',
+        producer: 'Producer App',
+      });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Title/);
+      expect(dataString).toMatch(/\/Author/);
+      expect(dataString).toMatch(/\/Subject/);
+      expect(dataString).toMatch(/\/Keywords/);
+      expect(dataString).toMatch(/\/Creator/);
+      expect(dataString).toMatch(/\/Producer/);
+    });
+
+    it('includes custom metadata fields', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({
+        title: 'My Document',
+        Department: 'Engineering',
+        ProjectID: 'PROJ-123',
+        foo: 'bar',
+      });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Title/);
+      expect(dataString).toMatch(/\/Department <FEFF0045006E00670069006E0065006500720069006E0067>/);
+      expect(dataString).toMatch(/\/ProjectID <FEFF00500052004F004A002D003100320033>/);
+
+      expect(dataString).toMatch(/\/foo <FEFF006200610072>/);
+    });
+
+    it('handles custom date fields', () => {
+      const doc = new PDFDocument();
+      const reviewDate = new Date('2025-12-25T12:00:00Z');
+      doc.setInfo({
+        ReviewDate: reviewDate,
+      });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/ReviewDate \(D:20251225120000Z\)/);
+    });
+
+    it('always includes ModDate even if not set', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'Test' });
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/ModDate \(D:20250101120000Z\)/);
     });
   });
 });

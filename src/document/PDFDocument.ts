@@ -14,11 +14,40 @@ import { PDFXRefSection } from './PDFXRefSection.ts';
  */
 export type PDFVersion = '1.0' | '1.1' | '1.2' | '1.3' | '1.4' | '1.5' | '1.6' | '1.7' | '2.0';
 
+/**
+ * Metadata for a PDF document, included in the document's Info dictionary.
+ * Supports both standard PDF metadata fields and custom fields.
+ */
+export type PDFDocumentInfo = {
+  /** The document's title. */
+  title?: string;
+  /** The name of the person who created the document. */
+  author?: string;
+  /** The subject of the document. */
+  subject?: string;
+  /** Keywords associated with the document. */
+  keywords?: string;
+  /** The application that created the original document. */
+  creator?: string;
+  /** The application that produced the PDF. */
+  producer?: string;
+  /** The date the document was created. */
+  creationDate?: Date;
+  /** The date the document was last modified. */
+  modDate?: Date;
+  /** Custom metadata fields. */
+  [key: string]: string | Date | undefined;
+};
+
 export type PDFDocumentOptions = {
   /**
    * The PDF version to use. Defaults to '1.7'.
    */
   version?: PDFVersion;
+  /**
+   * Metadata for the document.
+   */
+  info?: PDFDocumentInfo;
 };
 
 /**
@@ -38,12 +67,14 @@ export class PDFDocument {
   readonly version: PDFVersion;
 
   private readonly pages: PDFPage[] = [];
+  private info: PDFDocumentInfo | undefined;
 
   /**
    * Creates a new PDFDocument.
    */
   constructor(options?: PDFDocumentOptions) {
     this.version = options?.version ?? '1.7';
+    this.info = options?.info ? { ...options.info } : undefined;
     this.context = new PDFContext();
     this.catalog = new PDFDict();
     this.catalog.set('Type', 'Catalog');
@@ -63,15 +94,23 @@ export class PDFDocument {
   }
 
   /**
+   * Sets metadata for the document. Overwrite previous info on each call.
+   */
+  setInfo(info: PDFDocumentInfo): void {
+    this.info = info;
+  }
+
+  /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
   write(): Uint8Array {
     this.finalizePages();
+    const infoRef = this.registerInfoDict();
     const writer = new PDFWriter();
     this.writeHeader(writer);
     const xref = this.writeObjects(writer);
     const xrefOffset = this.writeXRef(writer, xref);
-    this.writeTrailer(writer, xrefOffset);
+    this.writeTrailer(writer, xrefOffset, infoRef);
     return writer.getBytes();
   }
 
@@ -167,17 +206,60 @@ export class PDFDocument {
     return offset;
   }
 
-  private writeTrailer(writer: PDFWriter, xrefOffset: number) {
+  private writeTrailer(writer: PDFWriter, xrefOffset: number, infoRef: PDFRef | undefined) {
     const fileId = this.generateFileId();
     writer.appendString('trailer\n');
     PDFDict.of({
       Size: PDFNumber.of(this.context.size + 1),
       Root: this.catalogRef,
+      ...(infoRef && { Info: infoRef }),
       ID: PDFArray.of([fileId, fileId]),
     }).write(writer);
     writer.appendString('startxref\n');
     writer.appendString(`${xrefOffset}\n`);
     writer.appendString('%%EOF\n');
+  }
+
+  private registerInfoDict(): PDFRef | undefined {
+    const infoDict = this.buildInfoDict();
+    return infoDict ? this.context.addObject(infoDict) : undefined;
+  }
+
+  private buildInfoDict(): PDFDict | undefined {
+    if (!this.info) {
+      return undefined;
+    }
+    const dict = new PDFDict();
+    const fieldMapping: Record<string, string> = {
+      title: 'Title',
+      author: 'Author',
+      subject: 'Subject',
+      keywords: 'Keywords',
+      creator: 'Creator',
+      producer: 'Producer',
+      creationDate: 'CreationDate',
+      modDate: 'ModDate',
+    };
+
+    // Process all fields (standard and custom)
+    for (const [key, value] of Object.entries(this.info)) {
+      if (value === undefined) continue;
+
+      const pdfKey = fieldMapping[key] ?? key;
+      if (value instanceof Date) {
+        dict.set(pdfKey, PDFString.of(formatPDFDate(value)));
+      } else if (typeof value === 'string') {
+        // Standard text fields use Unicode encoding, custom fields too
+        dict.set(pdfKey, PDFString.unicode(value));
+      }
+    }
+
+    // Always set ModDate if not provided
+    if (!this.info.modDate) {
+      dict.set('ModDate', PDFString.of(formatPDFDate(new Date())));
+    }
+
+    return dict;
   }
 
   /**
@@ -189,4 +271,32 @@ export class PDFDocument {
     crypto.getRandomValues(bytes);
     return PDFString.ofBytes(bytes);
   }
+}
+
+/**
+ * Formats a Date object as a PDF date string.
+ * PDF date format: D:YYYYMMDDHHmmSSOHH'mm'
+ * where O is the timezone offset sign (+, -, or Z).
+ */
+function formatPDFDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  const hours = String(date.getHours()).padStart(2, '0');
+  const minutes = String(date.getMinutes()).padStart(2, '0');
+  const seconds = String(date.getSeconds()).padStart(2, '0');
+
+  const offset = date.getTimezoneOffset();
+  let tz: string;
+  if (offset === 0) {
+    tz = 'Z';
+  } else {
+    const sign = offset > 0 ? '-' : '+';
+    const absOffset = Math.abs(offset);
+    const tzHours = String(Math.floor(absOffset / 60)).padStart(2, '0');
+    const tzMinutes = String(absOffset % 60).padStart(2, '0');
+    tz = `${sign}${tzHours}'${tzMinutes}'`;
+  }
+
+  return `D:${year}${month}${day}${hours}${minutes}${seconds}${tz}`;
 }

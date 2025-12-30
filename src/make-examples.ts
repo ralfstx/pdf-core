@@ -4,11 +4,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
-import { PDFInstruction } from './document/PDFInstruction.ts';
-import { PDFEmbeddedFont } from './font/PDFEmbeddedFont.ts';
-import type { PDFFont } from './font/PDFFont.ts';
-import { PDFStandardFont } from './font/PDFStandardFont.ts';
-import { PDFDocument, PDFPage } from './index.ts';
+import type { PDFFont } from './index.ts';
+import { PDFDocument, PDFEmbeddedFont, PDFInstruction, PDFPage, PDFStandardFont } from './index.ts';
 
 main().catch((error) => {
   console.error(error);
@@ -22,6 +19,14 @@ async function main() {
 async function makeExample() {
   const start = Date.now();
   const doc = new PDFDocument();
+  doc.setInfo({
+    title: 'Sample PDF Document',
+    author: 'Sample Author',
+    subject: 'Sample Subject',
+    keywords: 'sample, pdf, document',
+    creator: 'PDF Creator',
+    creationDate: new Date(),
+  });
 
   const fonts = {
     Helvetica: new PDFStandardFont('Helvetica'),

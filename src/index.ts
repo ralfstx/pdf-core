@@ -13,7 +13,7 @@ export { PDFWriter } from './core/PDFWriter.ts';
 export { toPDFObject } from './core/utils.ts';
 export { PDFContentStream } from './document/PDFContentStream.ts';
 export { PDFContext } from './document/PDFContext.ts';
-export type { PDFDocumentOptions, PDFVersion } from './document/PDFDocument.ts';
+export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/PDFDocument.ts';
 export { PDFDocument } from './document/PDFDocument.ts';
 export { PDFInstruction } from './document/PDFInstruction.ts';
 export type { PDFDestination, PDFLink } from './document/PDFPage.ts';
