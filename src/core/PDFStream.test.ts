@@ -71,6 +71,14 @@ describe('PDFStream', () => {
 
     expect(stream.filter).toBe(filter);
   });
+
+  it('allows adding custom entries to dict', () => {
+    const stream = new PDFStream(new Uint8Array([0x46, 0x6f, 0x6f]));
+
+    stream.dict.set('Subtype', 'application/pdf');
+
+    expect(write(stream)).toBe('<<\n  /Subtype /application/pdf\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
+  });
 });
 
 describe('FlateDecodeFilter', () => {

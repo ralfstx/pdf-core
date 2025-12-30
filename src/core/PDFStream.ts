@@ -33,6 +33,11 @@ export class FlateDecodeFilter implements StreamFilter {
 export class PDFStream extends PDFObject {
   /** The filter applied to the PDF stream, or `undefined` if no filter is applied. */
   readonly filter: StreamFilter | undefined;
+  /**
+   * The stream dictionary. Custom entries can be added here.
+   * Note: `Length` and `Filter` are set automatically when writing.
+   */
+  readonly dict: PDFDict;
 
   private buffer: Uint8Array;
   #pos: number;
@@ -43,6 +48,7 @@ export class PDFStream extends PDFObject {
   constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
     super();
     this.filter = opts?.filter;
+    this.dict = new PDFDict();
     this.buffer = contents ? Uint8Array.from(contents) : new Uint8Array(1024);
     this.#pos = contents?.length ?? 0;
   }
@@ -80,12 +86,16 @@ export class PDFStream extends PDFObject {
    */
   write(writer: PDFWriter): void {
     const encoded = this.filter ? this.filter.encode(this.content) : this.content;
-    const dict = new PDFDict();
-    dict.set('Length', PDFNumber.of(encoded.byteLength));
-    if (this.filter) {
-      dict.set('Filter', PDFName.of(this.filter.name));
+    // Build output dict: start with user entries, then add/override computed values
+    const outputDict = new PDFDict();
+    for (const [key, value] of this.dict) {
+      outputDict.set(key, value);
     }
-    dict.write(writer);
+    outputDict.set('Length', PDFNumber.of(encoded.byteLength));
+    if (this.filter) {
+      outputDict.set('Filter', PDFName.of(this.filter.name));
+    }
+    outputDict.write(writer);
     writer.appendString('stream\n');
     writer.appendBytes(encoded);
     writer.ensureNewLine();
