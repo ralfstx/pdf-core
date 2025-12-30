@@ -31,11 +31,10 @@ describe('PDFPage', () => {
   });
 
   describe('append', () => {
-    it('appends an instruction to the content stream', () => {
+    it('appends an instructions to the content stream', () => {
       const page = new PDFPage(200, 300);
 
-      page.append(new PDFInstruction('foo', 23, true));
-      page.append(new PDFInstruction('bar', 42, false));
+      page.addInstructions(new PDFInstruction('foo', 23, true), new PDFInstruction('bar', 42, false));
 
       expect(write(page.contentStream)).toBe(
         '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + 'endstream\n',

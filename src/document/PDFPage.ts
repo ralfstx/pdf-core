@@ -66,6 +66,9 @@ export class PDFPage {
     this.contentStream = new PDFContentStream();
   }
 
+  /**
+   * Returns an iterator over all fonts added to this page.
+   */
   fonts(): IterableIterator<[PDFName, PDFFont]> {
     return this._fonts.entries();
   }
@@ -96,8 +99,8 @@ export class PDFPage {
   /**
    * Appends a PDF instruction to the page's content stream.
    */
-  append(instruction: PDFInstruction): void {
-    this.contentStream.append(instruction);
+  addInstructions(...instructions: readonly PDFInstruction[]): void {
+    this.contentStream.append(...instructions);
   }
 
   /**

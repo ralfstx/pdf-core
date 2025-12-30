@@ -14,8 +14,8 @@ export class PDFContentStream extends PDFStream {
   /**
    * Appends a PDF instruction to the content stream.
    */
-  append(instruction: PDFInstruction): void {
-    const content = String(instruction) + '\n';
+  append(...instructions: readonly PDFInstruction[]): void {
+    const content = instructions.length ? instructions.map(String).join('\n') + '\n' : '';
     const bytes = new TextEncoder().encode(content);
     this.appendBytes(bytes);
   }
