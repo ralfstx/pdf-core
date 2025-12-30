@@ -20,7 +20,7 @@
     "module": "./dist/index.js"
   },
   "scripts": {
-    "dev": "node --watch scripts/make-examples.ts",
+    "dev": "node --watch src/make-examples.ts",
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",
     "build": "rm -rf dist && tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:@ralfstx/opentype",

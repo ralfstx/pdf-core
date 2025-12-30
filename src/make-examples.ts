@@ -1,15 +1,14 @@
-/* eslint-disable import/no-relative-parent-imports */
 /* eslint-disable no-console */
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
-import { PDFInstruction } from '../src/document/PDFInstruction.ts';
-import { PDFEmbeddedFont } from '../src/font/PDFEmbeddedFont.ts';
-import { type PDFFont } from '../src/font/PDFFont.ts';
-import { PDFStandardFont } from '../src/font/PDFStandardFont.ts';
-import { PDFDocument, PDFPage } from '../src/index.ts';
+import { PDFInstruction } from './document/PDFInstruction.ts';
+import { PDFEmbeddedFont } from './font/PDFEmbeddedFont.ts';
+import type { PDFFont } from './font/PDFFont.ts';
+import { PDFStandardFont } from './font/PDFStandardFont.ts';
+import { PDFDocument, PDFPage } from './index.ts';
 
 main().catch((error) => {
   console.error(error);
@@ -52,16 +51,18 @@ function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFo
   const font2Name = page.addFont(fonts.DejaVuSans);
 
   // line 1
-  page.append(new PDFInstruction('BT'));
-  page.append(new PDFInstruction('Tf', font1Name, 12));
-  page.append(new PDFInstruction('Td', 50, page.height - 50));
-  page.append(new PDFInstruction('Tj', fonts.Helvetica.encodeText(name)));
-  page.append(new PDFInstruction('ET'));
+  page.addInstructions(new PDFInstruction('BT'));
+  page.addInstructions(new PDFInstruction('Tf', font1Name, 12));
+  page.addInstructions(new PDFInstruction('Td', 50, page.height - 50));
+  page.addInstructions(new PDFInstruction('Tj', fonts.Helvetica.encodeText(name)));
+  page.addInstructions(new PDFInstruction('ET'));
 
   // line 2
-  page.append(new PDFInstruction('BT'));
-  page.append(new PDFInstruction('Tf', font2Name, 18));
-  page.append(new PDFInstruction('Td', 50, page.height - 100));
-  page.append(new PDFInstruction('Tj', fonts.DejaVuSans.encodeText('The quick brown fox jumps over the lazy dog.')));
-  page.append(new PDFInstruction('ET'));
+  page.addInstructions(new PDFInstruction('BT'));
+  page.addInstructions(new PDFInstruction('Tf', font2Name, 18));
+  page.addInstructions(new PDFInstruction('Td', 50, page.height - 100));
+  page.addInstructions(
+    new PDFInstruction('Tj', fonts.DejaVuSans.encodeText('The quick brown fox jumps over the lazy dog.')),
+  );
+  page.addInstructions(new PDFInstruction('ET'));
 }
