@@ -13,12 +13,14 @@ export class PDFDict extends PDFObject {
 
   /**
    * Creates a PDFDict from a given object mapping strings to PDFObjects
-   * or primitive values.
+   * or primitive values. Undefined values are skipped.
    */
-  static of(object: Record<string, PDFObject | string | number | boolean | null>): PDFDict {
+  static of(object: Record<string, PDFObject | string | number | boolean | null | undefined>): PDFDict {
     const dict = new PDFDict();
     for (const [key, value] of Object.entries(object)) {
-      dict.set(key, value);
+      if (value !== undefined) {
+        dict.set(key, value);
+      }
     }
     return dict;
   }

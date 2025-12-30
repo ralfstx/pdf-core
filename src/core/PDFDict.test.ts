@@ -19,7 +19,7 @@ describe('PDFDict', () => {
 
   describe('of', () => {
     it('creates dict from plain object', () => {
-      const dict = PDFDict.of({ Foo: 'Bar', Bar: 42, Baz: true, Null: null });
+      const dict = PDFDict.of({ Foo: 'Bar', Bar: 42, Baz: true, Null: null, Skipped: undefined });
 
       expect(dict.toString()).toBe('<<\n  /Foo /Bar\n  /Bar 42\n  /Baz true\n  /Null null\n>>\n');
     });
