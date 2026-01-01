@@ -67,6 +67,19 @@ describe('PDFName', () => {
 
       expect(write(name)).toBe('/Foo#AB#CD#EF');
     });
+
+    it('escapes delimiter characters', () => {
+      expect(write(PDFName.of('a(b'))).toBe('/a#28b');
+      expect(write(PDFName.of('a)b'))).toBe('/a#29b');
+      expect(write(PDFName.of('a<b'))).toBe('/a#3Cb');
+      expect(write(PDFName.of('a>b'))).toBe('/a#3Eb');
+      expect(write(PDFName.of('a[b'))).toBe('/a#5Bb');
+      expect(write(PDFName.of('a]b'))).toBe('/a#5Db');
+      expect(write(PDFName.of('a{b'))).toBe('/a#7Bb');
+      expect(write(PDFName.of('a}b'))).toBe('/a#7Db');
+      expect(write(PDFName.of('a/b'))).toBe('/a#2Fb');
+      expect(write(PDFName.of('a%b'))).toBe('/a#25b');
+    });
   });
 
   it('exposes name property', () => {

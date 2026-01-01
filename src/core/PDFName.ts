@@ -1,4 +1,18 @@
-import { CAPITAL_LETTER_A, DIGIT_ZERO, NUMBER_SIGN, SLASH } from './Chars.ts';
+import {
+  CAPITAL_LETTER_A,
+  DIGIT_ZERO,
+  GT,
+  LEFT_CURLY_BRACE,
+  LEFT_PAREN,
+  LEFT_SQUARE_BRACKET,
+  LT,
+  NUMBER_SIGN,
+  PERCENT,
+  RIGHT_CURLY_BRACE,
+  RIGHT_PAREN,
+  RIGHT_SQUARE_BRACKET,
+  SLASH,
+} from './Chars.ts';
 import { PDFObject } from './PDFObject.ts';
 import type { PDFWriter } from './PDFWriter.ts';
 
@@ -41,7 +55,7 @@ export class PDFName extends PDFObject {
     writer.appendByte(SLASH);
     for (let idx = 0, len = this.name.length; idx < len; idx++) {
       const byte = this.name.charCodeAt(idx);
-      if (byte < 0x21 || byte > 0x7e || byte === NUMBER_SIGN) {
+      if (needsEscape(byte)) {
         writer.appendByte(NUMBER_SIGN);
         writer.appendByte(hexDigit(byte >> 4));
         writer.appendByte(hexDigit(byte & 0xf));
@@ -50,6 +64,25 @@ export class PDFName extends PDFObject {
       }
     }
   }
+}
+
+function needsEscape(byte: number): boolean {
+  // Escape control characters, high-byte characters, and PDF delimiters
+  return (
+    byte < 0x21 ||
+    byte > 0x7e ||
+    byte === NUMBER_SIGN ||
+    byte === PERCENT ||
+    byte === LEFT_PAREN ||
+    byte === RIGHT_PAREN ||
+    byte === SLASH ||
+    byte === LT ||
+    byte === GT ||
+    byte === LEFT_SQUARE_BRACKET ||
+    byte === RIGHT_SQUARE_BRACKET ||
+    byte === LEFT_CURLY_BRACE ||
+    byte === RIGHT_CURLY_BRACE
+  );
 }
 
 function hexDigit(n: number): number {
