@@ -1,8 +1,8 @@
-import { PDFBool } from './PDFBool.ts';
-import { PDFName } from './PDFName.ts';
-import { PDFNull } from './PDFNull.ts';
-import { PDFNumber } from './PDFNumber.ts';
-import type { PDFObject } from './PDFObject.ts';
+import { PDFBool } from './pdf-bool.ts';
+import { PDFName } from './pdf-name.ts';
+import { PDFNull } from './pdf-null.ts';
+import { PDFNumber } from './pdf-number.ts';
+import type { PDFObject } from './pdf-object.ts';
 
 /**
  * Converts a primitive value to its corresponding PDFObject representation.

@@ -1,11 +1,11 @@
-import { PDFArray } from '../core/PDFArray.ts';
-import { PDFDict } from '../core/PDFDict.ts';
-import { PDFName } from '../core/PDFName.ts';
-import { PDFNumber } from '../core/PDFNumber.ts';
-import { PDFStream } from '../core/PDFStream.ts';
-import { PDFString } from '../core/PDFString.ts';
+import { PDFArray } from '../core/pdf-array.ts';
+import { PDFDict } from '../core/pdf-dict.ts';
+import { PDFName } from '../core/pdf-name.ts';
+import { PDFNumber } from '../core/pdf-number.ts';
+import { PDFStream } from '../core/pdf-stream.ts';
+import { PDFString } from '../core/pdf-string.ts';
 import { formatPDFDate } from '../core/utils.ts';
-import type { PDFDocument } from '../index.ts';
+import type { PDFDocument } from '../document/pdf-document.ts';
 
 /**
  * Options for embedding a file in the PDF document.

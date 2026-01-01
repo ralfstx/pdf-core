@@ -86,8 +86,7 @@ bottom.
 - PascalCase for classes, types.
 - camelCase for variables, functions.
 - UPPER_SNAKE_CASE for constants and env keys.
-- File naming: PascalCase for class files (`PDFDict.ts`), otherwise
-  kebab-case (`test-utils.ts`).
+- File naming: kebab-case (`test-utils.ts`).
 
 ### Error Handling
 

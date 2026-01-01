@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { PDFArray } from '../core/PDFArray.ts';
-import type { PDFDict } from '../core/PDFDict.ts';
-import { PDFName } from '../core/PDFName.ts';
-import { PDFNumber } from '../core/PDFNumber.ts';
-import type { PDFRef } from '../core/PDFRef.ts';
-import type { PDFStream } from '../core/PDFStream.ts';
-import { PDFString } from '../core/PDFString.ts';
+import type { PDFArray } from '../core/pdf-array.ts';
+import type { PDFDict } from '../core/pdf-dict.ts';
+import { PDFName } from '../core/pdf-name.ts';
+import { PDFNumber } from '../core/pdf-number.ts';
+import type { PDFRef } from '../core/pdf-ref.ts';
+import type { PDFStream } from '../core/pdf-stream.ts';
+import { PDFString } from '../core/pdf-string.ts';
 import { embedFile } from './embedded-files.ts';
-import { PDFDocument } from './PDFDocument.ts';
+import { PDFDocument } from './pdf-document.ts';
 
 describe('embedded files', () => {
   beforeEach(() => {

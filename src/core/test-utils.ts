@@ -1,5 +1,5 @@
-import type { PDFObject } from './PDFObject.ts';
-import { PDFWriter } from './PDFWriter.ts';
+import type { PDFObject } from './pdf-object.ts';
+import { PDFWriter } from './pdf-writer.ts';
 
 export function write(obj: PDFObject): string {
   const writer = new PDFWriter();
