@@ -1,0 +1,96 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { PDFArray } from '../core/PDFArray.ts';
+import type { PDFDict } from '../core/PDFDict.ts';
+import { PDFName } from '../core/PDFName.ts';
+import { PDFNumber } from '../core/PDFNumber.ts';
+import type { PDFRef } from '../core/PDFRef.ts';
+import type { PDFStream } from '../core/PDFStream.ts';
+import { PDFString } from '../core/PDFString.ts';
+import { embedFile } from './embedded-files.ts';
+import { PDFDocument } from './PDFDocument.ts';
+
+describe('embedded files', () => {
+  beforeEach(() => {
+    vi.stubEnv('TZ', 'UTC');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  describe('embedFile', () => {
+    it('creates all necessary PDF objects for an embedded file', () => {
+      const doc = new PDFDocument();
+      const embeddedFile = {
+        content: new TextEncoder().encode('Hello, World!'),
+        fileName: 'test.txt',
+        mimeType: 'text/plain',
+        description: 'A test file',
+        creationDate: new Date('2024-01-01T12:00:00Z'),
+        modDate: new Date('2024-01-02T12:00:00Z'),
+        afRelationship: 'Data' as const,
+      };
+
+      embedFile(embeddedFile, doc);
+
+      // Check Names/EmbeddedFiles structure
+      const names = doc.catalog.get('Names') as PDFDict;
+      const embeddedFiles = names.get('EmbeddedFiles') as PDFDict;
+      const embeddedFilesNames = embeddedFiles.get('Names') as PDFArray;
+      expect(embeddedFilesNames.size()).toBe(2); // [name, filespec ref]
+
+      // Check file spec
+      expect(embeddedFilesNames.at(0)).toEqual(PDFString.unicode('test.txt'));
+      const fileSpecRef = embeddedFilesNames.at(1) as PDFRef;
+      const fileSpec = doc.context.getObject(fileSpecRef) as PDFDict;
+      expect(fileSpec.get('Type')).toEqual(PDFName.of('Filespec'));
+      expect(fileSpec.get('F')).toEqual(PDFString.of('test.txt'));
+      expect(fileSpec.get('UF')).toEqual(PDFString.unicode('test.txt'));
+      expect(fileSpec.get('Desc')).toEqual(PDFString.unicode('A test file'));
+      expect(fileSpec.get('AFRelationship')).toEqual(PDFName.of('Data'));
+
+      // Check embedded file stream
+      const efDict = fileSpec.get('EF') as PDFDict;
+      const embeddedFileRef = efDict.get('F') as PDFRef;
+      const embeddedFileStream = doc.context.getObject(embeddedFileRef) as PDFStream;
+      expect(embeddedFileStream.dict.get('Type')).toEqual(PDFName.of('EmbeddedFile'));
+      expect(embeddedFileStream.dict.get('Subtype')).toEqual(PDFName.of('text/plain'));
+      const params = embeddedFileStream.dict.get('Params') as PDFDict;
+      expect(params.get('Size')).toEqual(PDFNumber.of(embeddedFile.content.byteLength));
+      expect(params.get('CreationDate')).toEqual(PDFString.of('D:20240101120000Z'));
+      expect(params.get('ModDate')).toEqual(PDFString.of('D:20240102120000Z'));
+
+      // Check AF array in catalog
+      const af = doc.catalog.get('AF') as PDFArray;
+      expect(af.size()).toBe(1);
+      expect(af.at(0)).toEqual(fileSpecRef);
+    });
+
+    it('adds multiple embedded files correctly', () => {
+      const doc = new PDFDocument();
+      const embeddedFile1 = {
+        content: new TextEncoder().encode('File One Content'),
+        fileName: 'file1.txt',
+      };
+      const embeddedFile2 = {
+        content: new TextEncoder().encode('File Two Content'),
+        fileName: 'file2.txt',
+      };
+
+      embedFile(embeddedFile1, doc);
+      embedFile(embeddedFile2, doc);
+
+      const names = doc.catalog.get('Names') as PDFDict;
+      const embeddedFiles = names.get('EmbeddedFiles') as PDFDict;
+      const embeddedFilesNames = embeddedFiles.get('Names') as PDFArray;
+      expect(embeddedFilesNames.size()).toBe(4); // [name1, filespecRef1, name2, filespecRef2]
+
+      expect(embeddedFilesNames.at(0)).toEqual(PDFString.unicode('file1.txt'));
+      expect(embeddedFilesNames.at(2)).toEqual(PDFString.unicode('file2.txt'));
+
+      const af = doc.catalog.get('AF') as PDFArray;
+      expect(af.size()).toBe(2);
+    });
+  });
+});

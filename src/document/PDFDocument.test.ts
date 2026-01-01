@@ -343,6 +343,27 @@ describe('PDFDocument', () => {
 
       expect(dataString).toMatch(/\/ModDate \(D:20250101120000Z\)/);
     });
+
+    it('embeds files added with addEmbeddedFile', () => {
+      const doc = new PDFDocument();
+      doc.addEmbeddedFile({
+        content: new TextEncoder().encode('Hello, World!'),
+        fileName: 'test.txt',
+        mimeType: 'text/plain',
+        description: 'A test file',
+        afRelationship: 'Data',
+      });
+
+      const dataString = toString(doc.write());
+
+      // Check presentation in PDF data
+      expect(dataString).toMatch(/\/EmbeddedFiles/);
+      expect(dataString).toMatch(/\/Type \/EmbeddedFile/);
+      expect(dataString).toMatch(/\/Type \/Filespec/);
+      expect(dataString).toMatch(/\/F \(test.txt\)/);
+      expect(dataString).toMatch(/\/UF <FEFF0074006500730074002E007400780074>/); // "test.txt" in UTF-16BE
+      expect(dataString).toMatch(/\/AF/);
+    });
   });
 });
 

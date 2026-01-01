@@ -4,7 +4,10 @@ import { PDFNumber } from '../core/PDFNumber.ts';
 import { PDFRef } from '../core/PDFRef.ts';
 import { PDFString } from '../core/PDFString.ts';
 import { PDFWriter } from '../core/PDFWriter.ts';
+import { formatPDFDate } from '../core/utils.ts';
 import type { PDFFont } from '../font/PDFFont.ts';
+import type { EmbeddedFile } from './embedded-files.ts';
+import { embedFile } from './embedded-files.ts';
 import { PDFContext } from './PDFContext.ts';
 import type { PDFPage } from './PDFPage.ts';
 import { PDFXRefSection } from './PDFXRefSection.ts';
@@ -67,6 +70,7 @@ export class PDFDocument {
   readonly version: PDFVersion;
 
   private readonly pages: PDFPage[] = [];
+  private readonly embeddedFiles: EmbeddedFile[] = [];
   private info: PDFDocumentInfo | undefined;
 
   /**
@@ -101,10 +105,20 @@ export class PDFDocument {
   }
 
   /**
+   * Adds an embedded file to the document.
+   */
+  addEmbeddedFile(embeddedFile: EmbeddedFile): void {
+    this.embeddedFiles.push(embeddedFile);
+  }
+
+  /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
   write(): Uint8Array {
     this.finalizePages();
+    for (const embeddedFile of this.embeddedFiles) {
+      embedFile(embeddedFile, this);
+    }
     const infoRef = this.registerInfoDict();
     const writer = new PDFWriter();
     this.writeHeader(writer);
@@ -271,32 +285,4 @@ export class PDFDocument {
     crypto.getRandomValues(bytes);
     return PDFString.ofBytes(bytes);
   }
-}
-
-/**
- * Formats a Date object as a PDF date string.
- * PDF date format: D:YYYYMMDDHHmmSSOHH'mm'
- * where O is the timezone offset sign (+, -, or Z).
- */
-function formatPDFDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  const seconds = String(date.getSeconds()).padStart(2, '0');
-
-  const offset = date.getTimezoneOffset();
-  let tz: string;
-  if (offset === 0) {
-    tz = 'Z';
-  } else {
-    const sign = offset > 0 ? '-' : '+';
-    const absOffset = Math.abs(offset);
-    const tzHours = String(Math.floor(absOffset / 60)).padStart(2, '0');
-    const tzMinutes = String(absOffset % 60).padStart(2, '0');
-    tz = `${sign}${tzHours}'${tzMinutes}'`;
-  }
-
-  return `D:${year}${month}${day}${hours}${minutes}${seconds}${tz}`;
 }

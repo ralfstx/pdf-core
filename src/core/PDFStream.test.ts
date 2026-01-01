@@ -77,7 +77,7 @@ describe('PDFStream', () => {
 
     stream.dict.set('Subtype', 'application/pdf');
 
-    expect(write(stream)).toBe('<<\n  /Subtype /application/pdf\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
+    expect(write(stream)).toBe('<<\n  /Subtype /application#2Fpdf\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
   });
 });
 

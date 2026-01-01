@@ -11,6 +11,7 @@ export { FlateDecodeFilter, PDFStream } from './core/PDFStream.ts';
 export { PDFString } from './core/PDFString.ts';
 export { PDFWriter } from './core/PDFWriter.ts';
 export { toPDFObject } from './core/utils.ts';
+export type { EmbeddedFile } from './document/embedded-files.ts';
 export { PDFContentStream } from './document/PDFContentStream.ts';
 export { PDFContext } from './document/PDFContext.ts';
 export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/PDFDocument.ts';

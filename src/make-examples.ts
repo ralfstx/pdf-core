@@ -23,6 +23,12 @@ async function main() {
     creator: 'PDF Creator',
     creationDate: new Date(),
   });
+  doc.addEmbeddedFile({
+    content: new TextEncoder().encode('Hello, World!'),
+    fileName: 'test.txt',
+    mimeType: 'text/plain',
+    description: 'A test file',
+  });
 
   const fonts = {
     Helvetica: new PDFStandardFont('Helvetica'),
