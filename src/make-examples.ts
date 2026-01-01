@@ -13,10 +13,6 @@ main().catch((error) => {
 });
 
 async function main() {
-  await makeExample();
-}
-
-async function makeExample() {
   const start = Date.now();
   const doc = new PDFDocument();
   doc.setInfo({
