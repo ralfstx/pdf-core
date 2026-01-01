@@ -41,10 +41,10 @@ export class PDFString extends PDFObject {
   }
 
   /**
-   * Creates a hex-encoded PDFString from a Uint8Array.
+   * Creates a hex-encoded PDFString from the given bytes.
    * Useful for binary data like file IDs or encrypted content.
    */
-  static ofBytes(bytes: Uint8Array): PDFString {
+  static ofBytes(bytes: readonly number[] | Uint8Array): PDFString {
     let value = '';
     for (let i = 0; i < bytes.length; i++) {
       value += String.fromCharCode(bytes[i]);

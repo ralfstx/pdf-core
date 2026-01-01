@@ -39,8 +39,8 @@ describe('PDFString', () => {
   });
 
   describe('ofBytes', () => {
-    it('creates hex PDFString from Uint8Array', () => {
-      const str = PDFString.ofBytes(new Uint8Array([0x46, 0x6f, 0x6f]));
+    it('creates hex PDFString from bytes', () => {
+      const str = PDFString.ofBytes([0x46, 0x6f, 0x6f]);
 
       expect(str).toBeInstanceOf(PDFString);
       expect(str.string).toBe('Foo');
@@ -48,16 +48,24 @@ describe('PDFString', () => {
     });
 
     it('handles binary data correctly', () => {
-      const str = PDFString.ofBytes(new Uint8Array([0x00, 0xff, 0x80]));
+      const str = PDFString.ofBytes([0x00, 0xff, 0x80]);
 
       expect(str.string).toBe('\x00\xff\x80');
       expect(str.isHex).toBe(true);
     });
 
     it('handles empty array', () => {
-      const str = PDFString.ofBytes(new Uint8Array([]));
+      const str = PDFString.ofBytes([]);
 
       expect(str.string).toBe('');
+      expect(str.isHex).toBe(true);
+    });
+
+    it('handles Uint8Array', () => {
+      const str = PDFString.ofBytes(new Uint8Array([0x46, 0x6f, 0x6f]));
+
+      expect(str).toBeInstanceOf(PDFString);
+      expect(str.string).toBe('Foo');
       expect(str.isHex).toBe(true);
     });
   });
