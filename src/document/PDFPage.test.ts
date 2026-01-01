@@ -36,8 +36,8 @@ describe('PDFPage', () => {
 
       page.addInstructions(new PDFInstruction('foo', 23, true), new PDFInstruction('bar', 42, false));
 
-      expect(write(page.contentStream)).toBe(
-        '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + 'endstream\n',
+      expect(write(page.contentStream.build())).toBe(
+        '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + '\nendstream\n',
       );
     });
   });

@@ -1,47 +1,64 @@
 import { describe, expect, it } from 'vitest';
 
-import { FlateDecodeFilter } from '../core/PDFStream.ts';
 import { write } from '../core/test-utils.ts';
 import { PDFContentStream } from './PDFContentStream.ts';
 import { PDFInstruction } from './PDFInstruction.ts';
 
 describe('PDFContentStream', () => {
-  it('creates empty stream without filter', () => {
-    const stream = new PDFContentStream();
+  describe('constructor', () => {
+    it('creates empty stream', () => {
+      const stream = new PDFContentStream();
 
-    expect(stream.length).toBe(0);
-    expect(stream.filter).toBeUndefined();
+      expect(stream.content.byteLength).toBe(0);
+    });
   });
 
-  it('sets FlateDecode filter if compress is true', () => {
-    const stream = new PDFContentStream({ compress: true });
+  describe('appendInstructions', () => {
+    it('appends single instructions', () => {
+      const stream = new PDFContentStream();
 
-    expect(new FlateDecodeFilter()).toBeInstanceOf(FlateDecodeFilter);
-    expect(stream.filter?.name).toEqual('FlateDecode');
+      stream.appendInstructions(new PDFInstruction('foo'));
+      stream.appendInstructions(new PDFInstruction('bar', 23, true));
+
+      expect(write(stream.build())).toBe('<<\n  /Length 16\n>>\nstream\nfoo\n23 true bar\n\nendstream\n');
+    });
+
+    it('appends multiple instructions at once', () => {
+      const stream = new PDFContentStream();
+
+      stream.appendInstructions(new PDFInstruction('foo'), new PDFInstruction('bar', 23, true));
+
+      expect(write(stream.build())).toBe('<<\n  /Length 16\n>>\nstream\nfoo\n23 true bar\n\nendstream\n');
+    });
+
+    it('appends no instructions when none are provided', () => {
+      const stream = new PDFContentStream();
+
+      stream.appendInstructions();
+
+      expect(write(stream.build())).toBe('<<\n  /Length 0\n>>\nstream\n\nendstream\n');
+    });
   });
 
-  it('appends single instructions', () => {
-    const stream = new PDFContentStream();
+  describe('toStream', () => {
+    it('creates uncompressed PDFStream by default', () => {
+      const stream = new PDFContentStream();
+      stream.appendInstructions(new PDFInstruction('foo'));
 
-    stream.append(new PDFInstruction('foo'));
-    stream.append(new PDFInstruction('bar', 23, true));
+      const pdfStream = stream.build();
 
-    expect(write(stream)).toBe('<<\n  /Length 16\n>>\nstream\nfoo\n23 true bar\nendstream\n');
-  });
+      expect(write(pdfStream)).toBe('<<\n  /Length 4\n>>\nstream\nfoo\n\nendstream\n');
+    });
 
-  it('appends multiple instructions at once', () => {
-    const stream = new PDFContentStream();
+    it('creates compressed PDFStream when specified', () => {
+      const stream = new PDFContentStream();
+      stream.appendInstructions(new PDFInstruction('foo'));
 
-    stream.append(new PDFInstruction('foo'), new PDFInstruction('bar', 23, true));
+      const pdfStream = stream.build({ compress: true });
 
-    expect(write(stream)).toBe('<<\n  /Length 16\n>>\nstream\nfoo\n23 true bar\nendstream\n');
-  });
-
-  it('appends no instructions when none are provided', () => {
-    const stream = new PDFContentStream();
-
-    stream.append();
-
-    expect(write(stream)).toBe('<<\n  /Length 0\n>>\nstream\nendstream\n');
+      expect(write(pdfStream)).toMatch(
+        /^<<\n {2}\/Length \d+\n {2}\/Filter \/FlateDecode\n>>\nstream\n.*?\nendstream\n/,
+      );
+    });
   });
 });

@@ -7,98 +7,66 @@ import { PDFObject } from './PDFObject.ts';
 import type { PDFWriter } from './PDFWriter.ts';
 
 /**
- * Represents a filter that can be applied to a PDF stream.
- */
-export type StreamFilter = {
-  readonly name: string;
-  readonly encode: (bytes: Uint8Array) => Uint8Array;
-};
-
-/**
- * A StreamFilter that applies Flate (zlib) compression to the stream data.
- */
-export class FlateDecodeFilter implements StreamFilter {
-  get name() {
-    return 'FlateDecode';
-  }
-
-  encode(bytes: Uint8Array): Uint8Array {
-    return deflate(bytes);
-  }
-}
-
-/**
- * Represents a PDF stream object, which contains binary data along with optional filters.
+ * Represents a PDF stream object, which contains binary data along with
+ * a stream dictionary.
  */
 export class PDFStream extends PDFObject {
-  /** The filter applied to the PDF stream, or `undefined` if no filter is applied. */
-  readonly filter: StreamFilter | undefined;
+  private readonly compress: boolean;
+  private readonly _content: Uint8Array;
+
   /**
    * The stream dictionary. Custom entries can be added here.
-   * Note: `Length` and `Filter` are set automatically when writing.
+   * Note: `Length` is set automatically when writing.
    */
   readonly dict: PDFDict;
 
-  private buffer: Uint8Array;
-  #pos: number;
-
   /**
-   * Creates a new PDFStream with optional initial contents and filter.
+   * Creates a PDFStream with the given content and optional dictionary.
+   * The content is stored as-is without compression.
    */
-  constructor(contents?: Uint8Array, opts?: { filter?: StreamFilter }) {
-    super();
-    this.filter = opts?.filter;
-    this.dict = new PDFDict();
-    this.buffer = contents ? Uint8Array.from(contents) : new Uint8Array(1024);
-    this.#pos = contents?.length ?? 0;
+  static of(content: Uint8Array, dict?: PDFDict): PDFStream {
+    return new PDFStream(content, dict instanceof PDFDict ? dict : dict ? PDFDict.of(dict) : undefined, false);
   }
 
   /**
-   * Appends bytes to the PDF stream.
+   * Creates a PDFStream with the given content and optional dictionary.
+   * The content will be compressed using FlateDecode when written.
    */
-  appendBytes(bytes: Uint8Array): void {
-    const newSize = this.#pos + bytes.byteLength;
-    if (newSize > this.buffer.byteLength) {
-      const newBuffer = new Uint8Array(newSize * 1.5);
-      newBuffer.set(this.buffer);
-      this.buffer = newBuffer;
-    }
-    this.buffer.set(bytes, this.#pos);
-    this.#pos += bytes.byteLength;
+  static compressed(content: Uint8Array, dict?: PDFDict): PDFStream {
+    return new PDFStream(content, dict, true);
+  }
+
+  private constructor(content: Uint8Array, dict: PDFDict | undefined, compress: boolean) {
+    super();
+    this._content = content;
+    this.dict = dict ?? new PDFDict();
+    this.compress = compress;
   }
 
   /**
    * Returns a copy of the content of the PDF stream.
    */
-  get content(): Uint8Array {
-    return this.buffer.slice(0, this.#pos);
-  }
-
-  /**
-   * Returns the length of the PDF stream content in bytes.
-   */
-  get length(): number {
-    return this.#pos;
+  get content(): Readonly<Uint8Array> {
+    return this._content.slice();
   }
 
   /**
    * Writes the PDF stream to the given PDFWriter.
    */
   write(writer: PDFWriter): void {
-    const encoded = this.filter ? this.filter.encode(this.content) : this.content;
+    const encoded = this.compress ? deflate(this.content) : this.content;
     // Build output dict: start with user entries, then add/override computed values
     const outputDict = new PDFDict();
     for (const [key, value] of this.dict) {
       outputDict.set(key, value);
     }
     outputDict.set('Length', PDFNumber.of(encoded.byteLength));
-    if (this.filter) {
-      outputDict.set('Filter', PDFName.of(this.filter.name));
+    if (this.compress) {
+      outputDict.set('Filter', PDFName.of('FlateDecode'));
     }
     outputDict.write(writer);
     writer.appendString('stream\n');
     writer.appendBytes(encoded);
-    writer.ensureNewLine();
-    writer.appendString('endstream\n');
+    writer.appendString('\nendstream\n');
   }
 }

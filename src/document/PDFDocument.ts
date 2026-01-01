@@ -134,7 +134,7 @@ export class PDFDocument {
       const pageRef = this.context.addObject(page.pageDict);
       kids.push(pageRef);
       page.pageDict.set('Parent', this.pagesRef);
-      const contentRef = this.context.addObject(page.contentStream);
+      const contentRef = this.context.addObject(page.contentStream.build());
       page.pageDict.set('Contents', contentRef);
       this.registerFonts(page);
       this.registerAnnotations(page);

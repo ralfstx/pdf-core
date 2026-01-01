@@ -3,7 +3,7 @@ import { Font } from '@ralfstx/opentype';
 import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import type { PDFRef } from '../core/PDFRef.ts';
-import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
+import { PDFStream } from '../core/PDFStream.ts';
 import { PDFString } from '../core/PDFString.ts';
 import type { PDFDocument } from '../document/PDFDocument.ts';
 import { deriveFontFlags } from './FontFlags.ts';
@@ -93,9 +93,8 @@ export class PDFEmbeddedFont implements PDFFont {
     // Build PDF structures in dependency order (leaf objects first)
 
     // 1. Font file stream (embedded TrueType font data)
-    const fontFile = new PDFStream(this.data, { filter: new FlateDecodeFilter() });
     // Length1 is required for FontFile2 (TrueType) - it specifies the original uncompressed length
-    fontFile.dict.set('Length1', this.data.length);
+    const fontFile = PDFStream.compressed(this.data, PDFDict.of({ Length1: this.data.length }));
     const fontFileRef = document.context.addObject(fontFile);
 
     // 2. Font descriptor (references font file)
@@ -117,7 +116,7 @@ export class PDFEmbeddedFont implements PDFFont {
 
     // 3. CID to GID map stream
     const cidToGidStreamData = createCidToGidMapStream(this.cidToGidMap);
-    const cidToGidStream = new PDFStream(cidToGidStreamData, { filter: new FlateDecodeFilter() });
+    const cidToGidStream = PDFStream.compressed(cidToGidStreamData);
     const cidToGidStreamRef = document.context.addObject(cidToGidStream);
 
     // 4. CIDFont dictionary (references font descriptor and CID-to-GID map)
@@ -141,7 +140,7 @@ export class PDFEmbeddedFont implements PDFFont {
 
     // 5. ToUnicode CMap stream (for text extraction/copy-paste)
     const toUnicodeCMap = createToUnicodeCMap(this.charCodeToCidMap);
-    const toUnicodeStream = new PDFStream(toUnicodeCMap, { filter: new FlateDecodeFilter() });
+    const toUnicodeStream = PDFStream.compressed(toUnicodeCMap);
     const toUnicodeRef = document.context.addObject(toUnicodeStream);
 
     // 6. Type0 font dictionary (references CIDFont and ToUnicode)

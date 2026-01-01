@@ -2,7 +2,7 @@ import { PDFArray } from '../core/PDFArray.ts';
 import { PDFDict } from '../core/PDFDict.ts';
 import { PDFName } from '../core/PDFName.ts';
 import { PDFNumber } from '../core/PDFNumber.ts';
-import { FlateDecodeFilter, PDFStream } from '../core/PDFStream.ts';
+import { PDFStream } from '../core/PDFStream.ts';
 import { PDFString } from '../core/PDFString.ts';
 import { formatPDFDate } from '../core/utils.ts';
 import type { PDFDocument } from '../index.ts';
@@ -40,17 +40,16 @@ export type EmbeddedFile = {
 };
 
 export function embedFile(file: EmbeddedFile, document: PDFDocument): void {
-  const embeddedFile = new PDFStream(file.content, { filter: new FlateDecodeFilter() });
-  embeddedFile.dict.set('Type', 'EmbeddedFile');
-  if (file.mimeType) {
-    embeddedFile.dict.set('Subtype', PDFName.of(file.mimeType));
-  }
-  embeddedFile.dict.set(
-    'Params',
+  const embeddedFile = PDFStream.compressed(
+    file.content,
     PDFDict.of({
-      Size: PDFNumber.of(file.content.byteLength),
-      CreationDate: file.creationDate ? PDFString.of(formatPDFDate(file.creationDate)) : undefined,
-      ModDate: file.modDate ? PDFString.of(formatPDFDate(file.modDate)) : undefined,
+      Type: 'EmbeddedFile',
+      Subtype: file.mimeType ? PDFName.of(file.mimeType) : undefined,
+      Params: PDFDict.of({
+        Size: PDFNumber.of(file.content.byteLength),
+        CreationDate: file.creationDate ? PDFString.of(formatPDFDate(file.creationDate)) : undefined,
+        ModDate: file.modDate ? PDFString.of(formatPDFDate(file.modDate)) : undefined,
+      }),
     }),
   );
   const embeddedFileRef = document.context.addObject(embeddedFile);

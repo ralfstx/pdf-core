@@ -100,7 +100,7 @@ export class PDFPage {
    * Appends a PDF instruction to the page's content stream.
    */
   addInstructions(...instructions: readonly PDFInstruction[]): void {
-    this.contentStream.append(...instructions);
+    this.contentStream.appendInstructions(...instructions);
   }
 
   /**
