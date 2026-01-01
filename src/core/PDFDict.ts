@@ -47,7 +47,7 @@ export class PDFDict extends PDFObject {
   /**
    * Sets a key-value pair in the dictionary.
    */
-  set(name: PDFName | string, value: PDFObject | string | number | boolean | null): void {
+  set(name: string, value: PDFObject | string | number | boolean | null): void {
     // Convert to PDFName to ensure valid string
     const key = PDFName.of(name).name;
     this.entries[key] = toPDFObject(value);
@@ -57,7 +57,7 @@ export class PDFDict extends PDFObject {
    * Gets the value for a given key in the dictionary, or `undefined` if
    * the key does not exist.
    */
-  get(name: PDFName | string): PDFObject | undefined {
+  get(name: string): PDFObject | undefined {
     // Convert to PDFName to ensure valid string
     const key = PDFName.of(name).name;
     return this.entries[key];
@@ -68,7 +68,7 @@ export class PDFDict extends PDFObject {
    * If the updater returns a different value, the dictionary is updated.
    * Returns the updated value.
    */
-  update(name: PDFName | string, updater: (prev: PDFObject | undefined) => PDFObject): PDFObject {
+  update(name: string, updater: (prev: PDFObject | undefined) => PDFObject): PDFObject {
     const prev = this.get(name);
     const updated = updater(prev);
     if (updated !== prev) {

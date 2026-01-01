@@ -150,7 +150,7 @@ export class PDFDocument {
     for (let idx = 0; idx < fonts.length; idx++) {
       const [name, font] = fonts[idx];
       const fontRef = this.registerFont(font);
-      fontsDict.set(name, fontRef);
+      fontsDict.set(name.name, fontRef);
     }
   }
 
