@@ -16,11 +16,7 @@ export class PDFNumber extends PDFObject {
     return new PDFNumber(value);
   }
 
-  /**
-   * Creates a PDFNumber from a given finite number.
-   * The number must be in the range of a 32-bit signed integer.
-   */
-  constructor(value: number) {
+  private constructor(value: number) {
     super();
     if (!isFinite(value)) {
       throw new Error('PDFNumber must be a finite number');
