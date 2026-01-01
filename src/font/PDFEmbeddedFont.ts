@@ -13,11 +13,14 @@ import type { PDFFont } from './PDFFont.ts';
  * Represents an font that is embedded in a PDFDocument.
  */
 export class PDFEmbeddedFont implements PDFFont {
+  private readonly charCodeToCidMap: Map<number, number>;
+  private readonly cidToGidMap: Map<number, number>;
+  private fontObjectRef: PDFRef | undefined;
+
   readonly font: Font;
   readonly data: Uint8Array;
   readonly scale: number;
   readonly name: string;
-  private fontObjectRef: PDFRef | undefined;
 
   constructor(data: Uint8Array) {
     this.data = data;
@@ -28,6 +31,9 @@ export class PDFEmbeddedFont implements PDFFont {
     if (this.font.type !== 'TrueType') {
       throw new Error(`Unsupported font type: ${this.font.type}`);
     }
+    const { cidToGidMap, charCodeToCidMap } = this.createCidMapping();
+    this.cidToGidMap = cidToGidMap;
+    this.charCodeToCidMap = charCodeToCidMap;
   }
 
   /**
@@ -36,18 +42,31 @@ export class PDFEmbeddedFont implements PDFFont {
    * The CID corresponds to the Unicode code point of the character.
    */
   encodeText(text: string): PDFString {
-    let encoded = '';
+    const bytes: number[] = [];
     for (const char of text) {
       const codePoint = char.codePointAt(0)!;
+      const cid = this.charCodeToCidMap.get(codePoint) ?? 0;
       // Encode as 2-byte big-endian
-      encoded += String.fromCharCode((codePoint >> 8) & 0xff);
-      encoded += String.fromCharCode(codePoint & 0xff);
+      bytes.push((cid >> 8) & 0xff);
+      bytes.push(cid & 0xff);
     }
-    return PDFString.hex(encoded);
+    return PDFString.ofBytes(bytes);
   }
 
   _addToDocument(document: PDFDocument): PDFRef {
     return (this.fontObjectRef ??= this.registerFont(document));
+  }
+
+  private createCidMapping() {
+    let nextCid = 1;
+    const charCodeToCidMap = new Map<number, number>();
+    const cidToGidMap = new Map<number, number>();
+    for (const [codePoint, glyphId] of this.font.glyphMapping) {
+      charCodeToCidMap.set(codePoint, nextCid);
+      cidToGidMap.set(nextCid, glyphId);
+      nextCid++;
+    }
+    return { cidToGidMap, charCodeToCidMap };
   }
 
   private registerFont(document: PDFDocument): PDFRef {
@@ -57,10 +76,8 @@ export class PDFEmbeddedFont implements PDFFont {
     }
     const os2 = this.font.tables['OS/2'];
 
-    const cidToGidMap = this.font.glyphMapping; // Map<codePoint, glyphId>
-
     // Compute widths array for the CIDFont
-    const { widths, defaultWidth } = computeWidths(this.font, cidToGidMap);
+    const { widths, defaultWidth } = computeWidths(this.font, this.cidToGidMap);
 
     // Estimate StemV from usWeightClass using PDFLib's formula.
     // TrueType fonts don't store StemV directly, so we estimate it.
@@ -77,6 +94,8 @@ export class PDFEmbeddedFont implements PDFFont {
 
     // 1. Font file stream (embedded TrueType font data)
     const fontFile = new PDFStream(this.data, { filter: new FlateDecodeFilter() });
+    // Length1 is required for FontFile2 (TrueType) - it specifies the original uncompressed length
+    fontFile.dict.set('Length1', this.data.length);
     const fontFileRef = document.context.addObject(fontFile);
 
     // 2. Font descriptor (references font file)
@@ -97,7 +116,7 @@ export class PDFEmbeddedFont implements PDFFont {
     const fontDescriptorRef = document.context.addObject(fontDescriptor);
 
     // 3. CID to GID map stream
-    const cidToGidStreamData = createCidToGidMapStream(cidToGidMap);
+    const cidToGidStreamData = createCidToGidMapStream(this.cidToGidMap);
     const cidToGidStream = new PDFStream(cidToGidStreamData, { filter: new FlateDecodeFilter() });
     const cidToGidStreamRef = document.context.addObject(cidToGidStream);
 
@@ -109,8 +128,8 @@ export class PDFEmbeddedFont implements PDFFont {
     cidFont.set(
       'CIDSystemInfo',
       PDFDict.of({
-        Registry: 'Adobe',
-        Ordering: 'Identity',
+        Registry: PDFString.of('Adobe'),
+        Ordering: PDFString.of('Identity'),
         Supplement: 0,
       }),
     );
@@ -121,7 +140,7 @@ export class PDFEmbeddedFont implements PDFFont {
     const cidFontRef = document.context.addObject(cidFont);
 
     // 5. ToUnicode CMap stream (for text extraction/copy-paste)
-    const toUnicodeCMap = createToUnicodeCMap(cidToGidMap);
+    const toUnicodeCMap = createToUnicodeCMap(this.charCodeToCidMap);
     const toUnicodeStream = new PDFStream(toUnicodeCMap, { filter: new FlateDecodeFilter() });
     const toUnicodeRef = document.context.addObject(toUnicodeStream);
 
@@ -218,8 +237,7 @@ function computeWidths(
  * Each entry is 2 bytes (16-bit GID) in big-endian format.
  */
 function createCidToGidMapStream(cidToGidMap: ReadonlyMap<number, number>): Uint8Array {
-  const maxCid = Math.max(...cidToGidMap.keys());
-  const data = new Uint8Array((maxCid + 1) * 2);
+  const data = new Uint8Array(cidToGidMap.size * 2 + 2);
   const view = new DataView(data.buffer);
   for (const [cid, gid] of cidToGidMap) {
     view.setUint16(cid * 2, gid, false); // big-endian
@@ -231,7 +249,7 @@ function createCidToGidMapStream(cidToGidMap: ReadonlyMap<number, number>): Uint
  * Creates a ToUnicode CMap that maps CIDs to Unicode code points.
  * This allows text extraction and copy/paste to work correctly.
  */
-function createToUnicodeCMap(cidToGidMap: ReadonlyMap<number, number>): Uint8Array {
+function createToUnicodeCMap(charCodeToCidMap: ReadonlyMap<number, number>): Uint8Array {
   // Build the CMap content
   const lines: string[] = [
     '/CIDInit /ProcSet findresource begin',
@@ -250,17 +268,16 @@ function createToUnicodeCMap(cidToGidMap: ReadonlyMap<number, number>): Uint8Arr
   ];
 
   // Sort entries by CID for consistent output
-  const entries = [...cidToGidMap.entries()].sort((a, b) => a[0] - b[0]);
+  const entries = [...charCodeToCidMap.entries()].toSorted((a, b) => a[0] - b[0]);
 
   // Group into chunks of 100 (PDF limit for bfchar)
   const chunkSize = 100;
   for (let i = 0; i < entries.length; i += chunkSize) {
     const chunk = entries.slice(i, i + chunkSize);
     lines.push(`${chunk.length} beginbfchar`);
-    for (const [cid] of chunk) {
-      // CID maps to the same Unicode code point (since we use Identity-H encoding)
+    for (const [charCode, cid] of chunk) {
       const cidHex = cid.toString(16).toUpperCase().padStart(4, '0');
-      const unicodeHex = toUnicodeHex(cid);
+      const unicodeHex = toUnicodeHex(charCode);
       lines.push(`<${cidHex}> <${unicodeHex}>`);
     }
     lines.push('endbfchar');
