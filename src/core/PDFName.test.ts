@@ -4,16 +4,6 @@ import { PDFName } from './PDFName.ts';
 import { write } from './test-utils.ts';
 
 describe('PDFName', () => {
-  describe('constructor', () => {
-    it('throws for NUL byte', () => {
-      expect(() => new PDFName('Foo\u0000bar')).toThrowError('PDFName cannot contain null bytes');
-    });
-
-    it('throws for multi-byte sequence', () => {
-      expect(() => new PDFName('Foo😎bar')).toThrowError('PDFName cannot contain multi-byte characters');
-    });
-  });
-
   describe('of', () => {
     it('creates PDFName for string', () => {
       const name = PDFName.of('Foo');
@@ -22,12 +12,12 @@ describe('PDFName', () => {
       expect(name.toString()).toBe('/Foo');
     });
 
-    it('returns given PDFName', () => {
-      const orig = PDFName.of('Foo');
+    it('throws for NUL byte', () => {
+      expect(() => PDFName.of('Foo\u0000bar')).toThrowError('PDFName cannot contain null bytes');
+    });
 
-      const name = PDFName.of(orig);
-
-      expect(name).toBe(orig);
+    it('throws for multi-byte sequence', () => {
+      expect(() => PDFName.of('Foo😎bar')).toThrowError('PDFName cannot contain multi-byte characters');
     });
   });
 

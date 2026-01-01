@@ -25,16 +25,13 @@ export class PDFName extends PDFObject {
   readonly name: string;
 
   /**
-   * Creates a PDFName from a string or returns the given PDFName.
-   */
-  static of(value: PDFName | string): PDFName {
-    return typeof value === 'string' ? new PDFName(value) : value;
-  }
-
-  /**
    * Creates a PDFName from a string.
    */
-  constructor(value: string) {
+  static of(value: string): PDFName {
+    return new PDFName(value);
+  }
+
+  private constructor(value: string) {
     super();
     this.name = value;
     for (let idx = 0, len = this.name.length; idx < len; idx++) {
