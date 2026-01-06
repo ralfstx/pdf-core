@@ -2,6 +2,7 @@ import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
+import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
@@ -114,8 +115,8 @@ export class PDFDocument {
   /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
-  write(): Uint8Array {
-    this.finalizePages();
+  write(opts?: { compress?: boolean }): Uint8Array {
+    this.finalizePages(opts);
     for (const embeddedFile of this.embeddedFiles) {
       embedFile(embeddedFile, this);
     }
@@ -128,19 +129,33 @@ export class PDFDocument {
     return writer.getBytes();
   }
 
-  private finalizePages() {
+  private finalizePages(opts?: { compress?: boolean }): void {
     const kids = this.pagesDict.get('Kids') as PDFArray;
     for (const page of this.pages) {
       const pageRef = this.context.addObject(page.pageDict);
       kids.push(pageRef);
       page.pageDict.set('Parent', this.pagesRef);
-      const contentRef = this.context.addObject(page.contentStream.build());
+      const contentStream = this.createPageContentStream(page, opts);
+      const contentRef = this.context.addObject(contentStream);
       page.pageDict.set('Contents', contentRef);
       this.registerFonts(page);
       this.registerAnnotations(page);
       this.registerDestinations(page, pageRef);
     }
     this.pagesDict.set('Count', kids.size());
+  }
+
+  private createPageContentStream(page: PDFPage, opts?: { compress?: boolean }): PDFStream {
+    const writer = new PDFWriter();
+    for (const instruction of page.content) {
+      for (const operand of instruction.operands) {
+        operand.write(writer);
+        writer.appendString(' ');
+      }
+      writer.appendString(instruction.operator + '\n');
+    }
+    const bytes = writer.getBytes();
+    return opts?.compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
   }
 
   private registerFonts(page: PDFPage) {

@@ -2,7 +2,6 @@ import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
-import { PDFContentStream } from './pdf-content-stream.ts';
 import type { PDFInstruction } from './pdf-instruction.ts';
 
 /**
@@ -27,6 +26,11 @@ export type PDFDestination = {
  * Represents a single page within a PDF document.
  */
 export class PDFPage {
+  private readonly _content: PDFInstruction[] = [];
+  private readonly _fonts: Map<PDFName, PDFFont> = new Map();
+  private readonly _links: PDFLink[] = [];
+  private readonly _destinations: PDFDestination[] = [];
+
   /** The width of the page in user space units. */
   readonly width: number;
   /** The height of the page in user space units. */
@@ -42,15 +46,6 @@ export class PDFPage {
    * Fonts should only be added using `addFont`.
    */
   readonly resourcesDict: PDFDict;
-  /**
-   * The content stream for this page.
-   * Use `append` instead of manipulating directly.
-   */
-  readonly contentStream: PDFContentStream;
-
-  private _fonts: Map<PDFName, PDFFont> = new Map();
-  private _links: PDFLink[] = [];
-  private _destinations: PDFDestination[] = [];
 
   /**
    * Creates a new PDFPage instance.
@@ -63,7 +58,14 @@ export class PDFPage {
     this.pageDict.set('Type', 'Page');
     this.pageDict.set('Resources', this.resourcesDict);
     this.pageDict.set('MediaBox', PDFArray.of([0, 0, width, height]));
-    this.contentStream = new PDFContentStream();
+  }
+
+  /**
+   * The content of this page.
+   * Use `addInstructions` instead of manipulating directly.
+   */
+  get content(): readonly PDFInstruction[] {
+    return this._content;
   }
 
   /**
@@ -97,10 +99,10 @@ export class PDFPage {
   }
 
   /**
-   * Appends a PDF instruction to the page's content stream.
+   * Appends a PDF instruction to this page's content stream.
    */
   addInstructions(...instructions: readonly PDFInstruction[]): void {
-    this.contentStream.appendInstructions(...instructions);
+    this._content.push(...instructions);
   }
 
   /**

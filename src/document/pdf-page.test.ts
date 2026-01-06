@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
-import { write } from '../core/test-utils.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
 import { PDFPage } from './pdf-page.ts';
@@ -30,15 +29,30 @@ describe('PDFPage', () => {
     });
   });
 
-  describe('append', () => {
-    it('appends an instructions to the content stream', () => {
+  describe('addInstructions', () => {
+    it('appends single instructions', () => {
       const page = new PDFPage(200, 300);
 
-      page.addInstructions(new PDFInstruction('foo', 23, true), new PDFInstruction('bar', 42, false));
+      page.addInstructions(new PDFInstruction('foo'));
+      page.addInstructions(new PDFInstruction('bar', 23, true));
 
-      expect(write(page.contentStream.build())).toBe(
-        '<<\n  /Length 25\n>>\nstream\n' + '23 true foo\n' + '42 false bar\n' + '\nendstream\n',
-      );
+      expect(page.content).toEqual([new PDFInstruction('foo'), new PDFInstruction('bar', 23, true)]);
+    });
+
+    it('appends multiple instructions at once', () => {
+      const page = new PDFPage(200, 300);
+
+      page.addInstructions(new PDFInstruction('foo'), new PDFInstruction('bar', 23, true));
+
+      expect(page.content).toEqual([new PDFInstruction('foo'), new PDFInstruction('bar', 23, true)]);
+    });
+
+    it('appends no instructions when none are provided', () => {
+      const page = new PDFPage(200, 300);
+
+      page.addInstructions();
+
+      expect(page.content).toEqual([]);
     });
   });
 

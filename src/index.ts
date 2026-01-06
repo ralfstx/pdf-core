@@ -11,7 +11,6 @@ export { PDFString } from './core/pdf-string.ts';
 export { PDFWriter } from './core/pdf-writer.ts';
 export { toPDFObject } from './core/utils.ts';
 export type { EmbeddedFile } from './document/embedded-files.ts';
-export { PDFContentStream } from './document/pdf-content-stream.ts';
 export { PDFContext } from './document/pdf-context.ts';
 export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/pdf-document.ts';
 export { PDFDocument } from './document/pdf-document.ts';
