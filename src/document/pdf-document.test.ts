@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
+import { PDFName } from '../core/pdf-name.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
 import { PDFDocument } from './pdf-document.ts';
@@ -23,23 +24,13 @@ describe('PDFDocument', () => {
   });
 
   describe('addPage', () => {
-    it('registers page in document when written', () => {
+    it('adds page to document', () => {
       const document = new PDFDocument();
       const page = new PDFPage(200, 300);
 
       document.addPage(page);
-      document.write();
 
-      expect(document.pagesDict).toEqual(
-        PDFDict.of({
-          Type: 'Pages',
-          Kids: expect.any(PDFArray) as PDFArray,
-          Count: 1,
-        }),
-      );
-      const kids = document.pagesDict.get('Kids') as PDFArray;
-      expect(kids.size()).toBe(1);
-      expect(document.context.getObject(kids.at(0) as PDFRef)).toEqual(page.pageDict);
+      expect(document.pages).toEqual([page]);
     });
   });
 
@@ -118,6 +109,33 @@ describe('PDFDocument', () => {
       expect(id1).not.toBe(id2);
     });
 
+    it('registers pages', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+
+      doc.addPage(page);
+      doc.write();
+
+      expect(doc.pagesDict).toEqual(
+        PDFDict.of({
+          Type: 'Pages',
+          Kids: expect.any(PDFArray) as PDFArray,
+          Count: 1,
+        }),
+      );
+      const kids = doc.pagesDict.get('Kids') as PDFArray;
+      expect(kids.size()).toBe(1);
+      const pageDict = doc.context.getObject(kids.at(0) as PDFRef) as PDFDict;
+
+      expect(pageDict).toBeInstanceOf(PDFDict);
+      expect(pageDict.get('Type')).toEqual(PDFName.of('Page'));
+      expect(pageDict.get('Parent')).toBeInstanceOf(PDFRef);
+      expect(pageDict.get('Resources')).toBeInstanceOf(PDFDict);
+      expect(pageDict.get('Contents')).toBeInstanceOf(PDFRef);
+      expect(pageDict.get('MediaBox')).toEqual(PDFArray.of([0, 0, 200, 300]));
+      expect(pageDict.get('Annots')).toEqual(PDFArray.of([]));
+    });
+
     it('registers fonts from pages', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
@@ -129,7 +147,10 @@ describe('PDFDocument', () => {
       doc.write();
 
       expect(addToDocument).toHaveBeenCalledWith(doc);
-      expect(page.resourcesDict.get('Font')).toEqual(
+      const pageRef = (doc.pagesDict.get('Kids') as PDFArray).at(0) as PDFRef;
+      const pageDict = doc.context.getObject(pageRef) as PDFDict;
+      const resourcesDict = pageDict.get('Resources') as PDFDict;
+      expect(resourcesDict.get('Font')).toEqual(
         PDFDict.of({
           F1: PDFRef.of(23),
         }),
@@ -155,7 +176,10 @@ describe('PDFDocument', () => {
 
       doc.write();
 
-      expect(page.resourcesDict.get('Font')).toEqual(
+      const pageRef = (doc.pagesDict.get('Kids') as PDFArray).at(0) as PDFRef;
+      const pageDict = doc.context.getObject(pageRef) as PDFDict;
+      const resourcesDict = pageDict.get('Resources') as PDFDict;
+      expect(resourcesDict.get('Font')).toEqual(
         PDFDict.of({
           F1: PDFRef.of(23),
           F2: PDFRef.of(42),
@@ -171,7 +195,9 @@ describe('PDFDocument', () => {
 
       doc.write();
 
-      const annots = page.pageDict.get('Annots') as PDFArray;
+      const pageRef = (doc.pagesDict.get('Kids') as PDFArray).at(0) as PDFRef;
+      const pageDict = doc.context.getObject(pageRef) as PDFDict;
+      const annots = pageDict.get('Annots') as PDFArray;
       expect(annots.size()).toBe(1);
       const annotRef = annots.at(0) as PDFRef;
       const annot = doc.context.getObject(annotRef) as PDFDict;
@@ -190,7 +216,9 @@ describe('PDFDocument', () => {
 
       doc.write();
 
-      const annots = page.pageDict.get('Annots') as PDFArray;
+      const pageRef = (doc.pagesDict.get('Kids') as PDFArray).at(0) as PDFRef;
+      const pageDict = doc.context.getObject(pageRef) as PDFDict;
+      const annots = pageDict.get('Annots') as PDFArray;
       const annotRef = annots.at(0) as PDFRef;
       const annot = doc.context.getObject(annotRef) as PDFDict;
       const action = annot.get('A') as PDFDict;

@@ -1,5 +1,3 @@
-import { PDFArray } from '../core/pdf-array.ts';
-import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
 import type { PDFInstruction } from './pdf-instruction.ts';
@@ -35,17 +33,6 @@ export class PDFPage {
   readonly width: number;
   /** The height of the page in user space units. */
   readonly height: number;
-  /**
-   * The dictionary representing this page.
-   * Direct manipulation is for advanced use cases.
-   */
-  readonly pageDict: PDFDict;
-  /**
-   * The resources dictionary for this page.
-   * Direct manipulation is for advanced use cases.
-   * Fonts should only be added using `addFont`.
-   */
-  readonly resourcesDict: PDFDict;
 
   /**
    * Creates a new PDFPage instance.
@@ -53,11 +40,6 @@ export class PDFPage {
   constructor(width: number, height: number) {
     this.width = width;
     this.height = height;
-    this.pageDict = new PDFDict();
-    this.resourcesDict = new PDFDict();
-    this.pageDict.set('Type', 'Page');
-    this.pageDict.set('Resources', this.resourcesDict);
-    this.pageDict.set('MediaBox', PDFArray.of([0, 0, width, height]));
   }
 
   /**

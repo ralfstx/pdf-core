@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { PDFArray } from '../core/pdf-array.ts';
-import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
@@ -14,18 +12,6 @@ describe('PDFPage', () => {
 
       expect(page.width).toBe(200);
       expect(page.height).toBe(300);
-    });
-
-    it('initializes pageDict', () => {
-      const page = new PDFPage(200, 300);
-
-      expect(page.pageDict).toEqual(
-        PDFDict.of({
-          Type: 'Page',
-          Resources: new PDFDict(),
-          MediaBox: PDFArray.of([0, 0, 200, 300]),
-        }),
-      );
     });
   });
 

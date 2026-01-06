@@ -6,7 +6,6 @@ import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
-import type { PDFFont } from '../font/pdf-font.ts';
 import type { EmbeddedFile } from './embedded-files.ts';
 import { embedFile } from './embedded-files.ts';
 import { PDFContext } from './pdf-context.ts';
@@ -70,7 +69,7 @@ export class PDFDocument {
    */
   readonly version: PDFVersion;
 
-  private readonly pages: PDFPage[] = [];
+  private readonly _pages: PDFPage[] = [];
   private readonly embeddedFiles: EmbeddedFile[] = [];
   private info: PDFDocumentInfo | undefined;
 
@@ -95,7 +94,14 @@ export class PDFDocument {
    * Adds a page to the PDF document.
    */
   addPage(page: PDFPage) {
-    this.pages.push(page);
+    this._pages.push(page);
+  }
+
+  /**
+   * Returns an array of all pages in the document.
+   */
+  get pages(): readonly PDFPage[] {
+    return this._pages;
   }
 
   /**
@@ -131,15 +137,23 @@ export class PDFDocument {
 
   private finalizePages(opts?: { compress?: boolean }): void {
     const kids = this.pagesDict.get('Kids') as PDFArray;
-    for (const page of this.pages) {
-      const pageRef = this.context.addObject(page.pageDict);
-      kids.push(pageRef);
-      page.pageDict.set('Parent', this.pagesRef);
+    for (const page of this._pages) {
+      const resourcesDict = PDFDict.of({});
       const contentStream = this.createPageContentStream(page, opts);
       const contentRef = this.context.addObject(contentStream);
-      page.pageDict.set('Contents', contentRef);
-      this.registerFonts(page);
-      this.registerAnnotations(page);
+
+      const pageDict = PDFDict.of({
+        Type: 'Page',
+        Resources: resourcesDict,
+        MediaBox: PDFArray.of([0, 0, page.width, page.height]),
+        Parent: this.pagesRef,
+        Contents: contentRef,
+      });
+      const pageRef = this.context.addObject(pageDict);
+      kids.push(pageRef);
+
+      this.registerFonts(page, resourcesDict);
+      this.registerAnnotations(page, pageDict);
       this.registerDestinations(page, pageRef);
     }
     this.pagesDict.set('Count', kids.size());
@@ -158,24 +172,19 @@ export class PDFDocument {
     return opts?.compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
   }
 
-  private registerFonts(page: PDFPage) {
+  private registerFonts(page: PDFPage, resourcesDict: PDFDict) {
     const fonts = [...page.fonts()];
     if (fonts.length === 0) return;
-    const fontsDict = page.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
+    const fontsDict = resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
     for (let idx = 0; idx < fonts.length; idx++) {
       const [name, font] = fonts[idx];
-      const fontRef = this.registerFont(font);
+      const fontRef = font._addToDocument(this);
       fontsDict.set(name.name, fontRef);
     }
   }
 
-  registerFont(font: PDFFont): PDFRef {
-    return font._addToDocument(this);
-  }
-
-  private registerAnnotations(page: PDFPage) {
-    const annots = page.pageDict.update('Annots', (prev) => prev ?? PDFArray.of([])) as PDFArray;
-
+  private registerAnnotations(page: PDFPage, pageDict: PDFDict) {
+    const annots = pageDict.update('Annots', (prev) => prev ?? PDFArray.of([])) as PDFArray;
     for (const link of page.links()) {
       const annot = PDFDict.of({
         Type: 'Annot',
