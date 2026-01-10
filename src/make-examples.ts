@@ -32,7 +32,7 @@ async function main() {
 
   const fonts = {
     Helvetica: new PDFStandardFont('Helvetica'),
-    DejaVuSans: new PDFEmbeddedFont(readFileSync('./fonts/dejavu/DejaVuSansCondensed.ttf')),
+    DejaVuSans: new PDFEmbeddedFont(readFileSync('./fonts/dejavu/DejaVuSans-Oblique.ttf')),
   };
 
   // A4 in pt: 595.28 x 841.89
@@ -54,19 +54,16 @@ async function main() {
 }
 
 function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFont>) {
-  const font1Name = page.addFont(fonts.Helvetica);
-  const font2Name = page.addFont(fonts.DejaVuSans);
-
   // line 1
   page.addInstructions(new PDFInstruction('BT'));
-  page.addInstructions(new PDFInstruction('Tf', font1Name, 12));
+  page.addInstructions(new PDFInstruction('Tf', fonts.Helvetica, 12));
   page.addInstructions(new PDFInstruction('Td', 50, page.height - 50));
   page.addInstructions(new PDFInstruction('Tj', fonts.Helvetica.encodeText(name)));
   page.addInstructions(new PDFInstruction('ET'));
 
   // line 2
   page.addInstructions(new PDFInstruction('BT'));
-  page.addInstructions(new PDFInstruction('Tf', font2Name, 18));
+  page.addInstructions(new PDFInstruction('Tf', fonts.DejaVuSans, 18));
   page.addInstructions(new PDFInstruction('Td', 50, page.height - 100));
   page.addInstructions(
     new PDFInstruction('Tj', fonts.DejaVuSans.encodeText('The quick brown fox jumps over the lazy dog.')),

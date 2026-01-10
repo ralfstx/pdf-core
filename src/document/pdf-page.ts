@@ -1,5 +1,3 @@
-import { PDFName } from '../core/pdf-name.ts';
-import type { PDFFont } from '../font/pdf-font.ts';
 import type { PDFInstruction } from './pdf-instruction.ts';
 
 /**
@@ -25,7 +23,6 @@ export type PDFDestination = {
  */
 export class PDFPage {
   private readonly _content: PDFInstruction[] = [];
-  private readonly _fonts: Map<PDFName, PDFFont> = new Map();
   private readonly _links: PDFLink[] = [];
   private readonly _destinations: PDFDestination[] = [];
 
@@ -51,13 +48,6 @@ export class PDFPage {
   }
 
   /**
-   * Returns an iterator over all fonts added to this page.
-   */
-  fonts(): IterableIterator<[PDFName, PDFFont]> {
-    return this._fonts.entries();
-  }
-
-  /**
    * Returns an iterator over all link annotations on this page.
    */
   links(): IterableIterator<PDFLink> {
@@ -69,15 +59,6 @@ export class PDFPage {
    */
   destinations(): IterableIterator<PDFDestination> {
     return this._destinations.values();
-  }
-
-  /**
-   * Adds a font to the page's resources and returns its PDFName.
-   */
-  addFont(font: PDFFont): PDFName {
-    const name = PDFName.of('F' + (this._fonts.size + 1));
-    this._fonts.set(name, font);
-    return name;
   }
 
   /**

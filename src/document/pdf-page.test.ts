@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { PDFName } from '../core/pdf-name.ts';
-import type { PDFFont } from '../font/pdf-font.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
 import { PDFPage } from './pdf-page.ts';
 
@@ -39,32 +37,6 @@ describe('PDFPage', () => {
       page.addInstructions();
 
       expect(page.content).toEqual([]);
-    });
-  });
-
-  describe('addFont', () => {
-    it('returns a unique name for the font', () => {
-      const page = new PDFPage(200, 300);
-
-      const name1 = page.addFont({} as PDFFont);
-      const name2 = page.addFont({} as PDFFont);
-
-      expect(name1).toEqual(PDFName.of('F1'));
-      expect(name2).toEqual(PDFName.of('F2'));
-    });
-
-    it('tracks fonts for later registration', () => {
-      const page = new PDFPage(200, 300);
-      const font1 = {} as PDFFont;
-      const font2 = {} as PDFFont;
-
-      page.addFont(font1);
-      page.addFont(font2);
-
-      expect([...page.fonts()]).toEqual([
-        [PDFName.of('F1'), font1],
-        [PDFName.of('F2'), font2],
-      ]);
     });
   });
 

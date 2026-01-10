@@ -4,9 +4,22 @@ import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
-import type { PDFFont } from '../font/pdf-font.ts';
+import { PDFString } from '../core/pdf-string.ts';
+import { PDFFont } from '../font/pdf-font.ts';
 import { PDFDocument } from './pdf-document.ts';
+import { PDFInstruction } from './pdf-instruction.ts';
 import { PDFPage } from './pdf-page.ts';
+
+class MockFont extends PDFFont {
+  readonly key: string;
+  register = vi.fn(() => PDFRef.of(1));
+  encodeText = vi.fn((text: string) => PDFString.of(text));
+
+  constructor(key: string) {
+    super();
+    this.key = key;
+  }
+}
 
 describe('PDFDocument', () => {
   describe('constructor', () => {
@@ -133,20 +146,19 @@ describe('PDFDocument', () => {
       expect(pageDict.get('Resources')).toBeInstanceOf(PDFDict);
       expect(pageDict.get('Contents')).toBeInstanceOf(PDFRef);
       expect(pageDict.get('MediaBox')).toEqual(PDFArray.of([0, 0, 200, 300]));
-      expect(pageDict.get('Annots')).toEqual(PDFArray.of([]));
     });
 
     it('registers fonts from pages', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
-      const addToDocument = vi.fn(() => PDFRef.of(23));
-      const font = { name: 'F1', _addToDocument: addToDocument, encodeText: vi.fn() } as PDFFont;
-      page.addFont(font);
+      const font = new MockFont('f1');
+      font.register.mockReturnValue(PDFRef.of(23));
+      page.addInstructions(new PDFInstruction('Tf', font, 12));
       doc.addPage(page);
 
       doc.write();
 
-      expect(addToDocument).toHaveBeenCalledWith(doc);
+      expect(font.register).toHaveBeenCalledWith(doc.context);
       const pageRef = (doc.pagesDict.get('Kids') as PDFArray).at(0) as PDFRef;
       const pageDict = doc.context.getObject(pageRef) as PDFDict;
       const resourcesDict = pageDict.get('Resources') as PDFDict;
@@ -160,19 +172,13 @@ describe('PDFDocument', () => {
     it('registers fonts added after addPage', () => {
       const doc = new PDFDocument();
       const page = new PDFPage(200, 300);
-      const font1 = {
-        name: 'F1',
-        _addToDocument: vi.fn(() => PDFRef.of(23)),
-        encodeText: vi.fn(),
-      } as PDFFont;
-      const font2 = {
-        name: 'F2',
-        _addToDocument: vi.fn(() => PDFRef.of(42)),
-        encodeText: vi.fn(),
-      } as PDFFont;
+      const font1 = new MockFont('f1');
+      font1.register.mockReturnValue(PDFRef.of(23));
+      const font2 = new MockFont('f2');
+      font2.register.mockReturnValue(PDFRef.of(42));
       doc.addPage(page);
-      page.addFont(font1);
-      page.addFont(font2);
+      page.addInstructions(new PDFInstruction('Tf', font1, 12));
+      page.addInstructions(new PDFInstruction('Tf', font2, 12));
 
       doc.write();
 

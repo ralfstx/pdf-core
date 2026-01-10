@@ -17,6 +17,7 @@ export { PDFDocument } from './document/pdf-document.ts';
 export { PDFInstruction } from './document/pdf-instruction.ts';
 export type { PDFDestination, PDFLink } from './document/pdf-page.ts';
 export { PDFPage } from './document/pdf-page.ts';
+export type { PDFResource } from './document/pdf-resource.ts';
 export { PDFXRefSection } from './document/pdfx-ref-section.ts';
 export { PDFEmbeddedFont } from './font/pdf-embedded-font.ts';
 export type { PDFFont } from './font/pdf-font.ts';

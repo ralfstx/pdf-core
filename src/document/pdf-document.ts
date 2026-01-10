@@ -1,15 +1,18 @@
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
+import { PDFName } from '../core/pdf-name.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
+import { PDFFont } from '../font/pdf-font.ts';
 import type { EmbeddedFile } from './embedded-files.ts';
 import { embedFile } from './embedded-files.ts';
 import { PDFContext } from './pdf-context.ts';
-import type { PDFPage } from './pdf-page.ts';
+import type { PDFLink, PDFPage } from './pdf-page.ts';
+import { PDFResource } from './pdf-resource.ts';
 import { PDFXRefSection } from './pdfx-ref-section.ts';
 
 /**
@@ -137,55 +140,75 @@ export class PDFDocument {
 
   private finalizePages(opts?: { compress?: boolean }): void {
     const kids = this.pagesDict.get('Kids') as PDFArray;
+
     for (const page of this._pages) {
       const resourcesDict = PDFDict.of({});
-      const contentStream = this.createPageContentStream(page, opts);
-      const contentRef = this.context.addObject(contentStream);
-
       const pageDict = PDFDict.of({
         Type: 'Page',
         Resources: resourcesDict,
         MediaBox: PDFArray.of([0, 0, page.width, page.height]),
         Parent: this.pagesRef,
-        Contents: contentRef,
       });
+
+      const pageResources: Record<string, Record<string, { resource: PDFResource; name: PDFName }>> = {};
+      const addResourceToPage = (resource: PDFResource): PDFName => {
+        const { dictKey, prefix } = getResourceConfig(resource);
+        pageResources[dictKey] ??= {};
+        if (!pageResources[dictKey][resource.key]) {
+          const resourceName = PDFName.of(prefix + (Object.keys(pageResources[dictKey]).length + 1));
+          pageResources[dictKey][resource.key] = { resource, name: resourceName };
+        }
+        return pageResources[dictKey][resource.key].name;
+      };
+
+      // Create content stream
+      const writer = new PDFWriter();
+      for (const instruction of page.content) {
+        for (const operand of instruction.operands) {
+          if (operand instanceof PDFResource) {
+            const resourceName = addResourceToPage(operand);
+            resourceName.write(writer);
+          } else {
+            operand.write(writer);
+          }
+          writer.appendString(' ');
+        }
+        writer.appendString(instruction.operator + '\n');
+      }
+      const bytes = writer.getBytes();
+      const contentStream = opts?.compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
+
+      const contentRef = this.context.addObject(contentStream);
+      pageDict.set('Contents', contentRef);
+
+      // Register resources
+      for (const [dictKey, typeResources] of Object.entries(pageResources)) {
+        if (dictKey === 'Font') {
+          const fonts = Object.entries(typeResources);
+          if (fonts.length === 0) continue;
+          const fontDict = resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
+          for (let idx = 0; idx < fonts.length; idx++) {
+            const [, { resource, name }] = fonts[idx];
+            const fontRef = resource.register(this.context);
+            fontDict.set(name.name, fontRef);
+          }
+        }
+      }
+
+      this.registerAnnotations(pageDict, [...page.links()]);
       const pageRef = this.context.addObject(pageDict);
       kids.push(pageRef);
-
-      this.registerFonts(page, resourcesDict);
-      this.registerAnnotations(page, pageDict);
       this.registerDestinations(page, pageRef);
     }
     this.pagesDict.set('Count', kids.size());
   }
 
-  private createPageContentStream(page: PDFPage, opts?: { compress?: boolean }): PDFStream {
-    const writer = new PDFWriter();
-    for (const instruction of page.content) {
-      for (const operand of instruction.operands) {
-        operand.write(writer);
-        writer.appendString(' ');
-      }
-      writer.appendString(instruction.operator + '\n');
-    }
-    const bytes = writer.getBytes();
-    return opts?.compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
-  }
+  private registerAnnotations(pageDict: PDFDict, links: PDFLink[]) {
+    if (links.length === 0) return;
 
-  private registerFonts(page: PDFPage, resourcesDict: PDFDict) {
-    const fonts = [...page.fonts()];
-    if (fonts.length === 0) return;
-    const fontsDict = resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
-    for (let idx = 0; idx < fonts.length; idx++) {
-      const [name, font] = fonts[idx];
-      const fontRef = font._addToDocument(this);
-      fontsDict.set(name.name, fontRef);
-    }
-  }
-
-  private registerAnnotations(page: PDFPage, pageDict: PDFDict) {
     const annots = pageDict.update('Annots', (prev) => prev ?? PDFArray.of([])) as PDFArray;
-    for (const link of page.links()) {
+
+    for (const link of links) {
       const annot = PDFDict.of({
         Type: 'Annot',
         Subtype: 'Link',
@@ -309,4 +332,9 @@ export class PDFDocument {
     crypto.getRandomValues(bytes);
     return PDFString.ofBytes(bytes);
   }
+}
+
+function getResourceConfig(resource: PDFResource): { dictKey: string; prefix: string } {
+  if (resource instanceof PDFFont) return { dictKey: 'Font', prefix: 'F' };
+  throw new Error(`Unsupported resource type: ${resource.constructor.name}`);
 }

@@ -5,17 +5,19 @@ import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
-import type { PDFDocument } from '../document/pdf-document.ts';
+import type { PDFContext } from '../document/pdf-context.ts';
 import { deriveFontFlags } from './font-flags.ts';
-import type { PDFFont } from './pdf-font.ts';
+import { PDFFont } from './pdf-font.ts';
 
 /**
  * Represents an font that is embedded in a PDFDocument.
  */
-export class PDFEmbeddedFont implements PDFFont {
+export class PDFEmbeddedFont extends PDFFont {
   private readonly charCodeToCidMap: Map<number, number>;
   private readonly cidToGidMap: Map<number, number>;
   private fontObjectRef: PDFRef | undefined;
+
+  readonly key: string;
 
   readonly font: Font;
   readonly data: Uint8Array;
@@ -23,6 +25,7 @@ export class PDFEmbeddedFont implements PDFFont {
   readonly name: string;
 
   constructor(data: Uint8Array) {
+    super();
     this.data = data;
     this.font = Font.fromData(this.data);
     this.name = this.font.fontName ?? 'UnnamedFont';
@@ -34,6 +37,7 @@ export class PDFEmbeddedFont implements PDFFont {
     const { cidToGidMap, charCodeToCidMap } = this.createCidMapping();
     this.cidToGidMap = cidToGidMap;
     this.charCodeToCidMap = charCodeToCidMap;
+    this.key = `emb:${this.name}`;
   }
 
   /**
@@ -53,8 +57,8 @@ export class PDFEmbeddedFont implements PDFFont {
     return PDFString.ofBytes(bytes);
   }
 
-  _addToDocument(document: PDFDocument): PDFRef {
-    return (this.fontObjectRef ??= this.registerFont(document));
+  register(context: PDFContext): PDFRef {
+    return (this.fontObjectRef ??= this.registerFont(context));
   }
 
   private createCidMapping() {
@@ -69,7 +73,7 @@ export class PDFEmbeddedFont implements PDFFont {
     return { cidToGidMap, charCodeToCidMap };
   }
 
-  private registerFont(document: PDFDocument): PDFRef {
+  private registerFont(context: PDFContext): PDFRef {
     const head = this.font.tables.head;
     if (!head) {
       throw new Error('Font is missing required head table');
@@ -95,7 +99,7 @@ export class PDFEmbeddedFont implements PDFFont {
     // 1. Font file stream (embedded TrueType font data)
     // Length1 is required for FontFile2 (TrueType) - it specifies the original uncompressed length
     const fontFile = PDFStream.compressed(this.data, PDFDict.of({ Length1: this.data.length }));
-    const fontFileRef = document.context.addObject(fontFile);
+    const fontFileRef = context.addObject(fontFile);
 
     // 2. Font descriptor (references font file)
     const fontDescriptor = new PDFDict();
@@ -112,12 +116,12 @@ export class PDFEmbeddedFont implements PDFFont {
     fontDescriptor.set('CapHeight', Math.round(capHeight));
     fontDescriptor.set('StemV', stemV);
     fontDescriptor.set('FontFile2', fontFileRef);
-    const fontDescriptorRef = document.context.addObject(fontDescriptor);
+    const fontDescriptorRef = context.addObject(fontDescriptor);
 
     // 3. CID to GID map stream
     const cidToGidStreamData = createCidToGidMapStream(this.cidToGidMap);
     const cidToGidStream = PDFStream.compressed(cidToGidStreamData);
-    const cidToGidStreamRef = document.context.addObject(cidToGidStream);
+    const cidToGidStreamRef = context.addObject(cidToGidStream);
 
     // 4. CIDFont dictionary (references font descriptor and CID-to-GID map)
     const cidFont = new PDFDict();
@@ -136,12 +140,12 @@ export class PDFEmbeddedFont implements PDFFont {
     cidFont.set('DW', defaultWidth);
     cidFont.set('W', widths);
     cidFont.set('CIDToGIDMap', cidToGidStreamRef);
-    const cidFontRef = document.context.addObject(cidFont);
+    const cidFontRef = context.addObject(cidFont);
 
     // 5. ToUnicode CMap stream (for text extraction/copy-paste)
     const toUnicodeCMap = createToUnicodeCMap(this.charCodeToCidMap);
     const toUnicodeStream = PDFStream.compressed(toUnicodeCMap);
-    const toUnicodeRef = document.context.addObject(toUnicodeStream);
+    const toUnicodeRef = context.addObject(toUnicodeStream);
 
     // 6. Type0 font dictionary (references CIDFont and ToUnicode)
     const type0Font = new PDFDict();
@@ -152,7 +156,7 @@ export class PDFEmbeddedFont implements PDFFont {
     type0Font.set('DescendantFonts', PDFArray.of([cidFontRef]));
     type0Font.set('ToUnicode', toUnicodeRef);
 
-    return document.context.addObject(type0Font);
+    return context.addObject(type0Font);
   }
 }
 

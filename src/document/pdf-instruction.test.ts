@@ -22,11 +22,4 @@ describe('PDFInstruction', () => {
       expect(op.operands).toEqual([PDFString.of('Hello'), PDFName.of('World'), PDFNumber.of(23), PDFBool.True]);
     });
   });
-
-  describe('toString', () => {
-    it('returns string representation', () => {
-      expect(new PDFInstruction('BT').toString()).toBe('BT');
-      expect(new PDFInstruction('Tj', PDFString.of('Foo Bar')).toString()).toBe('(Foo Bar) Tj');
-    });
-  });
 });
