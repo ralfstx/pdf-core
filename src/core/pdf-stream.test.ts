@@ -1,3 +1,4 @@
+import { deflate } from 'pako';
 import { describe, expect, it } from 'vitest';
 
 import { PDFDict } from './pdf-dict.ts';
@@ -7,26 +8,35 @@ import { write } from './test-utils.ts';
 describe('PDFStream', () => {
   describe('of', () => {
     it('creates stream with content', () => {
-      const stream = PDFStream.of(new Uint8Array([0x46, 0x6f, 0x6f]));
+      const content = new Uint8Array([0x46, 0x6f, 0x6f]);
 
-      expect(write(stream)).toBe('<<\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
+      const stream = PDFStream.of(content);
+
+      expect(stream.dict).toEqual(PDFDict.of({}));
+      expect(stream.content).toBe(content);
     });
 
     it('creates stream with content and dict', () => {
       const dict = PDFDict.of({ Subtype: 'Image' });
-      const stream = PDFStream.of(new Uint8Array([0x46, 0x6f, 0x6f]), dict);
+      const content = new Uint8Array([0x46, 0x6f, 0x6f]);
 
-      expect(write(stream)).toBe('<<\n  /Subtype /Image\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
+      const stream = PDFStream.of(content, dict);
+
+      expect(stream.dict).toEqual(PDFDict.of({ Subtype: 'Image' }));
+      expect(stream.dict).not.toBe(dict);
+      expect(stream.content).toBe(content);
     });
 
     it('uses passed dict instance', () => {
       const dict = new PDFDict();
-      const stream = PDFStream.of(new Uint8Array([0x46, 0x6f, 0x6f]), dict);
+      dict.set('Foo', 1);
+      const content = new Uint8Array([0x46, 0x6f, 0x6f]);
 
-      dict.set('Custom', 'Value');
+      const stream = PDFStream.of(content, dict);
 
-      expect(stream.dict).toBe(dict);
-      expect(write(stream)).toBe('<<\n  /Custom /Value\n  /Length 3\n>>\nstream\nFoo\nendstream\n');
+      expect(stream.dict).toEqual(PDFDict.of({ Foo: 1 }));
+      expect(stream.dict).not.toBe(dict);
+      expect(stream.content).toBe(content);
     });
   });
 
@@ -36,7 +46,8 @@ describe('PDFStream', () => {
 
       const stream = PDFStream.compressed(content);
 
-      expect(write(stream)).toMatch(/^<<\n {2}\/Length 286\n {2}\/Filter \/FlateDecode\n>>\nstream\n/);
+      expect(stream.dict).toEqual(PDFDict.of({ Filter: 'FlateDecode' }));
+      expect(stream.content).toEqual(deflate(content));
     });
 
     it('creates compressed stream with dict', () => {
@@ -45,17 +56,9 @@ describe('PDFStream', () => {
 
       const stream = PDFStream.compressed(content, dict);
 
-      expect(write(stream)).toMatch(
-        /^<<\n {2}\/Subtype \/Image\n {2}\/Length 286\n {2}\/Filter \/FlateDecode\n>>\nstream\n/,
-      );
-    });
-  });
-
-  describe('content', () => {
-    it('provides access to content', () => {
-      const stream = PDFStream.of(new Uint8Array([0x01, 0x02]));
-
-      expect(stream.content).toEqual(new Uint8Array([0x01, 0x02]));
+      expect(stream.dict).toEqual(PDFDict.of({ Subtype: 'Image', Filter: 'FlateDecode' }));
+      expect(stream.dict).not.toBe(dict);
+      expect(stream.content).toEqual(deflate(content));
     });
   });
 
@@ -70,7 +73,7 @@ describe('PDFStream', () => {
       const content = new Uint8Array(Array.from({ length: 1024 }, (_, i) => i % 256));
       const stream = PDFStream.compressed(content);
 
-      expect(write(stream)).toMatch(/^<<\n {2}\/Length 286\n {2}\/Filter \/FlateDecode\n>>\nstream\n/);
+      expect(write(stream)).toMatch(/^<<\n {2}\/Filter \/FlateDecode\n {2}\/Length 286\n>>\nstream\n/);
     });
 
     it('writes empty content correctly', () => {

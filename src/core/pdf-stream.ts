@@ -11,7 +11,6 @@ import type { PDFWriter } from './pdf-writer.ts';
  * a stream dictionary.
  */
 export class PDFStream extends PDFObject {
-  private readonly compress: boolean;
   private readonly _content: Uint8Array;
 
   /**
@@ -25,48 +24,49 @@ export class PDFStream extends PDFObject {
    * The content is stored as-is without compression.
    */
   static of(content: Uint8Array, dict?: PDFDict): PDFStream {
-    return new PDFStream(content, dict instanceof PDFDict ? dict : dict ? PDFDict.of(dict) : undefined, false);
+    return new PDFStream(content, dict ? cloneDict(dict) : new PDFDict());
   }
 
   /**
    * Creates a PDFStream with the given content and optional dictionary.
-   * The content will be compressed using FlateDecode when written.
+   * The content will be compressed using FlateDecode.
    */
   static compressed(content: Uint8Array, dict?: PDFDict): PDFStream {
-    return new PDFStream(content, dict, true);
+    const newDict = dict ? cloneDict(dict) : new PDFDict();
+    newDict.set('Filter', PDFName.of('FlateDecode'));
+    return new PDFStream(deflate(content), newDict);
   }
 
-  private constructor(content: Uint8Array, dict: PDFDict | undefined, compress: boolean) {
+  private constructor(content: Uint8Array, dict: PDFDict) {
     super();
     this._content = content;
-    this.dict = dict ?? new PDFDict();
-    this.compress = compress;
+    this.dict = dict;
   }
 
   /**
    * Returns a copy of the content of the PDF stream.
    */
   get content(): Readonly<Uint8Array> {
-    return this._content.slice();
+    return this._content;
   }
 
   /**
    * Writes the PDF stream to the given PDFWriter.
    */
   write(writer: PDFWriter): void {
-    const encoded = this.compress ? deflate(this.content) : this.content;
-    // Build output dict: start with user entries, then add/override computed values
-    const outputDict = new PDFDict();
-    for (const [key, value] of this.dict) {
-      outputDict.set(key, value);
-    }
-    outputDict.set('Length', PDFNumber.of(encoded.byteLength));
-    if (this.compress) {
-      outputDict.set('Filter', PDFName.of('FlateDecode'));
-    }
+    const outputDict = cloneDict(this.dict);
+    outputDict.set('Length', PDFNumber.of(this.content.byteLength));
     outputDict.write(writer);
     writer.appendString('stream\n');
-    writer.appendBytes(encoded);
+    writer.appendBytes(this.content);
     writer.appendString('\nendstream\n');
   }
+}
+
+function cloneDict(dict: PDFDict): PDFDict {
+  const newDict = new PDFDict();
+  for (const [key, value] of dict) {
+    newDict.set(key, value);
+  }
+  return newDict;
 }
