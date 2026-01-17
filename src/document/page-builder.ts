@@ -6,40 +6,38 @@ import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { PDFFont } from '../font/pdf-font.ts';
-import type { PDFContext } from './pdf-context.ts';
+import type { DocumentBuilder } from './document-builder.ts';
 import type { PDFPage } from './pdf-page.ts';
 import { PDFResource } from './pdf-resource.ts';
 
 export class PageBuilder {
-  private readonly context: PDFContext;
-  private readonly catalog: PDFDict;
+  private readonly docBuilder: DocumentBuilder;
   private readonly pageResources: Record<string, Record<string, { resource: PDFResource; name: PDFName }>>;
-  private readonly resourcesDict;
-  private readonly pageDict;
+  private readonly resourcesDict: PDFDict;
+  private readonly pageDict: PDFDict;
   readonly page: PDFPage;
 
-  constructor(page: PDFPage, context: PDFContext, catalog: PDFDict, parentRef: PDFRef) {
+  constructor(page: PDFPage, docBuilder: DocumentBuilder) {
     this.page = page;
-    this.context = context;
-    this.catalog = catalog;
+    this.docBuilder = docBuilder;
     this.pageResources = {};
     this.resourcesDict = new PDFDict();
     this.pageDict = PDFDict.of({
       Type: 'Page',
       Resources: this.resourcesDict,
       MediaBox: PDFArray.of([0, 0, this.page.width, this.page.height]),
-      Parent: parentRef,
+      Parent: docBuilder.catalog.get('Pages') as PDFRef,
     });
   }
 
   build(opts?: { compress?: boolean }): PDFRef {
     const contentStream = this.createContentStream(opts);
-    const contentRef = this.context.addObject(contentStream);
+    const contentRef = this.docBuilder.context.addObject(contentStream);
     this.pageDict.set('Contents', contentRef);
 
     this.registerResources();
     this.registerAnnotations();
-    const pageRef = this.context.addObject(this.pageDict);
+    const pageRef = this.docBuilder.context.addObject(this.pageDict);
     this.registerDestinations(pageRef);
     return pageRef;
   }
@@ -78,9 +76,8 @@ export class PageBuilder {
         const fonts = Object.entries(typeResources);
         if (fonts.length === 0) continue;
         const fontDict = this.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
-        for (let idx = 0; idx < fonts.length; idx++) {
-          const [, { resource, name }] = fonts[idx];
-          const fontRef = resource.register(this.context);
+        for (const [, { resource, name }] of fonts) {
+          const fontRef = this.docBuilder.registerResource(resource);
           fontDict.set(name.name, fontRef);
         }
       }
@@ -104,13 +101,13 @@ export class PageBuilder {
         C: PDFArray.of([]),
         F: 4, // required for PDF/A
       });
-      const annotRef = this.context.addObject(annot);
+      const annotRef = this.docBuilder.context.addObject(annot);
       annots.push(annotRef);
     }
   }
 
   private registerDestinations(pageRef: PDFRef) {
-    const namesDict = this.catalog.update('Names', (prev) => prev ?? PDFDict.of({})) as PDFDict;
+    const namesDict = this.docBuilder.catalog.update('Names', (prev) => prev ?? PDFDict.of({})) as PDFDict;
     const destsDict = namesDict.update('Dests', (prev) => prev ?? PDFDict.of({})) as PDFDict;
     const destNamesArray = destsDict.update('Names', (prev) => prev ?? PDFArray.of([])) as PDFArray;
 

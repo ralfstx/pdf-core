@@ -1,9 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { PDFArray } from '../core/pdf-array.ts';
-import { PDFDict } from '../core/pdf-dict.ts';
-import { PDFName } from '../core/pdf-name.ts';
-import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFDocument } from './pdf-document.ts';
 import { PDFPage } from './pdf-page.ts';
 
@@ -113,26 +109,12 @@ describe('PDFDocument', () => {
       const page = new PDFPage(200, 300);
 
       doc.addPage(page);
-      doc.write();
+      const dataString = toString(doc.write());
 
-      const pagesDict = doc.context.getObject(doc.catalog.get('Pages') as PDFRef) as PDFDict;
-      expect(pagesDict).toEqual(
-        PDFDict.of({
-          Type: 'Pages',
-          Kids: expect.any(PDFArray) as PDFArray,
-          Count: 1,
-        }),
-      );
-      const kids = pagesDict.get('Kids') as PDFArray;
-      expect(kids.size()).toBe(1);
-      const pageDict = doc.context.getObject(kids.at(0) as PDFRef) as PDFDict;
-
-      expect(pageDict).toBeInstanceOf(PDFDict);
-      expect(pageDict.get('Type')).toEqual(PDFName.of('Page'));
-      expect(pageDict.get('Parent')).toBeInstanceOf(PDFRef);
-      expect(pageDict.get('Resources')).toBeInstanceOf(PDFDict);
-      expect(pageDict.get('Contents')).toBeInstanceOf(PDFRef);
-      expect(pageDict.get('MediaBox')).toEqual(PDFArray.of([0, 0, 200, 300]));
+      expect(dataString).toMatch(/\/Type \/Pages/);
+      expect(dataString).toMatch(/\/Count 1/);
+      expect(dataString).toMatch(/\/Type \/Page/);
+      expect(dataString).toMatch(/\/MediaBox \[0 0 200 300\]/);
     });
 
     it('does not include Info dict when no info is set', () => {

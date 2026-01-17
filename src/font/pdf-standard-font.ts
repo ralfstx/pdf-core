@@ -30,8 +30,6 @@ export class PDFStandardFont extends PDFFont {
   /** The name of the standard font. */
   readonly name: StandardFontName;
 
-  private fontObjectRef: PDFRef | undefined;
-
   constructor(name: StandardFontName) {
     super();
     this.name = name;
@@ -43,7 +41,7 @@ export class PDFStandardFont extends PDFFont {
   }
 
   register(context: PDFContext): PDFRef {
-    return (this.fontObjectRef ??= this.registerFont(context));
+    return this.registerFont(context);
   }
 
   private registerFont(context: PDFContext): PDFRef {

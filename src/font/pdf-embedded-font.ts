@@ -15,7 +15,6 @@ import { PDFFont } from './pdf-font.ts';
 export class PDFEmbeddedFont extends PDFFont {
   private readonly charCodeToCidMap: Map<number, number>;
   private readonly cidToGidMap: Map<number, number>;
-  private fontObjectRef: PDFRef | undefined;
 
   readonly key: string;
 
@@ -58,7 +57,7 @@ export class PDFEmbeddedFont extends PDFFont {
   }
 
   register(context: PDFContext): PDFRef {
-    return (this.fontObjectRef ??= this.registerFont(context));
+    return this.registerFont(context);
   }
 
   private createCidMapping() {

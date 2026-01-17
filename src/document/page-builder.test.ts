@@ -1,38 +1,25 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
+import type { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
-import { PDFFont } from '../font/pdf-font.ts';
-import type { PDFStream } from '../index.ts';
-import { PDFContext } from '../index.ts';
+import { MockFont } from '../test-utils.ts';
+import { DocumentBuilder } from './document-builder.ts';
 import { PageBuilder } from './page-builder.ts';
+import { PDFDocument } from './pdf-document.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
 import { PDFPage } from './pdf-page.ts';
 
-class MockFont extends PDFFont {
-  readonly key: string;
-  register = vi.fn(() => PDFRef.of(1));
-  encodeText = vi.fn((text: string) => PDFString.of(text));
-
-  constructor(key: string) {
-    super();
-    this.key = key;
-  }
-}
-
 describe('PageBuilder', () => {
   describe('build', () => {
-    let context: PDFContext;
-    let catalog: PDFDict;
-    let parentRef: PDFRef;
+    let docBuilder: DocumentBuilder;
 
     beforeEach(() => {
-      context = new PDFContext();
-      catalog = PDFDict.of({});
-      parentRef = PDFRef.of(1);
+      const document = new PDFDocument();
+      docBuilder = new DocumentBuilder(document);
     });
 
     afterEach(() => {});
@@ -40,12 +27,12 @@ describe('PageBuilder', () => {
     it('registers page dict', () => {
       const page = new PDFPage(200, 300);
 
-      const ref = new PageBuilder(page, context, catalog, parentRef).build();
+      const ref = new PageBuilder(page, docBuilder).build();
 
-      const pageDict = context.getObject(ref) as PDFDict;
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
       expect(pageDict).toBeInstanceOf(PDFDict);
       expect(pageDict.get('Type')).toEqual(PDFName.of('Page'));
-      expect(pageDict.get('Parent')).toBe(parentRef);
+      expect(pageDict.get('Parent')).toBe(docBuilder.catalog.get('Pages'));
       expect(pageDict.get('Resources')).toBeInstanceOf(PDFDict);
       expect(pageDict.get('Contents')).toBeInstanceOf(PDFRef);
       expect(pageDict.get('MediaBox')).toEqual(PDFArray.of([0, 0, 200, 300]));
@@ -58,10 +45,10 @@ describe('PageBuilder', () => {
       page.addInstructions(new PDFInstruction('Tj', PDFString.of('Test')));
       page.addInstructions(new PDFInstruction('ET'));
 
-      const ref = new PageBuilder(page, context, catalog, parentRef).build();
+      const ref = new PageBuilder(page, docBuilder).build();
 
-      const pageDict = context.getObject(ref) as PDFDict;
-      const contentStream = context.getObject(pageDict.get('Contents') as PDFRef) as PDFStream;
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      const contentStream = docBuilder.context.getObject(pageDict.get('Contents') as PDFRef) as PDFStream;
       const contentString = new TextDecoder().decode(contentStream.content);
 
       expect(contentString).toBe('BT\n50 100 Td\n(Test) Tj\nET\n');
@@ -72,10 +59,10 @@ describe('PageBuilder', () => {
       page.addInstructions(new PDFInstruction('BT'));
       page.addInstructions(new PDFInstruction('ET'));
 
-      const ref = new PageBuilder(page, context, catalog, parentRef).build({ compress: true });
+      const ref = new PageBuilder(page, docBuilder).build({ compress: true });
 
-      const pageDict = context.getObject(ref) as PDFDict;
-      const contentStream = context.getObject(pageDict.get('Contents') as PDFRef) as PDFStream;
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      const contentStream = docBuilder.context.getObject(pageDict.get('Contents') as PDFRef) as PDFStream;
       expect(contentStream.dict.get('Filter')).toEqual(PDFName.of('FlateDecode'));
     });
 
@@ -89,10 +76,10 @@ describe('PageBuilder', () => {
       page.addInstructions(new PDFInstruction('Tf', font2, 12));
       page.addInstructions(new PDFInstruction('Tf', font1, 12));
 
-      const ref = new PageBuilder(page, context, catalog, parentRef).build();
+      const ref = new PageBuilder(page, docBuilder).build();
 
-      expect(font1.register).toHaveBeenCalledWith(context);
-      const pageDict = context.getObject(ref) as PDFDict;
+      expect(font1.register).toHaveBeenCalledWith(docBuilder.context);
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
       const resourcesDict = pageDict.get('Resources') as PDFDict;
       expect(resourcesDict.get('Font')).toEqual(
         PDFDict.of({
@@ -106,13 +93,13 @@ describe('PageBuilder', () => {
       const page = new PDFPage(200, 300);
       page.addLink({ type: 'url', x: 10, y: 20, width: 100, height: 50, url: 'https://example.com' });
 
-      const ref = new PageBuilder(page, context, catalog, parentRef).build();
+      const ref = new PageBuilder(page, docBuilder).build();
 
-      const pageDict = context.getObject(ref) as PDFDict;
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
       const annots = pageDict.get('Annots') as PDFArray;
       expect(annots.size()).toBe(1);
       const annotRef = annots.at(0) as PDFRef;
-      const annot = context.getObject(annotRef) as PDFDict;
+      const annot = docBuilder.context.getObject(annotRef) as PDFDict;
       expect(annot.get('Subtype')).toEqual(expect.objectContaining({ name: 'Link' }));
       expect(annot.get('Rect')).toEqual(PDFArray.of([10, 20, 110, 70]));
       const action = annot.get('A') as PDFDict;
@@ -124,12 +111,12 @@ describe('PageBuilder', () => {
       const page = new PDFPage(200, 300);
       page.addLink({ type: 'destination', x: 10, y: 20, width: 100, height: 50, destination: 'chapter1' });
 
-      const ref = new PageBuilder(page, context, catalog, parentRef).build();
+      const ref = new PageBuilder(page, docBuilder).build();
 
-      const pageDict = context.getObject(ref) as PDFDict;
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
       const annots = pageDict.get('Annots') as PDFArray;
       const annotRef = annots.at(0) as PDFRef;
-      const annot = context.getObject(annotRef) as PDFDict;
+      const annot = docBuilder.context.getObject(annotRef) as PDFDict;
       const action = annot.get('A') as PDFDict;
       expect(action.get('S')).toEqual(expect.objectContaining({ name: 'GoTo' }));
       expect(action.get('D')).toEqual(expect.objectContaining({ string: 'chapter1' }));
@@ -139,9 +126,9 @@ describe('PageBuilder', () => {
       const page = new PDFPage(200, 300);
       page.addDestination({ name: 'chapter1', x: 0, y: 300 });
 
-      new PageBuilder(page, context, catalog, parentRef).build();
+      new PageBuilder(page, docBuilder).build();
 
-      const names = catalog.get('Names') as PDFDict;
+      const names = docBuilder.catalog.get('Names') as PDFDict;
       const dests = names.get('Dests') as PDFDict;
       const destNames = dests.get('Names') as PDFArray;
       expect(destNames.size()).toBe(2); // name, destination array
@@ -155,11 +142,9 @@ describe('PageBuilder', () => {
       const page2 = new PDFPage(200, 300);
       page1.addDestination({ name: 'chapter1', x: 0, y: 300 });
       page2.addDestination({ name: 'chapter1', x: 0, y: 300 });
-      new PageBuilder(page1, context, catalog, parentRef).build();
+      new PageBuilder(page1, docBuilder).build();
 
-      expect(() => new PageBuilder(page2, context, catalog, parentRef).build()).toThrow(
-        'Duplicate destination name chapter1',
-      );
+      expect(() => new PageBuilder(page2, docBuilder).build()).toThrow('Duplicate destination name chapter1');
     });
   });
 });

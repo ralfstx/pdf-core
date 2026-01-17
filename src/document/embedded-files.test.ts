@@ -7,11 +7,17 @@ import { PDFNumber } from '../core/pdf-number.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
+import { DocumentBuilder } from './document-builder.ts';
 import { embedFile } from './embedded-files.ts';
 import { PDFDocument } from './pdf-document.ts';
 
 describe('embedded files', () => {
+  let docBuilder: DocumentBuilder;
+
   beforeEach(() => {
+    const document = new PDFDocument();
+    docBuilder = new DocumentBuilder(document);
+
     vi.stubEnv('TZ', 'UTC');
   });
 
@@ -21,7 +27,6 @@ describe('embedded files', () => {
 
   describe('embedFile', () => {
     it('creates all necessary PDF objects for an embedded file', () => {
-      const doc = new PDFDocument();
       const embeddedFile = {
         content: new TextEncoder().encode('Hello, World!'),
         fileName: 'test.txt',
@@ -32,10 +37,10 @@ describe('embedded files', () => {
         afRelationship: 'Data' as const,
       };
 
-      embedFile(embeddedFile, doc);
+      embedFile(embeddedFile, docBuilder);
 
       // Check Names/EmbeddedFiles structure
-      const names = doc.catalog.get('Names') as PDFDict;
+      const names = docBuilder.catalog.get('Names') as PDFDict;
       const embeddedFiles = names.get('EmbeddedFiles') as PDFDict;
       const embeddedFilesNames = embeddedFiles.get('Names') as PDFArray;
       expect(embeddedFilesNames.size()).toBe(2); // [name, filespec ref]
@@ -43,7 +48,7 @@ describe('embedded files', () => {
       // Check file spec
       expect(embeddedFilesNames.at(0)).toEqual(PDFString.unicode('test.txt'));
       const fileSpecRef = embeddedFilesNames.at(1) as PDFRef;
-      const fileSpec = doc.context.getObject(fileSpecRef) as PDFDict;
+      const fileSpec = docBuilder.context.getObject(fileSpecRef) as PDFDict;
       expect(fileSpec.get('Type')).toEqual(PDFName.of('Filespec'));
       expect(fileSpec.get('F')).toEqual(PDFString.of('test.txt'));
       expect(fileSpec.get('UF')).toEqual(PDFString.unicode('test.txt'));
@@ -53,7 +58,7 @@ describe('embedded files', () => {
       // Check embedded file stream
       const efDict = fileSpec.get('EF') as PDFDict;
       const embeddedFileRef = efDict.get('F') as PDFRef;
-      const embeddedFileStream = doc.context.getObject(embeddedFileRef) as PDFStream;
+      const embeddedFileStream = docBuilder.context.getObject(embeddedFileRef) as PDFStream;
       expect(embeddedFileStream.dict.get('Type')).toEqual(PDFName.of('EmbeddedFile'));
       expect(embeddedFileStream.dict.get('Subtype')).toEqual(PDFName.of('text/plain'));
       const params = embeddedFileStream.dict.get('Params') as PDFDict;
@@ -62,13 +67,12 @@ describe('embedded files', () => {
       expect(params.get('ModDate')).toEqual(PDFString.of('D:20240102120000Z'));
 
       // Check AF array in catalog
-      const af = doc.catalog.get('AF') as PDFArray;
+      const af = docBuilder.catalog.get('AF') as PDFArray;
       expect(af.size()).toBe(1);
       expect(af.at(0)).toEqual(fileSpecRef);
     });
 
     it('adds multiple embedded files correctly', () => {
-      const doc = new PDFDocument();
       const embeddedFile1 = {
         content: new TextEncoder().encode('File One Content'),
         fileName: 'file1.txt',
@@ -78,10 +82,10 @@ describe('embedded files', () => {
         fileName: 'file2.txt',
       };
 
-      embedFile(embeddedFile1, doc);
-      embedFile(embeddedFile2, doc);
+      embedFile(embeddedFile1, docBuilder);
+      embedFile(embeddedFile2, docBuilder);
 
-      const names = doc.catalog.get('Names') as PDFDict;
+      const names = docBuilder.catalog.get('Names') as PDFDict;
       const embeddedFiles = names.get('EmbeddedFiles') as PDFDict;
       const embeddedFilesNames = embeddedFiles.get('Names') as PDFArray;
       expect(embeddedFilesNames.size()).toBe(4); // [name1, filespecRef1, name2, filespecRef2]
@@ -89,7 +93,7 @@ describe('embedded files', () => {
       expect(embeddedFilesNames.at(0)).toEqual(PDFString.unicode('file1.txt'));
       expect(embeddedFilesNames.at(2)).toEqual(PDFString.unicode('file2.txt'));
 
-      const af = doc.catalog.get('AF') as PDFArray;
+      const af = docBuilder.catalog.get('AF') as PDFArray;
       expect(af.size()).toBe(2);
     });
   });

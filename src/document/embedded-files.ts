@@ -5,7 +5,7 @@ import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { formatPDFDate } from '../core/utils.ts';
-import type { PDFDocument } from '../document/pdf-document.ts';
+import type { DocumentBuilder } from './document-builder.ts';
 
 /**
  * Options for embedding a file in the PDF document.
@@ -39,7 +39,7 @@ export type EmbeddedFile = {
     | 'Unspecified';
 };
 
-export function embedFile(file: EmbeddedFile, document: PDFDocument): void {
+export function embedFile(file: EmbeddedFile, docBuilder: DocumentBuilder): void {
   const embeddedFile = PDFStream.compressed(
     file.content,
     PDFDict.of({
@@ -52,7 +52,7 @@ export function embedFile(file: EmbeddedFile, document: PDFDocument): void {
       }),
     }),
   );
-  const embeddedFileRef = document.context.addObject(embeddedFile);
+  const embeddedFileRef = docBuilder.context.addObject(embeddedFile);
 
   const fileSpec = PDFDict.of({
     Type: 'Filespec',
@@ -62,9 +62,9 @@ export function embedFile(file: EmbeddedFile, document: PDFDocument): void {
     Desc: file.description ? PDFString.unicode(file.description) : undefined,
     AFRelationship: file.afRelationship ? PDFName.of(file.afRelationship) : undefined,
   });
-  const fileSpecRef = document.context.addObject(fileSpec);
+  const fileSpecRef = docBuilder.context.addObject(fileSpec);
 
-  const names = document.catalog.update('Names', (prev) => prev ?? new PDFDict()) as PDFDict;
+  const names = docBuilder.catalog.update('Names', (prev) => prev ?? new PDFDict()) as PDFDict;
   const embeddedFiles = names.update('EmbeddedFiles', (prev) => prev ?? new PDFDict()) as PDFDict;
   const embeddedFilesNames = embeddedFiles.update('Names', (prev) => prev ?? new PDFArray()) as PDFArray;
   embeddedFilesNames.push(PDFString.unicode(file.fileName));
@@ -74,6 +74,6 @@ export function embedFile(file: EmbeddedFile, document: PDFDocument): void {
    * The AF entry is required for PDF-A3 compliance
    * See https://www.pdfa.org/wp-content/uploads/2018/10/PDF20_AN002-AF.pdf
    */
-  const AF = document.catalog.update('AF', (prev) => prev ?? new PDFArray()) as PDFArray;
+  const AF = docBuilder.catalog.update('AF', (prev) => prev ?? new PDFArray()) as PDFArray;
   AF.push(fileSpecRef);
 }
