@@ -1,7 +1,7 @@
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
-import { PDFString } from '../core/pdf-string.ts';
 import type { PDFContext } from '../document/pdf-context.ts';
+import type { ShapedGlyph, ShapeOptions } from './pdf-font.ts';
 import { PDFFont } from './pdf-font.ts';
 
 export type StandardFontName =
@@ -25,10 +25,8 @@ export type StandardFontName =
  * See PDF 1.7, section 5.5.1
  */
 export class PDFStandardFont extends PDFFont {
-  readonly key: string;
-
-  /** The name of the standard font. */
-  readonly name: StandardFontName;
+  private readonly name: StandardFontName;
+  override readonly key: string;
 
   constructor(name: StandardFontName) {
     super();
@@ -36,15 +34,16 @@ export class PDFStandardFont extends PDFFont {
     this.key = `std:${name}`;
   }
 
-  encodeText(text: string) {
-    return PDFString.of(text);
+  override shapeText(text: string, _opts?: ShapeOptions): ShapedGlyph[] {
+    // Standard fonts use WinAnsi encoding (single-byte), so charCodeAt is appropriate here
+    return [...text].map((char) => ({
+      glyphId: char.charCodeAt(0),
+      codePoints: [char.codePointAt(0)!],
+      advance: 0, // Advance widths are not defined for standard fonts
+    }));
   }
 
-  register(context: PDFContext): PDFRef {
-    return this.registerFont(context);
-  }
-
-  private registerFont(context: PDFContext): PDFRef {
+  override register(context: PDFContext): PDFRef {
     const fontObject = PDFDict.of({
       Type: 'Font',
       Subtype: 'Type1',
