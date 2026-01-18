@@ -80,6 +80,24 @@ export type ShapedGlyph = {
  */
 export abstract class PDFFont extends PDFResource {
   /**
+   * The ascent of the font in PDF text space units (1/1000 em).
+   * Multiply by `font size / 1000` to obtain user space units.
+   */
+  abstract readonly ascent: number;
+
+  /**
+   * The descent of the font in PDF text space units (1/1000 em).
+   * Multiply by `font size / 1000` to obtain user space units.
+   */
+  abstract readonly descent: number;
+
+  /**
+   * The line gap of the font in PDF text space units (1/1000 em).
+   * Multiply by `font size / 1000` to obtain user space units.
+   */
+  abstract readonly lineGap: number;
+
+  /**
    * Encodes a Unicode text string for use in a PDF content stream with this font.
    */
   abstract shapeText(text: string, opts?: ShapeOptions): ShapedGlyph[];

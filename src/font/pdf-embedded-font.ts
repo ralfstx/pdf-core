@@ -19,14 +19,13 @@ export class PDFEmbeddedFont extends PDFFont {
   private readonly glyphIds: number[] = [0];
   private readonly codePoints: number[][] = [[0]];
   private readonly name: string;
+  private readonly scale: number;
   private shaper: TextShaper | undefined;
 
   override readonly key: string;
-
-  /**
-   * The scale factor to convert font units to PDF text space units (1/1000 em).
-   */
-  readonly scale: number;
+  override readonly ascent: number;
+  override readonly descent: number;
+  override readonly lineGap: number;
 
   constructor(data: Uint8Array) {
     super();
@@ -36,6 +35,9 @@ export class PDFEmbeddedFont extends PDFFont {
     const tag = Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
     this.name = tag + '+' + (this.font.fontName ?? 'UnnamedFont');
     this.scale = 1000 / this.font.unitsPerEm;
+    this.ascent = this.font.ascent * this.scale;
+    this.descent = this.font.descent * this.scale;
+    this.lineGap = this.font.lineGap * this.scale;
 
     // Only TTF fonts supported for now
     if (this.font.type !== 'TrueType') {

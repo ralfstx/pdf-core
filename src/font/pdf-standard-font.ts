@@ -27,11 +27,17 @@ export type StandardFontName =
 export class PDFStandardFont extends PDFFont {
   private readonly name: StandardFontName;
   override readonly key: string;
+  override readonly ascent: number;
+  override readonly descent: number;
+  override readonly lineGap: number;
 
   constructor(name: StandardFontName) {
     super();
     this.name = name;
     this.key = `std:${name}`;
+    this.ascent = 800; // TODO
+    this.descent = -200; // TODO
+    this.lineGap = 0; // TODO
   }
 
   override shapeText(text: string, _opts?: ShapeOptions): ShapedGlyph[] {
@@ -39,7 +45,7 @@ export class PDFStandardFont extends PDFFont {
     return [...text].map((char) => ({
       glyphId: char.charCodeAt(0),
       codePoints: [char.codePointAt(0)!],
-      advance: 0, // Advance widths are not defined for standard fonts
+      advance: 0, // TODO
     }));
   }
 
