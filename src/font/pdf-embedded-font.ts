@@ -1,4 +1,4 @@
-import { createSubset, Font, TextShaper } from '@ralfstx/opentype';
+import { createSubset, Font, FsSelection, MacStyle, NameIDs, TextShaper } from '@ralfstx/opentype';
 
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
@@ -7,7 +7,7 @@ import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import type { PDFContext } from '../document/pdf-context.ts';
 import { deriveFontFlags } from './font-flags.ts';
-import type { ShapedGlyph, ShapeOptions } from './pdf-font.ts';
+import type { FontStyle, ShapedGlyph, ShapeOptions } from './pdf-font.ts';
 import { PDFFont } from './pdf-font.ts';
 
 /**
@@ -27,13 +27,22 @@ export class PDFEmbeddedFont extends PDFFont {
   override readonly descent: number;
   override readonly lineGap: number;
 
+  readonly fontName: string;
+  readonly familyName: string;
+  readonly style: FontStyle;
+  readonly weight: number;
+
   constructor(data: Uint8Array) {
     super();
     this.font = Font.fromData(data);
+    this.style = this.extractStyle();
+    this.weight = this.extractWeight();
 
     // Names of subset fonts must be prefixed with a tag created from six uppercase letters
     const tag = Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
-    this.name = tag + '+' + (this.font.fontName ?? 'UnnamedFont');
+    this.name = tag + '+' + (this.font.fontName ?? 'Unnamed');
+    this.fontName = this.font.fontName ?? 'Unnamed';
+    this.familyName = this.font.tables?.name?.findName(NameIDs.fontFamilyName)?.name ?? 'Unnamed';
     this.scale = 1000 / this.font.unitsPerEm;
     this.ascent = this.font.ascent * this.scale;
     this.descent = this.font.descent * this.scale;
@@ -160,6 +169,53 @@ export class PDFEmbeddedFont extends PDFFont {
     type0Font.set('ToUnicode', toUnicodeRef);
 
     return context.addObject(type0Font);
+  }
+
+  private extractStyle(): FontStyle {
+    // 1. Determine style from fsSelection (most authoritative)
+    const os2 = this.font.tables['OS/2'];
+    if (os2?.fsSelection !== undefined) {
+      if (os2.fsSelection & FsSelection.oblique) {
+        return 'oblique';
+      }
+      if (os2.fsSelection & FsSelection.italic) {
+        return 'italic';
+      }
+      // fsSelection is not authoritative when it omits, continue to other checks
+    }
+
+    // 2. Check italicAngle
+    const post = this.font.tables.post;
+    if (post?.italicAngle && post.italicAngle !== 0) {
+      // Cannot reliably distinguish italic from oblique; italic is the safer default
+      return 'italic';
+    }
+
+    // 3. Check macStyle (legacy fallback)
+    const head = this.font.tables.head;
+    if (head?.macStyle !== undefined && (head.macStyle & MacStyle.italic) !== 0) {
+      return 'italic';
+    }
+
+    // 4. Check font name for style hints
+    const name = this.font.fontName?.toLowerCase();
+    if (name?.includes('oblique')) {
+      return 'oblique';
+    }
+    if (name?.includes('italic')) {
+      return 'italic';
+    }
+
+    return 'normal';
+  }
+
+  private extractWeight(): number {
+    const os2 = this.font.tables['OS/2'];
+    if (os2?.usWeightClass !== undefined) {
+      return Math.min(1000, Math.max(1, os2.usWeightClass));
+    }
+    // Note: fsSelection.BOLD is not a weight metric
+    return 400;
   }
 }
 

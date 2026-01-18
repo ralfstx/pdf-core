@@ -80,10 +80,32 @@ export type ShapedGlyph = {
   advanceAdjust?: number;
 };
 
+export type FontStyle = 'normal' | 'italic' | 'oblique';
+
 /**
  * Represents a font resource within a PDF document.
  */
 export abstract class PDFFont extends PDFResource {
+  /**
+   * The full name of the font.
+   */
+  abstract readonly fontName: string;
+
+  /**
+   * The family name of the font.
+   */
+  abstract readonly familyName: string;
+
+  /**
+   * The style of the font, either 'normal', 'italic', or 'oblique'.
+   */
+  abstract readonly style: FontStyle;
+
+  /**
+   * The weight of the font (e.g., 400 for normal, 700 for bold).
+   */
+  abstract readonly weight: number;
+
   /**
    * The ascent of the font in PDF text space units (1/1000 em).
    * Multiply by `font size / 1000` to obtain user space units.

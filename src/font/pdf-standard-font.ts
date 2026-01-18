@@ -1,7 +1,7 @@
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFContext } from '../document/pdf-context.ts';
-import type { ShapedGlyph, ShapeOptions } from './pdf-font.ts';
+import type { FontStyle, ShapedGlyph, ShapeOptions } from './pdf-font.ts';
 import { PDFFont } from './pdf-font.ts';
 import type { StandardFontMetrics } from './standard-font-metrics.ts';
 import { STANDARD_FONT_METRICS } from './standard-font-metrics.ts';
@@ -29,7 +29,12 @@ export type StandardFontName =
 export class PDFStandardFont extends PDFFont {
   private readonly name: StandardFontName;
   private readonly metrics: StandardFontMetrics;
+
   override readonly key: string;
+  override readonly fontName: string;
+  override readonly familyName: string;
+  override readonly style: FontStyle;
+  override readonly weight: number;
   override readonly ascent: number;
   override readonly descent: number;
   override readonly lineGap: number;
@@ -42,6 +47,11 @@ export class PDFStandardFont extends PDFFont {
     this.ascent = this.metrics.ascender;
     this.descent = this.metrics.descender;
     this.lineGap = 0;
+    this.fontName = name;
+    // All standard font names either use '-' or have no suffix
+    this.familyName = name.split('-')[0];
+    this.style = name.includes('Italic') ? 'italic' : name.includes('Oblique') ? 'oblique' : 'normal';
+    this.weight = name.includes('Bold') ? 700 : 400;
   }
 
   override shapeText(text: string, _opts?: ShapeOptions): ShapedGlyph[] {
