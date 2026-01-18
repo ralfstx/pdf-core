@@ -3,6 +3,8 @@ import type { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFContext } from '../document/pdf-context.ts';
 import type { ShapedGlyph, ShapeOptions } from './pdf-font.ts';
 import { PDFFont } from './pdf-font.ts';
+import type { StandardFontMetrics } from './standard-font-metrics.ts';
+import { STANDARD_FONT_METRICS } from './standard-font-metrics.ts';
 
 export type StandardFontName =
   | 'Courier'
@@ -26,6 +28,7 @@ export type StandardFontName =
  */
 export class PDFStandardFont extends PDFFont {
   private readonly name: StandardFontName;
+  private readonly metrics: StandardFontMetrics;
   override readonly key: string;
   override readonly ascent: number;
   override readonly descent: number;
@@ -34,19 +37,25 @@ export class PDFStandardFont extends PDFFont {
   constructor(name: StandardFontName) {
     super();
     this.name = name;
+    this.metrics = STANDARD_FONT_METRICS[name];
     this.key = `std:${name}`;
-    this.ascent = 800; // TODO
-    this.descent = -200; // TODO
-    this.lineGap = 0; // TODO
+    this.ascent = this.metrics.ascender;
+    this.descent = this.metrics.descender;
+    this.lineGap = 0;
   }
 
   override shapeText(text: string, _opts?: ShapeOptions): ShapedGlyph[] {
+    const { widths, defaultWidth } = this.metrics;
     // Standard fonts use WinAnsi encoding (single-byte), so charCodeAt is appropriate here
-    return [...text].map((char) => ({
-      glyphId: char.charCodeAt(0),
-      codePoints: [char.codePointAt(0)!],
-      advance: 0, // TODO
-    }));
+    return [...text].map((char) => {
+      const charCode = char.charCodeAt(0);
+      return {
+        glyphId: charCode,
+        // codePointAt(0) is safe here since char is a non-empty string from the spread
+        codePoints: [char.codePointAt(0)!],
+        advance: widths[charCode] ?? defaultWidth,
+      };
+    });
   }
 
   override register(context: PDFContext): PDFRef {

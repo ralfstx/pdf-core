@@ -67,25 +67,25 @@ function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFo
   page.addInstructions(new PDFInstruction('BT'));
   page.addInstructions(new PDFInstruction('Td', 50, page.height - 50));
   page.addInstructions(new PDFInstruction('Tf', fonts.Helvetica, 12));
-  page.addInstructions(showText(fonts.Helvetica.shapeText(name)));
+  const glyphRun1 = fonts.Helvetica.shapeText(name);
+  page.addInstructions(showText(glyphRun1));
 
   // line 2
   page.addInstructions(new PDFInstruction('Td', 0, -50));
   page.addInstructions(new PDFInstruction('Tf', fonts.DejaVuSans, 18));
-  const glyphRun1 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { defaultFeatures: false });
-  page.addInstructions(showText(glyphRun1));
+  const glyphRun2 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { defaultFeatures: false });
+  page.addInstructions(showText(glyphRun2));
 
   // line 3
   page.addInstructions(new PDFInstruction('Td', 0, -30));
-  const glyphRun2 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { scriptTag: 'latn' });
-  page.addInstructions(showText(glyphRun2));
+  const glyphRun3 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { scriptTag: 'latn' });
+  page.addInstructions(showText(glyphRun3));
   page.addInstructions(new PDFInstruction('ET'));
 
-  // Underline the first text
-  page.addInstructions(...drawLine(50, page.height - 100 - 2, 50 + getTextWidth(glyphRun1, 18), page.height - 100 - 2));
-
-  // Underline the second text
-  page.addInstructions(...drawLine(50, page.height - 130 - 2, 50 + getTextWidth(glyphRun2, 18), page.height - 130 - 2));
+  // Underline texts to demonstrate width measurement
+  page.addInstructions(...drawLine(50, page.height - 50 - 2, 50 + getTextWidth(glyphRun1, 12), page.height - 50 - 2));
+  page.addInstructions(...drawLine(50, page.height - 100 - 2, 50 + getTextWidth(glyphRun2, 18), page.height - 100 - 2));
+  page.addInstructions(...drawLine(50, page.height - 130 - 2, 50 + getTextWidth(glyphRun3, 18), page.height - 130 - 2));
 }
 
 function drawLine(x1: number, y1: number, x2: number, y2: number): PDFInstruction[] {

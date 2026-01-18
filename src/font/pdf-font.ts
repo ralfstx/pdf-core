@@ -60,17 +60,22 @@ export type ShapedGlyph = {
   codePoints: number[];
 
   /**
-   * Base horizontal advance in scaled font units. This is the default
-   * pen movement after rendering this glyph, before any positioning
-   * adjustments.
+   * Base horizontal advance in PDF text space units (1/1000 em).
+   * Multiply by `font size / 1000` to obtain user space units.
+   *
+   * This is the default pen movement after rendering this glyph, before
+   * any positioning adjustments.
    */
   advance: number;
 
   /**
-   * Adjustment to the horizontal advance (e.g., kerning) in scaled font
-   * units. Added to `advance` to get the total pen movement. Affects
-   * placement of all subsequent glyphs. Negative values bring glyphs
-   * closer together.
+   * Adjustment to the horizontal advance (e.g., kerning) in PDF text
+   * space units (1/1000 em). Multiply by `font size / 1000` to obtain
+   * user space units.
+   *
+   * Added to `advance` to get the total pen movement. Affects placement
+   * of all subsequent glyphs. Negative values bring glyphs closer
+   * together.
    */
   advanceAdjust?: number;
 };
