@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
+import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
@@ -176,6 +177,39 @@ describe('PDFImage', () => {
 
       const stream = context.getObject(ref) as PDFStream;
       expect(stream.dict.get('SMask')).toBeUndefined();
+    });
+
+    it('sets Decode array for CMYK JPEG with invertCmyk option', () => {
+      const jpeg = createTestJpeg(100, 100, 4);
+      const image = PDFImage.fromJpeg(jpeg, { invertCmyk: true });
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      expect(stream.dict.get('ColorSpace')).toEqual(PDFName.of('DeviceCMYK'));
+      expect(stream.dict.get('Decode')).toEqual(PDFArray.of([1, 0, 1, 0, 1, 0, 1, 0]));
+    });
+
+    it('does not set Decode array for CMYK JPEG without invertCmyk option', () => {
+      const jpeg = createTestJpeg(100, 100, 4);
+      const image = PDFImage.fromJpeg(jpeg);
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      expect(stream.dict.get('ColorSpace')).toEqual(PDFName.of('DeviceCMYK'));
+      expect(stream.dict.get('Decode')).toBeUndefined();
+    });
+
+    it('does not set Decode array for RGB JPEG even with invertCmyk option', () => {
+      const jpeg = createTestJpeg(100, 100, 3);
+      const image = PDFImage.fromJpeg(jpeg, { invertCmyk: true });
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      expect(stream.dict.get('ColorSpace')).toEqual(PDFName.of('DeviceRGB'));
+      expect(stream.dict.get('Decode')).toBeUndefined();
     });
   });
 

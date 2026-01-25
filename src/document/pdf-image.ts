@@ -1,3 +1,4 @@
+import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
@@ -17,6 +18,20 @@ type PDFImageOptions = {
   filter: 'DCTDecode' | 'FlateDecode';
   decodeParms?: PDFDict;
   sMask?: Uint8Array;
+  invertCmyk?: boolean;
+};
+
+export type JpegOptions = {
+  /**
+   * CMYK JPEGs produced by Adobe Photoshop encode channel values using
+   * an RGB-like numeric convention 0='off', 1='max'. Those images will
+   * appear with inverted colors in PDF viewers, since PDF interprets
+   * CMYK channel values as ink coverage (0='no ink', 1='full ink').
+   *
+   * Setting this option to `true` will invert the CMYK color values to
+   * be compatible with such JPEGs. Defaults to false.
+   */
+  invertCmyk?: boolean;
 };
 
 /**
@@ -32,6 +47,7 @@ export class PDFImage extends PDFResource {
   private readonly _filter: 'DCTDecode' | 'FlateDecode';
   private readonly _decodeParms?: PDFDict;
   private readonly _sMask?: Uint8Array;
+  private readonly _invertCmyk?: boolean;
 
   /**
    * Creates a PDFImage from JPEG data.
@@ -41,7 +57,7 @@ export class PDFImage extends PDFResource {
    * @returns A new PDFImage instance.
    * @throws Error if the data is not a valid JPEG or if required metadata cannot be extracted.
    */
-  static fromJpeg(data: Uint8Array): PDFImage {
+  static fromJpeg(data: Uint8Array, options?: JpegOptions): PDFImage {
     const info = parseJpeg(data);
     return new PDFImage({
       data,
@@ -50,6 +66,7 @@ export class PDFImage extends PDFResource {
       colorSpace: info.colorSpace,
       bitsPerComponent: info.bitsPerComponent,
       filter: 'DCTDecode',
+      invertCmyk: options?.invertCmyk,
     });
   }
 
@@ -100,6 +117,7 @@ export class PDFImage extends PDFResource {
     this._filter = options.filter;
     this._decodeParms = options.decodeParms;
     this._sMask = options.sMask;
+    this._invertCmyk = options.invertCmyk;
     this.key = `image:${this._width}x${this._height}-${computeHash(this.data)}`;
   }
 
@@ -141,6 +159,10 @@ export class PDFImage extends PDFResource {
       BitsPerComponent: this._bitsPerComponent,
       Filter: this._filter,
     });
+
+    if (this._colorSpace === 'DeviceCMYK' && this._invertCmyk) {
+      dict.set('Decode', PDFArray.of([1, 0, 1, 0, 1, 0, 1, 0]));
+    }
 
     if (this._decodeParms) {
       dict.set('DecodeParms', this._decodeParms);
