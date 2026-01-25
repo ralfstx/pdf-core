@@ -3,6 +3,7 @@ import type { ShapedGlyph } from '@ralfstx/opentype';
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
+import type { ExtGState } from './ext-gstate.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
 
 export const LineCapStyle = {
@@ -224,6 +225,15 @@ export class ContentStream {
       throw new TypeError('All dash lengths are zero');
     }
     return this.addInstruction(new PDFInstruction('d', PDFArray.of(pattern), phase));
+  }
+
+  /**
+   * Applies extended graphics state parameters such as opacity or blend mode.
+   *
+   * Operator: `gs`
+   */
+  setGraphicsState(graphicsState: ExtGState): this {
+    return this.addInstruction(new PDFInstruction('gs', graphicsState));
   }
 
   // == Color and Color Spaces ==

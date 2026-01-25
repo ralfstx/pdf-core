@@ -5,6 +5,7 @@ import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFStandardFont } from '../font/pdf-standard-font.ts';
 import { ContentStream, LineCapStyle, LineJoinStyle, TextRenderingMode } from './content-stream.ts';
+import type { ExtGState } from './ext-gstate.ts';
 
 describe('ContentStream', () => {
   let c: ContentStream;
@@ -153,6 +154,16 @@ describe('ContentStream', () => {
 
     it('setDashPattern throws when all lengths are zero', () => {
       expect(() => c.setDashPattern([0, 0], 0)).toThrow(new TypeError('All dash lengths are zero'));
+    });
+
+    it('setGraphicsState creates gs operator with graphics state', () => {
+      const fakeGState = { key: 'test' } as ExtGState;
+
+      c.setGraphicsState(fakeGState);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('gs');
+      expect(c.instructions[0].operands).toEqual([fakeGState]);
     });
   });
 

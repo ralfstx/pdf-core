@@ -7,6 +7,7 @@ import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { PDFFont } from '../font/pdf-font.ts';
 import type { DocumentBuilder } from './document-builder.ts';
+import { ExtGState } from './ext-gstate.ts';
 import type { PDFPage } from './pdf-page.ts';
 import { PDFResource } from './pdf-resource.ts';
 
@@ -72,14 +73,12 @@ export class PageBuilder {
 
   private registerResources() {
     for (const [dictKey, typeResources] of Object.entries(this.pageResources)) {
-      if (dictKey === 'Font') {
-        const fonts = Object.entries(typeResources);
-        if (fonts.length === 0) continue;
-        const fontDict = this.resourcesDict.update('Font', (prev) => prev ?? new PDFDict()) as PDFDict;
-        for (const [, { resource, name }] of fonts) {
-          const fontRef = this.docBuilder.registerResource(resource);
-          fontDict.set(name.name, fontRef);
-        }
+      const resources = Object.entries(typeResources);
+      if (resources.length === 0) continue;
+      const resourceDict = this.resourcesDict.update(dictKey, (prev) => prev ?? new PDFDict()) as PDFDict;
+      for (const [, { resource, name }] of resources) {
+        const resourceRef = this.docBuilder.registerResource(resource);
+        resourceDict.set(name.name, resourceRef);
       }
     }
   }
@@ -125,5 +124,6 @@ export class PageBuilder {
 
 function getResourceConfig(resource: PDFResource): { dictKey: string; prefix: string } {
   if (resource instanceof PDFFont) return { dictKey: 'Font', prefix: 'F' };
+  if (resource instanceof ExtGState) return { dictKey: 'ExtGState', prefix: 'GS' };
   throw new Error(`Unsupported resource type: ${resource.constructor.name}`);
 }

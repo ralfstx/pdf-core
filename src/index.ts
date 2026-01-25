@@ -12,6 +12,8 @@ export { PDFWriter } from './core/pdf-writer.ts';
 export { toPDFObject } from './core/utils.ts';
 export { ContentStream } from './document/content-stream.ts';
 export type { EmbeddedFile } from './document/embedded-files.ts';
+export type { BlendMode, ExtGStateOptions, RenderingIntent } from './document/ext-gstate.ts';
+export { ExtGState } from './document/ext-gstate.ts';
 export { PDFContext } from './document/pdf-context.ts';
 export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/pdf-document.ts';
 export { PDFDocument } from './document/pdf-document.ts';
