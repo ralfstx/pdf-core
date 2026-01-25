@@ -6,6 +6,7 @@ import { PDFString } from '../core/pdf-string.ts';
 import { PDFStandardFont } from '../font/pdf-standard-font.ts';
 import { ContentStream, LineCapStyle, LineJoinStyle, TextRenderingMode } from './content-stream.ts';
 import type { ExtGState } from './ext-gstate.ts';
+import type { PDFImage } from './pdf-image.ts';
 
 describe('ContentStream', () => {
   let c: ContentStream;
@@ -584,6 +585,39 @@ describe('ContentStream', () => {
       expect(array.at(0)).toBeInstanceOf(PDFString);
       expect((array.at(1) as PDFNumber).number).toBe(100); // negated
       expect(array.at(2)).toBeInstanceOf(PDFString);
+    });
+  });
+
+  describe('images', () => {
+    it('drawImage creates Do operator with image', () => {
+      const fakeImage = { key: 'test-image' } as PDFImage;
+
+      c.drawImage(fakeImage);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Do');
+      expect(c.instructions[0].operands).toEqual([fakeImage]);
+    });
+
+    it('drawImageAt creates instruction sequence for positioned image', () => {
+      const fakeImage = { key: 'test-image' } as PDFImage;
+
+      c.drawImageAt(fakeImage, 100, 200, 150, 100);
+
+      expect(c.instructions).toHaveLength(4);
+      expect(c.instructions[0].operator).toBe('q'); // saveGraphicsState
+      expect(c.instructions[1].operator).toBe('cm'); // applyTransformMatrix
+      expect(c.instructions[1].operands).toEqual([
+        PDFNumber.of(150), // width
+        PDFNumber.of(0),
+        PDFNumber.of(0),
+        PDFNumber.of(100), // height
+        PDFNumber.of(100), // x
+        PDFNumber.of(200), // y
+      ]);
+      expect(c.instructions[2].operator).toBe('Do'); // drawImage
+      expect(c.instructions[2].operands).toEqual([fakeImage]);
+      expect(c.instructions[3].operator).toBe('Q'); // restoreGraphicsState
     });
   });
 });

@@ -4,6 +4,7 @@ import { PDFArray } from '../core/pdf-array.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import type { PDFFont } from '../font/pdf-font.ts';
 import type { ExtGState } from './ext-gstate.ts';
+import type { PDFImage } from './pdf-image.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
 
 export const LineCapStyle = {
@@ -676,6 +677,40 @@ export class ContentStream {
     }
 
     return this.addInstruction(new PDFInstruction('TJ', array));
+  }
+
+  // == Images ==
+
+  /**
+   * Draws an image at the current position. The image resource will be
+   * added to the page's resources if not already present.
+   *
+   * Operator: `Do`
+   * @param image The image to draw.
+   */
+  drawImage(image: PDFImage): this {
+    return this.addInstruction(new PDFInstruction('Do', image));
+  }
+
+  /**
+   * Draws an image at the specified position and size. This is a
+   * convenience function that wraps the image drawing in a graphics
+   * state, applies the necessary transformation matrix, and paints the
+   * image.
+   *
+   * @param image The image to draw.
+   * @param x The x-coordinate of the lower-left corner where the image
+   * will be placed.
+   * @param y The y-coordinate of the lower-left corner where the image
+   * will be placed.
+   * @param width The width to draw the image at, in user space units.
+   * @param height The height to draw the image at, in user space units.
+   */
+  drawImageAt(image: PDFImage, x: number, y: number, width: number, height: number): this {
+    return this.saveGraphicsState()
+      .applyTransformMatrix(width, 0, 0, height, x, y)
+      .drawImage(image)
+      .restoreGraphicsState();
   }
 }
 

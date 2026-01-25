@@ -1,11 +1,10 @@
 /* eslint-disable no-console */
-import { readFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
 import type { ContentStream, PDFFont, ShapedGlyph } from './index.ts';
-import { PDFDocument, PDFEmbeddedFont, PDFPage, PDFStandardFont } from './index.ts';
+import { PDFDocument, PDFEmbeddedFont, PDFImage, PDFPage, PDFStandardFont } from './index.ts';
 
 main().catch((error) => {
   console.error(error);
@@ -32,16 +31,18 @@ async function main() {
 
   const fonts = {
     Helvetica: new PDFStandardFont('Helvetica'),
-    DejaVuSans: new PDFEmbeddedFont(readFileSync('./fonts/dejavu/DejaVuSans-Oblique.ttf')),
+    DejaVuSans: new PDFEmbeddedFont(await readFile('./fonts/dejavu/DejaVuSans-Oblique.ttf')),
   };
+
+  const sampleImage = PDFImage.fromJpeg(await readFile('./images/liberty.jpg'));
 
   // A4 in pt: 595.28 x 841.89
   const page1 = new PDFPage(595.28, 841.89);
-  createContents(page1, 'Page 1', fonts);
+  createContents(page1, 'Page 1', fonts, sampleImage);
   doc.addPage(page1);
   // A4 landscape
   const page2 = new PDFPage(841.89, 595.28);
-  createContents(page2, 'Page 2', fonts);
+  createContents(page2, 'Page 2', fonts, sampleImage);
   doc.addPage(page2);
   const result = doc.write();
 
@@ -53,7 +54,7 @@ async function main() {
   console.log(`created ${outfile} with ${result.byteLength} bytes (${duration} ms)`);
 }
 
-function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFont>) {
+function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFont>, image: PDFImage) {
   const c = page.contentStream;
 
   // line 1
@@ -79,6 +80,12 @@ function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFo
   drawLine(c, 50, page.height - 50 - 2, 50 + getTextWidth(glyphRun1, 12), page.height - 50 - 2);
   drawLine(c, 50, page.height - 100 - 2, 50 + getTextWidth(glyphRun2, 18), page.height - 100 - 2);
   drawLine(c, 50, page.height - 130 - 2, 50 + getTextWidth(glyphRun3, 18), page.height - 130 - 2);
+
+  // Draw image in the upper-right corner
+  const imageWidth = 100;
+  const imageHeight = (image.height / image.width) * imageWidth;
+
+  c.drawImageAt(image, page.width - imageWidth - 50, page.height - imageHeight - 50, imageWidth, imageHeight);
 }
 
 function drawLine(c: ContentStream, x1: number, y1: number, x2: number, y2: number): void {

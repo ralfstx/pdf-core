@@ -6,10 +6,11 @@ import { PDFName } from '../core/pdf-name.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
-import { MockFont } from '../test-utils.ts';
+import { createTestJpeg, MockFont } from '../test-utils.ts';
 import { DocumentBuilder } from './document-builder.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFDocument } from './pdf-document.ts';
+import { PDFImage } from './pdf-image.ts';
 import { PDFPage } from './pdf-page.ts';
 
 describe('PageBuilder', () => {
@@ -85,6 +86,28 @@ describe('PageBuilder', () => {
           F2: PDFRef.of(42),
         }),
       );
+    });
+
+    it('registers images from page as XObjects', () => {
+      const jpeg1 = createTestJpeg(100, 80);
+      const jpeg2 = createTestJpeg(200, 150);
+      const image1 = PDFImage.fromJpeg(jpeg1);
+      const image2 = PDFImage.fromJpeg(jpeg2);
+      const page = new PDFPage(400, 300);
+      page.contentStream.drawImage(image1);
+      page.contentStream.drawImage(image2);
+      page.contentStream.drawImage(image1); // Same image again
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      const resourcesDict = pageDict.get('Resources') as PDFDict;
+      const xObjectDict = resourcesDict.get('XObject') as PDFDict;
+      expect(xObjectDict).toBeInstanceOf(PDFDict);
+      expect(xObjectDict.get('Im1')).toBeInstanceOf(PDFRef);
+      expect(xObjectDict.get('Im2')).toBeInstanceOf(PDFRef);
+      // Same image should not create a third entry
+      expect(xObjectDict.get('Im3')).toBeUndefined();
     });
 
     it('creates URL link annotations', () => {

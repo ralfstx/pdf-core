@@ -17,6 +17,8 @@ export { ExtGState } from './document/ext-gstate.ts';
 export { PDFContext } from './document/pdf-context.ts';
 export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/pdf-document.ts';
 export { PDFDocument } from './document/pdf-document.ts';
+export type { ColorSpace } from './document/pdf-image.ts';
+export { PDFImage } from './document/pdf-image.ts';
 export { PDFInstruction } from './document/pdf-instruction.ts';
 export type { PDFDestination, PDFLink } from './document/pdf-page.ts';
 export { PDFPage } from './document/pdf-page.ts';

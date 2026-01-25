@@ -8,6 +8,7 @@ import { PDFWriter } from '../core/pdf-writer.ts';
 import { PDFFont } from '../font/pdf-font.ts';
 import type { DocumentBuilder } from './document-builder.ts';
 import { ExtGState } from './ext-gstate.ts';
+import { PDFImage } from './pdf-image.ts';
 import type { PDFPage } from './pdf-page.ts';
 import { PDFResource } from './pdf-resource.ts';
 
@@ -125,5 +126,6 @@ export class PageBuilder {
 function getResourceConfig(resource: PDFResource): { dictKey: string; prefix: string } {
   if (resource instanceof PDFFont) return { dictKey: 'Font', prefix: 'F' };
   if (resource instanceof ExtGState) return { dictKey: 'ExtGState', prefix: 'GS' };
+  if (resource instanceof PDFImage) return { dictKey: 'XObject', prefix: 'Im' };
   throw new Error(`Unsupported resource type: ${resource.constructor.name}`);
 }
