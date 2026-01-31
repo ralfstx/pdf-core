@@ -1,6 +1,8 @@
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
+import { parseJpeg } from './image-formats/jpeg.ts';
+import { parsePng } from './image-formats/png.ts';
 import type { PDFContext } from './pdf-context.ts';
 import { PDFResource } from './pdf-resource.ts';
 
@@ -11,7 +13,10 @@ type PDFImageOptions = {
   width: number;
   height: number;
   colorSpace: ColorSpace;
-  bitsPerComponent?: number;
+  bitsPerComponent: number;
+  filter: 'DCTDecode' | 'FlateDecode';
+  decodeParms?: PDFDict;
+  sMask?: Uint8Array;
 };
 
 /**
@@ -24,6 +29,9 @@ export class PDFImage extends PDFResource {
   private readonly _height: number;
   private readonly _colorSpace: ColorSpace;
   private readonly _bitsPerComponent: number;
+  private readonly _filter: 'DCTDecode' | 'FlateDecode';
+  private readonly _decodeParms?: PDFDict;
+  private readonly _sMask?: Uint8Array;
 
   /**
    * Creates a PDFImage from JPEG data.
@@ -34,13 +42,51 @@ export class PDFImage extends PDFResource {
    * @throws Error if the data is not a valid JPEG or if required metadata cannot be extracted.
    */
   static fromJpeg(data: Uint8Array): PDFImage {
-    const info = parseJpegInfo(data);
+    const info = parseJpeg(data);
     return new PDFImage({
       data,
       width: info.width,
       height: info.height,
       colorSpace: info.colorSpace,
       bitsPerComponent: info.bitsPerComponent,
+      filter: 'DCTDecode',
+    });
+  }
+
+  /**
+   * Creates a PDFImage from PNG data.
+   * Automatically extracts dimensions, color space, and alpha channel from the PNG.
+   *
+   * Supported PNG features:
+   * - Color types: grayscale, RGB, palette, grayscale with alpha, RGBA
+   * - Bit depths: 8 and 16 bits per component
+   * - Transparency: alpha channels are extracted into a soft mask (SMask)
+   *
+   * Unsupported PNG features:
+   * - Interlaced images (Adam7 interlacing)
+   * - Ancillary chunks (tRNS for palette transparency, gAMA, cHRM, etc.)
+   *
+   * @param data The raw PNG image data.
+   * @returns A new PDFImage instance.
+   * @throws Error if the data is not a valid PNG, uses unsupported features,
+   *   or if required metadata cannot be extracted.
+   */
+  static fromPng(data: Uint8Array): PDFImage {
+    const info = parsePng(data);
+    return new PDFImage({
+      data: info.imageData,
+      width: info.width,
+      height: info.height,
+      colorSpace: info.colorSpace,
+      bitsPerComponent: info.bitsPerComponent,
+      filter: 'FlateDecode',
+      decodeParms: PDFDict.of({
+        Predictor: 15,
+        Colors: info.colors,
+        BitsPerComponent: info.bitsPerComponent,
+        Columns: info.width,
+      }),
+      sMask: info.alphaData,
     });
   }
 
@@ -50,7 +96,10 @@ export class PDFImage extends PDFResource {
     this._width = options.width;
     this._height = options.height;
     this._colorSpace = options.colorSpace;
-    this._bitsPerComponent = options.bitsPerComponent ?? 8;
+    this._bitsPerComponent = options.bitsPerComponent;
+    this._filter = options.filter;
+    this._decodeParms = options.decodeParms;
+    this._sMask = options.sMask;
     this.key = `image:${this._width}x${this._height}-${computeHash(this.data)}`;
   }
 
@@ -83,124 +132,45 @@ export class PDFImage extends PDFResource {
   }
 
   override register(context: PDFContext): PDFRef {
-    // Do not compress, since JPEG data is already compressed
-    const stream = PDFStream.of(
-      this.data,
-      PDFDict.of({
+    const dict = PDFDict.of({
+      Type: 'XObject',
+      Subtype: 'Image',
+      Width: this._width,
+      Height: this._height,
+      ColorSpace: this._colorSpace,
+      BitsPerComponent: this._bitsPerComponent,
+      Filter: this._filter,
+    });
+
+    if (this._decodeParms) {
+      dict.set('DecodeParms', this._decodeParms);
+    }
+
+    if (this._sMask) {
+      const sMaskDict = PDFDict.of({
         Type: 'XObject',
         Subtype: 'Image',
         Width: this._width,
         Height: this._height,
-        ColorSpace: this._colorSpace,
+        ColorSpace: 'DeviceGray',
         BitsPerComponent: this._bitsPerComponent,
-        Filter: 'DCTDecode',
-      }),
-    );
+        Filter: 'FlateDecode',
+        DecodeParms: PDFDict.of({
+          Predictor: 15,
+          Colors: 1,
+          BitsPerComponent: this._bitsPerComponent,
+          Columns: this._width,
+        }),
+      });
+      const sMaskStream = PDFStream.of(this._sMask, sMaskDict);
+      const sMaskRef = context.addObject(sMaskStream);
+      dict.set('SMask', sMaskRef);
+    }
+
+    // Do not compress, since data is already compressed (JPEG DCT or PNG deflate)
+    const stream = PDFStream.of(this.data, dict);
     return context.addObject(stream);
   }
-}
-
-/**
- * Information extracted from a JPEG header.
- */
-type JpegInfo = {
-  width: number;
-  height: number;
-  colorSpace: ColorSpace;
-  bitsPerComponent: number;
-};
-
-/**
- * Parses JPEG header to extract image dimensions and color space.
- *
- * JPEG files consist of segments, each starting with 0xFF followed by a marker byte.
- * The SOF (Start of Frame) markers (0xC0-0xCF, excluding 0xC4, 0xC8, 0xCC) contain
- * the image dimensions and component information.
- */
-function parseJpegInfo(data: Uint8Array): JpegInfo {
-  if (data.length < 2 || data[0] !== 0xff || data[1] !== 0xd8) {
-    throw new Error('Invalid JPEG: missing SOI marker');
-  }
-
-  let offset = 2;
-
-  while (offset < data.length - 1) {
-    // Find marker (0xFF followed by non-zero byte)
-    if (data[offset] !== 0xff) {
-      throw new Error(`Invalid JPEG: expected marker at offset ${offset}`);
-    }
-
-    // Skip any padding 0xFF bytes
-    while (offset < data.length && data[offset] === 0xff) {
-      offset++;
-    }
-
-    if (offset >= data.length) {
-      throw new Error('Invalid JPEG: unexpected end of data');
-    }
-
-    const marker = data[offset];
-    offset++;
-
-    // SOI (0xD8) and EOI (0xD9) have no length
-    if (marker === 0xd8 || marker === 0xd9) {
-      continue;
-    }
-
-    // RST markers (0xD0-0xD7) have no length
-    if (marker >= 0xd0 && marker <= 0xd7) {
-      continue;
-    }
-
-    // Read segment length (big-endian, includes the 2 length bytes)
-    if (offset + 2 > data.length) {
-      throw new Error('Invalid JPEG: unexpected end of data while reading segment length');
-    }
-
-    const segmentLength = (data[offset] << 8) | data[offset + 1];
-
-    // Check for SOF markers (Start of Frame)
-    // SOF0 (0xC0) - Baseline DCT
-    // SOF1 (0xC1) - Extended sequential DCT
-    // SOF2 (0xC2) - Progressive DCT
-    // SOF3 (0xC3) - Lossless (sequential)
-    // SOF5-SOF7, SOF9-SOF11, SOF13-SOF15 are other frame types
-    // Skip 0xC4 (DHT), 0xC8 (reserved), 0xCC (DAC)
-    const isSOF =
-      (marker >= 0xc0 && marker <= 0xc3) ||
-      (marker >= 0xc5 && marker <= 0xc7) ||
-      (marker >= 0xc9 && marker <= 0xcb) ||
-      (marker >= 0xcd && marker <= 0xcf);
-
-    if (isSOF) {
-      if (offset + 8 > data.length) {
-        throw new Error('Invalid JPEG: SOF segment too short');
-      }
-
-      const bitsPerComponent = data[offset + 2];
-      const height = (data[offset + 3] << 8) | data[offset + 4];
-      const width = (data[offset + 5] << 8) | data[offset + 6];
-      const numComponents = data[offset + 7];
-
-      let colorSpace: ColorSpace;
-      if (numComponents === 1) {
-        colorSpace = 'DeviceGray';
-      } else if (numComponents === 3) {
-        colorSpace = 'DeviceRGB';
-      } else if (numComponents === 4) {
-        colorSpace = 'DeviceCMYK';
-      } else {
-        throw new Error(`Unsupported JPEG color components: ${numComponents}`);
-      }
-
-      return { width, height, colorSpace, bitsPerComponent };
-    }
-
-    // Skip to next segment
-    offset += segmentLength;
-  }
-
-  throw new Error('Invalid JPEG: SOF marker not found');
 }
 
 /**

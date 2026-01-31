@@ -6,6 +6,11 @@ import process from 'node:process';
 import type { ContentStream, PDFFont, ShapedGlyph } from './index.ts';
 import { PDFDocument, PDFEmbeddedFont, PDFImage, PDFPage, PDFStandardFont } from './index.ts';
 
+type Resources = {
+  fonts: Record<string, PDFFont>;
+  images: Record<string, PDFImage>;
+};
+
 main().catch((error) => {
   console.error(error);
   process.exit(1);
@@ -29,20 +34,24 @@ async function main() {
     description: 'A test file',
   });
 
-  const fonts = {
-    Helvetica: new PDFStandardFont('Helvetica'),
-    DejaVuSans: new PDFEmbeddedFont(await readFile('./fonts/dejavu/DejaVuSans-Oblique.ttf')),
+  const resources: Resources = {
+    fonts: {
+      Helvetica: new PDFStandardFont('Helvetica'),
+      DejaVuSans: new PDFEmbeddedFont(await readFile('./fonts/dejavu/DejaVuSans-Oblique.ttf')),
+    },
+    images: {
+      liberty: PDFImage.fromJpeg(await readFile('./images/liberty.jpg')),
+      torus: PDFImage.fromPng(await readFile('./images/torus.png')),
+    },
   };
-
-  const sampleImage = PDFImage.fromJpeg(await readFile('./images/liberty.jpg'));
 
   // A4 in pt: 595.28 x 841.89
   const page1 = new PDFPage(595.28, 841.89);
-  createContents(page1, 'Page 1', fonts, sampleImage);
+  createContents(page1, 'Page 1', resources);
   doc.addPage(page1);
   // A4 landscape
   const page2 = new PDFPage(841.89, 595.28);
-  createContents(page2, 'Page 2', fonts, sampleImage);
+  createContents(page2, 'Page 2', resources);
   doc.addPage(page2);
   const result = doc.write();
 
@@ -54,7 +63,8 @@ async function main() {
   console.log(`created ${outfile} with ${result.byteLength} bytes (${duration} ms)`);
 }
 
-function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFont>, image: PDFImage) {
+function createContents(page: PDFPage, name: string, resources: Resources) {
+  const { fonts, images } = resources;
   const c = page.contentStream;
 
   // line 1
@@ -81,11 +91,19 @@ function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFo
   drawLine(c, 50, page.height - 100 - 2, 50 + getTextWidth(glyphRun2, 18), page.height - 100 - 2);
   drawLine(c, 50, page.height - 130 - 2, 50 + getTextWidth(glyphRun3, 18), page.height - 130 - 2);
 
-  // Draw image in the upper-right corner
-  const imageWidth = 100;
-  const imageHeight = (image.height / image.width) * imageWidth;
+  // Draw JPEG image in the upper-right corner
+  const libertyImageWidth = 100;
+  const libertyImageHeight = (images.liberty.height / images.liberty.width) * libertyImageWidth;
+  const libertyImageX = page.width - libertyImageWidth - 50;
+  const libertyImageY = page.height - libertyImageHeight - 50;
+  c.drawImageAt(images.liberty, libertyImageX, libertyImageY, libertyImageWidth, libertyImageHeight);
 
-  c.drawImageAt(image, page.width - imageWidth - 50, page.height - imageHeight - 50, imageWidth, imageHeight);
+  // Draw PNG image below the JPEG image
+  const torusImageWidth = 100;
+  const torusImageHeight = (images.torus.height / images.torus.width) * torusImageWidth;
+  const torusImageX = page.width - torusImageWidth - 50;
+  const torusImageY = page.height - libertyImageHeight - torusImageHeight - 70;
+  c.drawImageAt(images.torus, torusImageX, torusImageY, torusImageWidth, torusImageHeight);
 }
 
 function drawLine(c: ContentStream, x1: number, y1: number, x2: number, y2: number): void {

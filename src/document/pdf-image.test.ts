@@ -5,7 +5,7 @@ import { PDFName } from '../core/pdf-name.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
-import { createTestJpeg } from '../test-utils.ts';
+import { createTestJpeg, createTestPng, PNG_COLOR_RGB, PNG_COLOR_RGBA } from '../test-utils.ts';
 import { DocumentBuilder } from './document-builder.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
@@ -14,62 +14,6 @@ import { PDFImage } from './pdf-image.ts';
 import { PDFPage } from './pdf-page.ts';
 
 describe('PDFImage', () => {
-  describe('fromJpeg', () => {
-    it('parses dimensions from JPEG header', () => {
-      const jpeg = createTestJpeg(640, 480);
-
-      const image = PDFImage.fromJpeg(jpeg);
-
-      expect(image.width).toBe(640);
-      expect(image.height).toBe(480);
-    });
-
-    it('detects RGB color space for 3-component JPEG', () => {
-      const jpeg = createTestJpeg(100, 100, 3);
-
-      const image = PDFImage.fromJpeg(jpeg);
-
-      expect(image.colorSpace).toBe('DeviceRGB');
-    });
-
-    it('detects grayscale color space for 1-component JPEG', () => {
-      const jpeg = createTestJpeg(100, 100, 1);
-
-      const image = PDFImage.fromJpeg(jpeg);
-
-      expect(image.colorSpace).toBe('DeviceGray');
-    });
-
-    it('detects CMYK color space for 4-component JPEG', () => {
-      const jpeg = createTestJpeg(100, 100, 4);
-
-      const image = PDFImage.fromJpeg(jpeg);
-
-      expect(image.colorSpace).toBe('DeviceCMYK');
-    });
-
-    it('extracts bits per component', () => {
-      const jpeg = createTestJpeg(100, 100);
-
-      const image = PDFImage.fromJpeg(jpeg);
-
-      expect(image.bitsPerComponent).toBe(8);
-    });
-
-    it('throws for invalid JPEG (missing SOI)', () => {
-      const invalidData = new Uint8Array([0x00, 0x00, 0x00]);
-
-      expect(() => PDFImage.fromJpeg(invalidData)).toThrow('Invalid JPEG: missing SOI marker');
-    });
-
-    it('throws for truncated JPEG (no SOF marker)', () => {
-      // Just SOI marker with no content
-      const truncated = new Uint8Array([0xff, 0xd8, 0xff, 0xd9]);
-
-      expect(() => PDFImage.fromJpeg(truncated)).toThrow('Invalid JPEG: SOF marker not found');
-    });
-  });
-
   describe('key', () => {
     it('generates unique key for different images', () => {
       const jpeg1 = createTestJpeg(100, 100);
@@ -185,6 +129,53 @@ describe('PDFImage', () => {
 
       const stream = context.getObject(ref) as PDFStream;
       expect(stream.content).toEqual(jpeg);
+    });
+
+    it('sets Filter to FlateDecode for PNG', () => {
+      const png = createTestPng(100, 100);
+      const image = PDFImage.fromPng(png);
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      expect(stream.dict.get('Filter')).toEqual(PDFName.of('FlateDecode'));
+    });
+
+    it('sets DecodeParms for PNG', () => {
+      const png = createTestPng(100, 100);
+      const image = PDFImage.fromPng(png);
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const decodeParms = stream.dict.get('DecodeParms') as PDFDict;
+      expect(decodeParms).toBeInstanceOf(PDFDict);
+      expect(decodeParms.get('Predictor')).toEqual(PDFNumber.of(15));
+      expect(decodeParms.get('Columns')).toEqual(PDFNumber.of(100));
+    });
+
+    it('creates SMask for PNG with alpha channel', () => {
+      const png = createTestPng(100, 100, PNG_COLOR_RGBA);
+      const image = PDFImage.fromPng(png);
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const sMaskRef = stream.dict.get('SMask') as PDFRef;
+      expect(sMaskRef).toBeInstanceOf(PDFRef);
+
+      const sMaskStream = context.getObject(sMaskRef) as PDFStream;
+      expect(sMaskStream.dict.get('ColorSpace')).toEqual(PDFName.of('DeviceGray'));
+    });
+
+    it('does not create SMask for PNG without alpha', () => {
+      const png = createTestPng(100, 100, PNG_COLOR_RGB);
+      const image = PDFImage.fromPng(png);
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      expect(stream.dict.get('SMask')).toBeUndefined();
     });
   });
 
