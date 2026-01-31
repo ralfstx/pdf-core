@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PDFInstruction } from './pdf-instruction.ts';
+import { ContentStream } from './content-stream.ts';
 import { PDFPage } from './pdf-page.ts';
 
 describe('PDFPage', () => {
@@ -11,32 +11,11 @@ describe('PDFPage', () => {
       expect(page.width).toBe(200);
       expect(page.height).toBe(300);
     });
-  });
 
-  describe('addInstructions', () => {
-    it('appends single instructions', () => {
+    it('creates empty content stream', () => {
       const page = new PDFPage(200, 300);
 
-      page.addInstructions(new PDFInstruction('foo'));
-      page.addInstructions(new PDFInstruction('bar', 23, true));
-
-      expect(page.content).toEqual([new PDFInstruction('foo'), new PDFInstruction('bar', 23, true)]);
-    });
-
-    it('appends multiple instructions at once', () => {
-      const page = new PDFPage(200, 300);
-
-      page.addInstructions(new PDFInstruction('foo'), new PDFInstruction('bar', 23, true));
-
-      expect(page.content).toEqual([new PDFInstruction('foo'), new PDFInstruction('bar', 23, true)]);
-    });
-
-    it('appends no instructions when none are provided', () => {
-      const page = new PDFPage(200, 300);
-
-      page.addInstructions();
-
-      expect(page.content).toEqual([]);
+      expect(page.contentStream).toBeInstanceOf(ContentStream);
     });
   });
 

@@ -1,4 +1,4 @@
-import type { PDFInstruction } from './pdf-instruction.ts';
+import { ContentStream } from './content-stream.ts';
 
 /**
  * A link annotation on a page.
@@ -22,9 +22,13 @@ export type PDFDestination = {
  * Represents a single page within a PDF document.
  */
 export class PDFPage {
-  private readonly _content: PDFInstruction[] = [];
   private readonly _links: PDFLink[] = [];
   private readonly _destinations: PDFDestination[] = [];
+
+  /**
+   * The content stream of this page.
+   */
+  readonly contentStream: ContentStream = new ContentStream();
 
   /** The width of the page in user space units. */
   readonly width: number;
@@ -40,14 +44,6 @@ export class PDFPage {
   }
 
   /**
-   * The content of this page.
-   * Use `addInstructions` instead of manipulating directly.
-   */
-  get content(): readonly PDFInstruction[] {
-    return this._content;
-  }
-
-  /**
    * Returns an iterator over all link annotations on this page.
    */
   links(): IterableIterator<PDFLink> {
@@ -59,13 +55,6 @@ export class PDFPage {
    */
   destinations(): IterableIterator<PDFDestination> {
     return this._destinations.values();
-  }
-
-  /**
-   * Appends a PDF instruction to this page's content stream.
-   */
-  addInstructions(...instructions: readonly PDFInstruction[]): void {
-    this._content.push(...instructions);
   }
 
   /**

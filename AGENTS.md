@@ -20,7 +20,7 @@ The codebase is organized into three main directories under `src/`:
   PDFName, PDFNumber, PDFString, PDFBool, PDFNull, PDFRef, PDFStream,
   PDFWriter). These represent the fundamental PDF data types.
 - `document/` - Higher-level document structure (PDFDocument, PDFPage,
-  PDFContext, PDFContentStream, PDFInstruction, PDFXRefSection).
+  PDFContext, ContentStream, PDFInstruction, PDFXRefSection).
 - `font/` - Font handling (PDFFont interface, PDFStandardFont,
   PDFEmbeddedFont).
 

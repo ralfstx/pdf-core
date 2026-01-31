@@ -44,7 +44,7 @@ export class PageBuilder {
 
   private createContentStream(opts?: { compress?: boolean }): PDFStream {
     const writer = new PDFWriter();
-    for (const instruction of this.page.content) {
+    for (const instruction of this.page.contentStream.instructions) {
       for (const operand of instruction.operands) {
         if (operand instanceof PDFResource) {
           const resourceName = this.addResourceToPage(operand);

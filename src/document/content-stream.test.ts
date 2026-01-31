@@ -1,0 +1,578 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import { PDFArray } from '../core/pdf-array.ts';
+import { PDFNumber } from '../core/pdf-number.ts';
+import { PDFString } from '../core/pdf-string.ts';
+import { PDFStandardFont } from '../font/pdf-standard-font.ts';
+import { ContentStream, LineCapStyle, LineJoinStyle, TextRenderingMode } from './content-stream.ts';
+
+describe('ContentStream', () => {
+  let c: ContentStream;
+
+  beforeEach(() => {
+    c = new ContentStream();
+  });
+
+  describe('graphics state', () => {
+    it('saveGraphicsState creates q operator', () => {
+      c.saveGraphicsState();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('q');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('restoreGraphicsState creates Q operator', () => {
+      c.restoreGraphicsState();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Q');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('applyTransformMatrix creates cm operator with matrix values', () => {
+      c.applyTransformMatrix(1, 2, 3, 4, 5, 6);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('cm');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(1),
+        PDFNumber.of(2),
+        PDFNumber.of(3),
+        PDFNumber.of(4),
+        PDFNumber.of(5),
+        PDFNumber.of(6),
+      ]);
+    });
+  });
+
+  describe('transformation shorthands', () => {
+    it('translate creates cm operator for translation', () => {
+      c.translate(10, 20);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('cm');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(1),
+        PDFNumber.of(0),
+        PDFNumber.of(0),
+        PDFNumber.of(1),
+        PDFNumber.of(10),
+        PDFNumber.of(20),
+      ]);
+    });
+
+    it('scale creates cm operator for scaling', () => {
+      c.scale(2, 3);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('cm');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(2),
+        PDFNumber.of(0),
+        PDFNumber.of(0),
+        PDFNumber.of(3),
+        PDFNumber.of(0),
+        PDFNumber.of(0),
+      ]);
+    });
+
+    it('rotate creates cm operator for rotation', () => {
+      c.rotate(90);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('cm');
+      expect(c.instructions[0].operands.length).toBe(6);
+      // cos(90°) ≈ 0, sin(90°) = 1
+      expect((c.instructions[0].operands[0] as PDFNumber).number).toBeCloseTo(0);
+      expect((c.instructions[0].operands[1] as PDFNumber).number).toBeCloseTo(1);
+      expect((c.instructions[0].operands[2] as PDFNumber).number).toBeCloseTo(-1);
+      expect((c.instructions[0].operands[3] as PDFNumber).number).toBeCloseTo(0);
+    });
+
+    it('skew creates cm operator for skewing', () => {
+      c.skew(45, 30);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('cm');
+      expect(c.instructions[0].operands.length).toBe(6);
+      // tan(45°) = 1, tan(30°) ≈ 0.577
+      expect((c.instructions[0].operands[0] as PDFNumber).number).toBe(1);
+      expect((c.instructions[0].operands[1] as PDFNumber).number).toBeCloseTo(Math.tan((30 * Math.PI) / 180));
+      expect((c.instructions[0].operands[2] as PDFNumber).number).toBeCloseTo(1);
+      expect((c.instructions[0].operands[3] as PDFNumber).number).toBe(1);
+    });
+  });
+
+  describe('line and stroke parameters', () => {
+    it('setLineWidth creates w operator', () => {
+      c.setLineWidth(2.5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('w');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(2.5)]);
+    });
+
+    it('setLineCap creates J operator', () => {
+      c.setLineCap(LineCapStyle.Round);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('J');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1)]);
+    });
+
+    it('setLineJoin creates j operator', () => {
+      c.setLineJoin(LineJoinStyle.Bevel);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('j');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(2)]);
+    });
+
+    it('setMiterLimit creates M operator', () => {
+      c.setMiterLimit(10);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('M');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(10)]);
+    });
+
+    it('setDashPattern creates d operator', () => {
+      c.setDashPattern([3, 2], 0);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('d');
+      expect(c.instructions[0].operands.length).toBe(2);
+      expect(c.instructions[0].operands[0]).toBeInstanceOf(PDFArray);
+      expect(c.instructions[0].operands[1]).toEqual(PDFNumber.of(0));
+    });
+
+    it('setDashPattern throws on negative lengths', () => {
+      expect(() => c.setDashPattern([-1, 2], 0)).toThrow(new TypeError('Dash pattern lengths must be non-negative'));
+    });
+
+    it('setDashPattern throws when all lengths are zero', () => {
+      expect(() => c.setDashPattern([0, 0], 0)).toThrow(new TypeError('All dash lengths are zero'));
+    });
+  });
+
+  describe('color', () => {
+    it('setStrokeColorRGB creates RG operator', () => {
+      c.setStrokeRGB(0.1, 0.2, 0.3);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('RG');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0.1), PDFNumber.of(0.2), PDFNumber.of(0.3)]);
+    });
+
+    it('setStrokeColorRGB throws on invalid input', () => {
+      expect(() => c.setStrokeRGB(1.5, 0, 0)).toThrow(
+        new TypeError('RGB color components must be in the range [0, 1]'),
+      );
+    });
+
+    it('setFillColorRGB creates rg operator', () => {
+      c.setFillRGB(0.1, 0.2, 0.3);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('rg');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0.1), PDFNumber.of(0.2), PDFNumber.of(0.3)]);
+    });
+
+    it('setFillColorRGB throws on invalid input', () => {
+      expect(() => c.setFillRGB(0, -0.1, 0)).toThrow(new TypeError('RGB color components must be in the range [0, 1]'));
+    });
+
+    it('setStrokeGray creates G operator', () => {
+      c.setStrokeGray(0.5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('G');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0.5)]);
+    });
+
+    it('setFillGray throws on invalid input', () => {
+      expect(() => c.setFillGray(1.1)).toThrow(new TypeError('Gray level must be in the range [0, 1]'));
+    });
+
+    it('setFillGray creates g operator', () => {
+      c.setFillGray(0.5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('g');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0.5)]);
+    });
+
+    it('setStrokeGray throws on invalid input', () => {
+      expect(() => c.setStrokeGray(-0.2)).toThrow(new TypeError('Gray level must be in the range [0, 1]'));
+    });
+
+    it('setStrokeCMYK creates K operator', () => {
+      c.setStrokeCMYK(0.1, 0.2, 0.3, 0.4);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('K');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(0.1),
+        PDFNumber.of(0.2),
+        PDFNumber.of(0.3),
+        PDFNumber.of(0.4),
+      ]);
+    });
+
+    it('setStrokeCMYK throws on invalid input', () => {
+      expect(() => c.setStrokeCMYK(0, 0, 0, 1.5)).toThrow(
+        new TypeError('CMYK color components must be in the range [0, 1]'),
+      );
+    });
+
+    it('setFillCMYK creates k operator', () => {
+      c.setFillCMYK(0.1, 0.2, 0.3, 0.4);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('k');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(0.1),
+        PDFNumber.of(0.2),
+        PDFNumber.of(0.3),
+        PDFNumber.of(0.4),
+      ]);
+    });
+
+    it('setFillCMYK throws on invalid input', () => {
+      expect(() => c.setFillCMYK(0, 0, 0, -0.1)).toThrow(
+        new TypeError('CMYK color components must be in the range [0, 1]'),
+      );
+    });
+  });
+
+  describe('path construction', () => {
+    it('moveTo creates m operator', () => {
+      c.moveTo(10, 20);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('m');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(10), PDFNumber.of(20)]);
+    });
+
+    it('lineTo creates l operator', () => {
+      c.lineTo(30, 40);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('l');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(30), PDFNumber.of(40)]);
+    });
+
+    it('curveTo creates c operator', () => {
+      c.curveTo(1, 2, 3, 4, 5, 6);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('c');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(1),
+        PDFNumber.of(2),
+        PDFNumber.of(3),
+        PDFNumber.of(4),
+        PDFNumber.of(5),
+        PDFNumber.of(6),
+      ]);
+    });
+
+    it('smoothCurveToFinal creates v operator', () => {
+      c.smoothCurveToFinal(1, 2, 3, 4);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('v');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1), PDFNumber.of(2), PDFNumber.of(3), PDFNumber.of(4)]);
+    });
+
+    it('smoothCurveToInitial creates y operator', () => {
+      c.smoothCurveToInitial(1, 2, 3, 4);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('y');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1), PDFNumber.of(2), PDFNumber.of(3), PDFNumber.of(4)]);
+    });
+
+    it('closePath creates h operator', () => {
+      c.closePath();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('h');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('rect creates re operator', () => {
+      c.rect(10, 20, 100, 50);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('re');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(10),
+        PDFNumber.of(20),
+        PDFNumber.of(100),
+        PDFNumber.of(50),
+      ]);
+    });
+  });
+
+  describe('path painting', () => {
+    it('stroke creates S operator', () => {
+      c.stroke();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('S');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('closeAndStroke creates s operator', () => {
+      c.closeAndStroke();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('s');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('fill creates f operator', () => {
+      c.fill();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('f');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('fillEvenOdd creates f* operator', () => {
+      c.fillEvenOdd();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('f*');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('fillAndStroke creates B operator', () => {
+      c.fillAndStroke();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('B');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('fillAndStrokeEvenOdd creates B* operator', () => {
+      c.fillAndStrokeEvenOdd();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('B*');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('endPath creates n operator', () => {
+      c.endPath();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('n');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+  });
+
+  describe('clipping paths', () => {
+    it('clip creates W operator', () => {
+      c.clip();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('W');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('clipEvenOdd creates W* operator', () => {
+      c.clipEvenOdd();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('W*');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+  });
+
+  describe('text objects', () => {
+    it('beginText creates BT operator', () => {
+      c.beginText();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('BT');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+
+    it('endText creates ET operator', () => {
+      c.endText();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('ET');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+  });
+
+  describe('text state', () => {
+    it('setCharacterSpacing creates Tc operator', () => {
+      c.setCharacterSpacing(1.5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tc');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1.5)]);
+    });
+
+    it('setWordSpacing creates Tw operator', () => {
+      c.setWordSpacing(2);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tw');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(2)]);
+    });
+
+    it('setHorizontalScaling creates Tz operator', () => {
+      c.setHorizontalScaling(150);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tz');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(150)]);
+    });
+
+    it('setTextLeading creates TL operator', () => {
+      c.setTextLeading(14);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('TL');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(14)]);
+    });
+
+    it('setFontAndSize creates Tf operator with font', () => {
+      const font = new PDFStandardFont('Helvetica');
+      c.setFontAndSize(font, 12);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tf');
+      expect(c.instructions[0].operands.length).toBe(2);
+      expect(c.instructions[0].operands[0]).toBe(font);
+      expect(c.instructions[0].operands[1]).toEqual(PDFNumber.of(12));
+    });
+
+    it('setTextRenderingMode creates Tr operator', () => {
+      c.setTextRenderingMode(TextRenderingMode.Stroke);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tr');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1)]);
+    });
+
+    it('setTextRise creates Ts operator', () => {
+      c.setTextRise(5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Ts');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(5)]);
+    });
+  });
+
+  describe('text positioning', () => {
+    it('moveTextPosition creates Td operator', () => {
+      c.moveTextPosition(100, 200);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Td');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(100), PDFNumber.of(200)]);
+    });
+
+    it('moveTextPositionAndSetLeading creates TD operator', () => {
+      c.moveTextPositionAndSetLeading(0, -14);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('TD');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0), PDFNumber.of(-14)]);
+    });
+
+    it('setTextMatrix creates Tm operator', () => {
+      c.setTextMatrix(1, 0, 0, 1, 100, 700);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tm');
+      expect(c.instructions[0].operands).toEqual([
+        PDFNumber.of(1),
+        PDFNumber.of(0),
+        PDFNumber.of(0),
+        PDFNumber.of(1),
+        PDFNumber.of(100),
+        PDFNumber.of(700),
+      ]);
+    });
+
+    it('nextLine creates T* operator', () => {
+      c.nextLine();
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('T*');
+      expect(c.instructions[0].operands).toEqual([]);
+    });
+  });
+
+  describe('text showing', () => {
+    it('showText creates Tj operator from string', () => {
+      c.showText('Hello');
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tj');
+      expect(c.instructions[0].operands.length).toBe(1);
+      expect(c.instructions[0].operands[0]).toBeInstanceOf(PDFString);
+    });
+
+    it('showText creates Tj operator from PDFString', () => {
+      const pdfString = PDFString.of('Hello');
+
+      c.showText(pdfString);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Tj');
+      expect(c.instructions[0].operands).toEqual([pdfString]);
+    });
+
+    it('showPositionedText creates TJ operator with glyph array', () => {
+      const glyphRun = [
+        { glyphId: 65, codePoints: [65], advance: 600 },
+        { glyphId: 66, codePoints: [66], advance: 600, advanceAdjust: -50 },
+        { glyphId: 67, codePoints: [67], advance: 600 },
+      ];
+
+      c.showPositionedText(glyphRun);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('TJ');
+      expect(c.instructions[0].operands.length).toBe(1);
+      expect(c.instructions[0].operands[0]).toBeInstanceOf(PDFArray);
+    });
+
+    it('showPositionedText encodes glyph IDs as big-endian', () => {
+      const glyphRun = [{ glyphId: 0x0102, codePoints: [65], advance: 600 }];
+
+      c.showPositionedText(glyphRun);
+
+      expect(c.instructions.length).toBe(1);
+      const array = c.instructions[0].operands[0] as PDFArray;
+      expect(array.size()).toBe(1);
+      const str = array.at(0) as PDFString;
+      expect(str.string).toBe('\x01\x02');
+    });
+
+    it('showPositionedText includes advance adjustments', () => {
+      const glyphRun = [
+        { glyphId: 65, codePoints: [65], advance: 600, advanceAdjust: -100 },
+        { glyphId: 66, codePoints: [66], advance: 600 },
+      ];
+
+      c.showPositionedText(glyphRun);
+
+      expect(c.instructions.length).toBe(1);
+      const array = c.instructions[0].operands[0] as PDFArray;
+      expect(array.size()).toBe(3);
+      expect(array.at(0)).toBeInstanceOf(PDFString);
+      expect((array.at(1) as PDFNumber).number).toBe(100); // negated
+      expect(array.at(2)).toBeInstanceOf(PDFString);
+    });
+  });
+});

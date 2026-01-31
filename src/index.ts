@@ -10,6 +10,7 @@ export { PDFStream } from './core/pdf-stream.ts';
 export { PDFString } from './core/pdf-string.ts';
 export { PDFWriter } from './core/pdf-writer.ts';
 export { toPDFObject } from './core/utils.ts';
+export { ContentStream } from './document/content-stream.ts';
 export type { EmbeddedFile } from './document/embedded-files.ts';
 export { PDFContext } from './document/pdf-context.ts';
 export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/pdf-document.ts';

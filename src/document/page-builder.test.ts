@@ -10,7 +10,6 @@ import { MockFont } from '../test-utils.ts';
 import { DocumentBuilder } from './document-builder.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFDocument } from './pdf-document.ts';
-import { PDFInstruction } from './pdf-instruction.ts';
 import { PDFPage } from './pdf-page.ts';
 
 describe('PageBuilder', () => {
@@ -40,10 +39,10 @@ describe('PageBuilder', () => {
 
     it('creates content stream', () => {
       const page = new PDFPage(200, 300);
-      page.addInstructions(new PDFInstruction('BT'));
-      page.addInstructions(new PDFInstruction('Td', 50, 100));
-      page.addInstructions(new PDFInstruction('Tj', PDFString.of('Test')));
-      page.addInstructions(new PDFInstruction('ET'));
+      page.contentStream.beginText();
+      page.contentStream.moveTextPosition(50, 100);
+      page.contentStream.showText(PDFString.of('Test'));
+      page.contentStream.endText();
 
       const ref = new PageBuilder(page, docBuilder).build();
 
@@ -56,8 +55,7 @@ describe('PageBuilder', () => {
 
     it('creates compressed content stream', () => {
       const page = new PDFPage(200, 300);
-      page.addInstructions(new PDFInstruction('BT'));
-      page.addInstructions(new PDFInstruction('ET'));
+      page.contentStream.beginText().endText();
 
       const ref = new PageBuilder(page, docBuilder).build({ compress: true });
 
@@ -72,9 +70,9 @@ describe('PageBuilder', () => {
       const font2 = new MockFont('f2');
       font2.register.mockReturnValue(PDFRef.of(42));
       const page = new PDFPage(200, 300);
-      page.addInstructions(new PDFInstruction('Tf', font1, 12));
-      page.addInstructions(new PDFInstruction('Tf', font2, 12));
-      page.addInstructions(new PDFInstruction('Tf', font1, 12));
+      page.contentStream.setFontAndSize(font1, 12);
+      page.contentStream.setFontAndSize(font2, 12);
+      page.contentStream.setFontAndSize(font1, 12);
 
       const ref = new PageBuilder(page, docBuilder).build();
 

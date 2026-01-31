@@ -4,17 +4,8 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import process from 'node:process';
 
-import type { ShapedGlyph } from './font/pdf-font.ts';
-import type { PDFFont } from './index.ts';
-import {
-  PDFArray,
-  PDFDocument,
-  PDFEmbeddedFont,
-  PDFInstruction,
-  PDFPage,
-  PDFStandardFont,
-  PDFString,
-} from './index.ts';
+import type { ContentStream, PDFFont, ShapedGlyph } from './index.ts';
+import { PDFDocument, PDFEmbeddedFont, PDFPage, PDFStandardFont } from './index.ts';
 
 main().catch((error) => {
   console.error(error);
@@ -63,65 +54,37 @@ async function main() {
 }
 
 function createContents(page: PDFPage, name: string, fonts: Record<string, PDFFont>) {
+  const c = page.contentStream;
+
   // line 1
-  page.addInstructions(new PDFInstruction('BT'));
-  page.addInstructions(new PDFInstruction('Td', 50, page.height - 50));
-  page.addInstructions(new PDFInstruction('Tf', fonts.Helvetica, 12));
+  c.beginText();
+  c.moveTextPosition(50, page.height - 50);
+  c.setFontAndSize(fonts.Helvetica, 12);
   const glyphRun1 = fonts.Helvetica.shapeText(name);
-  page.addInstructions(showText(glyphRun1));
+  c.showPositionedText(glyphRun1);
 
   // line 2
-  page.addInstructions(new PDFInstruction('Td', 0, -50));
-  page.addInstructions(new PDFInstruction('Tf', fonts.DejaVuSans, 18));
+  c.moveTextPosition(0, -50);
+  c.setFontAndSize(fonts.DejaVuSans, 18);
   const glyphRun2 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { defaultFeatures: false });
-  page.addInstructions(showText(glyphRun2));
+  c.showPositionedText(glyphRun2);
 
   // line 3
-  page.addInstructions(new PDFInstruction('Td', 0, -30));
+  c.moveTextPosition(0, -30);
   const glyphRun3 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { scriptTag: 'latn' });
-  page.addInstructions(showText(glyphRun3));
-  page.addInstructions(new PDFInstruction('ET'));
+  c.showPositionedText(glyphRun3);
+  c.endText();
 
   // Underline texts to demonstrate width measurement
-  page.addInstructions(...drawLine(50, page.height - 50 - 2, 50 + getTextWidth(glyphRun1, 12), page.height - 50 - 2));
-  page.addInstructions(...drawLine(50, page.height - 100 - 2, 50 + getTextWidth(glyphRun2, 18), page.height - 100 - 2));
-  page.addInstructions(...drawLine(50, page.height - 130 - 2, 50 + getTextWidth(glyphRun3, 18), page.height - 130 - 2));
+  drawLine(c, 50, page.height - 50 - 2, 50 + getTextWidth(glyphRun1, 12), page.height - 50 - 2);
+  drawLine(c, 50, page.height - 100 - 2, 50 + getTextWidth(glyphRun2, 18), page.height - 100 - 2);
+  drawLine(c, 50, page.height - 130 - 2, 50 + getTextWidth(glyphRun3, 18), page.height - 130 - 2);
 }
 
-function drawLine(x1: number, y1: number, x2: number, y2: number): PDFInstruction[] {
-  return [
-    new PDFInstruction('q'),
-    new PDFInstruction('w', 1.0), // line width
-    new PDFInstruction('m', x1, y1), // move to start
-    new PDFInstruction('l', x2, y2), // line to end
-    new PDFInstruction('S'),
-  ];
+function drawLine(c: ContentStream, x1: number, y1: number, x2: number, y2: number): void {
+  c.saveGraphicsState().setLineWidth(1.0).moveTo(x1, y1).lineTo(x2, y2).stroke().restoreGraphicsState();
 }
 
 function getTextWidth(glyphRun: ShapedGlyph[], fontSize: number): number {
   return glyphRun.reduce((sum, glyph) => sum + (glyph.advance + (glyph.advanceAdjust ?? 0)) * (fontSize / 1000), 0);
-}
-
-function showText(glyphRun: ShapedGlyph[]): PDFInstruction {
-  const array = new PDFArray();
-  let bytes: number[] = [];
-
-  for (const run of glyphRun) {
-    // Encode as 2-byte big-endian
-    bytes.push((run.glyphId >> 8) & 0xff);
-    bytes.push(run.glyphId & 0xff);
-
-    if (run.advanceAdjust) {
-      array.push(PDFString.ofBytes(bytes));
-      bytes = [];
-      // In the default coordinate system, positive values move left, negative right
-      array.push(-run.advanceAdjust);
-    }
-  }
-
-  if (bytes.length > 0) {
-    array.push(PDFString.ofBytes(bytes));
-  }
-
-  return new PDFInstruction('TJ', array);
 }
