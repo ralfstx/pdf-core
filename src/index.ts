@@ -20,6 +20,6 @@ export { PDFPage } from './document/pdf-page.ts';
 export type { PDFResource } from './document/pdf-resource.ts';
 export { PDFXRefSection } from './document/pdfx-ref-section.ts';
 export { PDFEmbeddedFont } from './font/pdf-embedded-font.ts';
-export type { PDFFont } from './font/pdf-font.ts';
+export type { PDFFont, ShapedGlyph } from './font/pdf-font.ts';
 export type { StandardFontName } from './font/pdf-standard-font.ts';
 export { PDFStandardFont } from './font/pdf-standard-font.ts';
