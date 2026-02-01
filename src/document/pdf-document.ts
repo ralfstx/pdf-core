@@ -63,6 +63,32 @@ export type WriteOptions = {
      */
     enabled?: boolean;
   };
+
+  /**
+   * When enabled, packs multiple small objects into compressed object
+   * streams (PDF 1.5+). This significantly reduces file size by
+   * eliminating per-object overhead and applying compression across
+   * multiple objects. Defaults to `true`.
+   *
+   * Objects that cannot be stored in object streams (streams, the
+   * catalog, and encryption dictionaries) are written as regular
+   * indirect objects.
+   */
+  useObjectStreams?: boolean;
+
+  /**
+   * Controls the format of the cross-reference section.
+   * - `'table'`: Traditional text-based xref table (PDF 1.4 compatible)
+   * - `'stream'`: Compressed xref stream (PDF 1.5+, smaller file size)
+   *
+   * Defaults to `'stream'`.
+   *
+   * Note: When `useObjectStreams` is enabled, xref streams are always
+   * used regardless of this setting, since object streams require
+   * type 2 xref entries which cannot be represented in a traditional
+   * xref table.
+   */
+  xrefStyle?: 'table' | 'stream';
 };
 
 /**

@@ -91,8 +91,18 @@ describe('DocumentBuilder', () => {
       expect(pagesDict.get('Kids')).toBeInstanceOf(PDFArray);
     });
 
+    it('throws when called twice', () => {
+      docBuilder.write();
+
+      expect(() => docBuilder.write()).toThrow('write() can only be called once');
+    });
+
     it('writes PDF with header, objects, xref, and trailer', () => {
-      const bytes = docBuilder.write({ compression: { enabled: false } });
+      const bytes = docBuilder.write({
+        compression: { enabled: false },
+        useObjectStreams: false,
+        xrefStyle: 'table',
+      });
 
       const pdfString = new TextDecoder().decode(bytes);
       expect(pdfString.startsWith('%PDF-1.7')).toBe(true);

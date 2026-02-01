@@ -1,7 +1,11 @@
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
+import type { PDFObject } from '../core/pdf-object.ts';
+import type { ObjectStreamEntry } from '../core/pdf-object-stream.ts';
+import { PDFObjectStream } from '../core/pdf-object-stream.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
+import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
@@ -20,6 +24,7 @@ export class DocumentBuilder {
   private readonly catalogRef: PDFRef;
   private readonly registeredResources = new Map<string, PDFRef>();
   private readonly onRenderHooks: Array<(ctx: UnsafeRenderContext) => void> = [];
+  private written = false;
 
   readonly context: PDFContext;
   readonly catalog: PDFDict;
@@ -52,6 +57,10 @@ export class DocumentBuilder {
    * Builds and writes the PDF document, returning the bytes.
    */
   write(opts?: WriteOptions): Uint8Array {
+    if (this.written) {
+      throw new Error('write() can only be called once');
+    }
+    this.written = true;
     this.registerPages(opts);
 
     for (const file of this.doc.embeddedFiles) {
@@ -74,9 +83,23 @@ export class DocumentBuilder {
 
     const writer = new PDFWriter();
     this.writeHeader(writer);
-    const xref = this.writeObjects(writer);
-    const xrefOffset = this.writeXRef(writer, xref);
-    this.writeTrailer(writer, xrefOffset, infoRef);
+
+    const useObjectStreams = opts?.useObjectStreams ?? true;
+    const xrefStyle = opts?.xrefStyle ?? 'stream';
+    const compress = opts?.compression?.enabled ?? true;
+
+    const xref = useObjectStreams ? this.writeObjectsWithStreams(writer, compress) : this.writeObjects(writer);
+
+    // Object streams require xref stream (type 2 entries can't be in traditional xref)
+    const effectiveXRefStyle = xref.hasObjectStreamEntries() ? 'stream' : xrefStyle;
+
+    if (effectiveXRefStyle === 'stream') {
+      const xrefOffset = this.writeXRefStream(writer, xref, infoRef, compress);
+      this.writeXRefStreamTrailer(writer, xrefOffset);
+    } else {
+      const xrefOffset = this.writeXRef(writer, xref);
+      this.writeTrailer(writer, xrefOffset, infoRef);
+    }
     return writer.getBytes();
   }
 
@@ -113,6 +136,76 @@ export class DocumentBuilder {
     return xref;
   }
 
+  private writeObjectsWithStreams(writer: PDFWriter, compress: boolean) {
+    const xref = new PDFXRefSection();
+    xref.addEntry(PDFRef.of(0, 65535), 0, true);
+
+    // Partition objects into those that can go in object streams vs those that cannot
+    const directObjects: Array<[PDFRef, PDFObject]> = [];
+    const streamableObjects: Array<[PDFRef, PDFObject]> = [];
+
+    for (const [ref, obj] of this.context.objects()) {
+      if (this.canBeInObjectStream(ref, obj)) {
+        streamableObjects.push([ref, obj]);
+      } else {
+        directObjects.push([ref, obj]);
+      }
+    }
+
+    // Write direct objects (streams, catalog, etc.)
+    for (const [ref, obj] of directObjects) {
+      const offset = writer.position;
+      xref.addEntry(ref, offset);
+      writer.appendString(`${ref.obj} ${ref.gen} obj\n`);
+      obj.write(writer);
+      writer.ensureNewLine();
+      writer.appendString('endobj\n');
+    }
+
+    // Pack streamable objects into object streams
+    // TODO: Consider splitting into multiple object streams for large documents
+    if (streamableObjects.length > 0) {
+      const entries: ObjectStreamEntry[] = streamableObjects.map(([ref, object]) => ({ ref, object }));
+
+      const objStm = PDFObjectStream.of(entries, compress);
+      const objStmRef = this.context.addObject(objStm);
+
+      // Write the object stream itself
+      const objStmOffset = writer.position;
+      xref.addEntry(objStmRef, objStmOffset);
+      writer.appendString(`${objStmRef.obj} ${objStmRef.gen} obj\n`);
+      objStm.write(writer);
+      writer.ensureNewLine();
+      writer.appendString('endobj\n');
+
+      // Add xref entries for all objects in the stream
+      for (let i = 0; i < streamableObjects.length; i++) {
+        const [ref] = streamableObjects[i];
+        xref.addObjectStreamEntry(ref, objStmRef.obj, i);
+      }
+    }
+
+    return xref;
+  }
+
+  /**
+   * Determines if an object can be stored in an object stream.
+   * Objects that cannot be in object streams:
+   * - Stream objects (they have their own stream data)
+   * - Objects with generation number > 0
+   * - The document catalog (must be directly accessible)
+   * - Encryption dictionaries (not applicable here, but listed for completeness)
+   */
+  private canBeInObjectStream(ref: PDFRef, obj: PDFObject): boolean {
+    // Generation must be 0
+    if (ref.gen !== 0) return false;
+    // Catalog must be direct
+    if (ref === this.catalogRef) return false;
+    // Streams cannot be in object streams
+    if (obj instanceof PDFStream) return false;
+    return true;
+  }
+
   private writeXRef(writer: PDFWriter, xref: PDFXRefSection) {
     const offset = writer.position;
     xref.write(writer);
@@ -128,6 +221,31 @@ export class DocumentBuilder {
       ...(infoRef && { Info: infoRef }),
       ID: PDFArray.of([fileId, fileId]),
     }).write(writer);
+    writer.appendString('startxref\n');
+    writer.appendString(`${xrefOffset}\n`);
+    writer.appendString('%%EOF\n');
+  }
+
+  private writeXRefStream(
+    writer: PDFWriter,
+    xref: PDFXRefSection,
+    infoRef: PDFRef | undefined,
+    compress: boolean,
+  ): number {
+    const fileId = this.generateFileId();
+    return xref.writeAsStream(
+      writer,
+      this.context.size,
+      {
+        Root: this.catalogRef,
+        ...(infoRef && { Info: infoRef }),
+        ID: PDFArray.of([fileId, fileId]),
+      },
+      compress,
+    );
+  }
+
+  private writeXRefStreamTrailer(writer: PDFWriter, xrefOffset: number) {
     writer.appendString('startxref\n');
     writer.appendString(`${xrefOffset}\n`);
     writer.appendString('%%EOF\n');

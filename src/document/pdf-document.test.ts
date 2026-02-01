@@ -1,8 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { UnsafeRenderContext } from './pdf-document.ts';
+import type { UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
 import { PDFDocument } from './pdf-document.ts';
 import { PDFPage } from './pdf-page.ts';
+
+/**
+ * Write options for traditional PDF format (no object streams, text xref table).
+ * This makes the PDF structure easier to inspect in tests.
+ */
+const traditionalFormat: WriteOptions = {
+  useObjectStreams: false,
+  xrefStyle: 'table',
+};
 
 describe('PDFDocument', () => {
   describe('constructor', () => {
@@ -78,7 +87,7 @@ describe('PDFDocument', () => {
     it('points to correct xref position', () => {
       const document = new PDFDocument();
 
-      const dataString = toString(document.write());
+      const dataString = toString(document.write(traditionalFormat));
       const xrefPos = parseInt(dataString.match(/\nstartxref\n(\d+)\n/)?.[1] ?? '0');
       const xref = dataString.slice(xrefPos);
 
@@ -110,7 +119,7 @@ describe('PDFDocument', () => {
       const page = new PDFPage(200, 300);
 
       doc.addPage(page);
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/Type \/Pages/);
       expect(dataString).toMatch(/\/Count 1/);
@@ -130,7 +139,7 @@ describe('PDFDocument', () => {
       const doc = new PDFDocument();
       doc.setInfo({ title: 'My Document' });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/Info \d+ \d+ R/);
       expect(dataString).toMatch(/\/Title <FEFF004D007900200044006F00630075006D0065006E0074>/);
@@ -140,7 +149,7 @@ describe('PDFDocument', () => {
       const doc = new PDFDocument();
       doc.setInfo({ author: 'John Doe' });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/Author <FEFF004A006F0068006E00200044006F0065>/);
     });
@@ -151,7 +160,7 @@ describe('PDFDocument', () => {
       const date = new Date('2025-12-30T10:30:45Z');
       doc.setInfo({ creationDate: date });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/CreationDate \(D:20251230103045Z\)/);
     });
@@ -159,7 +168,7 @@ describe('PDFDocument', () => {
     it('accepts info via constructor options', () => {
       const doc = new PDFDocument({ info: { title: 'Test Title' } });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/Title/);
     });
@@ -169,7 +178,7 @@ describe('PDFDocument', () => {
       doc.setInfo({ title: 'My Title' });
       doc.setInfo({ author: 'My Author' });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).not.toMatch(/\/Title/);
       expect(dataString).toMatch(/\/Author/);
@@ -186,7 +195,7 @@ describe('PDFDocument', () => {
         producer: 'Producer App',
       });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/Title/);
       expect(dataString).toMatch(/\/Author/);
@@ -205,7 +214,7 @@ describe('PDFDocument', () => {
         foo: 'bar',
       });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/Title/);
       expect(dataString).toMatch(/\/Department <FEFF0045006E00670069006E0065006500720069006E0067>/);
@@ -221,7 +230,7 @@ describe('PDFDocument', () => {
         ReviewDate: reviewDate,
       });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/ReviewDate \(D:20251225120000Z\)/);
     });
@@ -230,7 +239,7 @@ describe('PDFDocument', () => {
       const doc = new PDFDocument();
       doc.setInfo({ title: 'Test' });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       expect(dataString).toMatch(/\/ModDate \(D:20250101120000Z\)/);
     });
@@ -290,7 +299,7 @@ describe('PDFDocument', () => {
         afRelationship: 'Data',
       });
 
-      const dataString = toString(doc.write());
+      const dataString = toString(doc.write(traditionalFormat));
 
       // Check presentation in PDF data
       expect(dataString).toMatch(/\/EmbeddedFiles/);
@@ -316,9 +325,75 @@ describe('PDFDocument', () => {
       const page = new PDFPage(200, 300);
       doc.addPage(page);
 
+      const dataString = toString(doc.write({ compression: { enabled: false }, ...traditionalFormat }));
+
+      expect(dataString).not.toMatch(/\/Filter \/FlateDecode/);
+    });
+
+    it('disables compression for object streams and xref streams', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
       const dataString = toString(doc.write({ compression: { enabled: false } }));
 
       expect(dataString).not.toMatch(/\/Filter \/FlateDecode/);
+    });
+
+    it('uses object streams by default', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Type \/ObjStm/);
+    });
+
+    it('uses xref stream by default', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Type \/XRef/);
+      expect(dataString).not.toContain('trailer\n<<');
+    });
+
+    it('produces smaller output with object streams than without', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'Test', author: 'Author', subject: 'Subject' });
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const withObjectStreams = doc.write();
+      const withoutObjectStreams = doc.write(traditionalFormat);
+
+      expect(withObjectStreams.length).toBeLessThan(withoutObjectStreams.length);
+    });
+
+    it('can disable object streams', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const dataString = toString(doc.write({ useObjectStreams: false, xrefStyle: 'table' }));
+
+      expect(dataString).not.toMatch(/\/Type \/ObjStm/);
+      expect(dataString).toContain('xref\n');
+      expect(dataString).toContain('trailer\n');
+    });
+
+    it('can use xref stream without object streams', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const dataString = toString(doc.write({ useObjectStreams: false, xrefStyle: 'stream' }));
+
+      expect(dataString).not.toMatch(/\/Type \/ObjStm/);
+      expect(dataString).toMatch(/\/Type \/XRef/);
     });
   });
 });
