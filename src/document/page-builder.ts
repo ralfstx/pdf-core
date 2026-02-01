@@ -109,11 +109,14 @@ export class PageBuilder {
   }
 
   private registerDestinations(pageRef: PDFRef) {
+    const destinations = [...this.page.destinations()];
+    if (destinations.length === 0) return;
+
     const namesDict = this.docBuilder.catalog.update('Names', (prev) => prev ?? PDFDict.of({})) as PDFDict;
     const destsDict = namesDict.update('Dests', (prev) => prev ?? PDFDict.of({})) as PDFDict;
     const destNamesArray = destsDict.update('Names', (prev) => prev ?? PDFArray.of([])) as PDFArray;
 
-    for (const { name, x, y } of this.page.destinations()) {
+    for (const { name, x, y } of destinations) {
       for (let i = 0; i < destNamesArray.size(); i += 2) {
         if ((destNamesArray.at(i) as PDFString).string === name) {
           throw new Error(`Duplicate destination name ${name}`);
