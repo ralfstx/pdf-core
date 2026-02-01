@@ -45,7 +45,7 @@ describe('PageBuilder', () => {
       page.contentStream.showText(PDFString.of('Test'));
       page.contentStream.endText();
 
-      const ref = new PageBuilder(page, docBuilder).build();
+      const ref = new PageBuilder(page, docBuilder).build({ compression: { enabled: false } });
 
       const pageDict = docBuilder.context.getObject(ref) as PDFDict;
       const contentStream = docBuilder.context.getObject(pageDict.get('Contents') as PDFRef) as PDFStream;
@@ -58,7 +58,7 @@ describe('PageBuilder', () => {
       const page = new PDFPage(200, 300);
       page.contentStream.beginText().endText();
 
-      const ref = new PageBuilder(page, docBuilder).build({ compress: true });
+      const ref = new PageBuilder(page, docBuilder).build({ compression: { enabled: true } });
 
       const pageDict = docBuilder.context.getObject(ref) as PDFDict;
       const contentStream = docBuilder.context.getObject(pageDict.get('Contents') as PDFRef) as PDFStream;

@@ -8,7 +8,7 @@ import { formatPDFDate } from '../core/utils.ts';
 import { embedFile } from './embedded-files.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
-import type { PDFDocument, UnsafeRenderContext } from './pdf-document.ts';
+import type { PDFDocument, UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
 import type { PDFResource } from './pdf-resource.ts';
 import { PDFXRefSection } from './pdfx-ref-section.ts';
 
@@ -51,7 +51,7 @@ export class DocumentBuilder {
   /**
    * Builds and writes the PDF document, returning the bytes.
    */
-  write(opts?: { compress?: boolean }): Uint8Array {
+  write(opts?: WriteOptions): Uint8Array {
     this.registerPages(opts);
 
     for (const file of this.doc.embeddedFiles) {
@@ -80,7 +80,7 @@ export class DocumentBuilder {
     return writer.getBytes();
   }
 
-  private registerPages(opts?: { compress?: boolean }): void {
+  private registerPages(opts?: WriteOptions): void {
     const pagesDict = PDFDict.of({ Type: 'Pages', Kids: new PDFArray() });
     const pagesRef = this.context.addObject(pagesDict);
     this.catalog.set('Pages', pagesRef);

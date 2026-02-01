@@ -15,7 +15,7 @@ export type { EmbeddedFile } from './document/embedded-files.ts';
 export type { BlendMode, ExtGStateOptions, RenderingIntent } from './document/ext-gstate.ts';
 export { ExtGState } from './document/ext-gstate.ts';
 export { PDFContext } from './document/pdf-context.ts';
-export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion } from './document/pdf-document.ts';
+export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion, WriteOptions } from './document/pdf-document.ts';
 export { PDFDocument } from './document/pdf-document.ts';
 export type { ColorSpace, JpegOptions } from './document/pdf-image.ts';
 export { PDFImage } from './document/pdf-image.ts';

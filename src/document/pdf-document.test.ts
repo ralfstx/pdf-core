@@ -300,6 +300,26 @@ describe('PDFDocument', () => {
       expect(dataString).toMatch(/\/UF <FEFF0074006500730074002E007400780074>/); // "test.txt" in UTF-16BE
       expect(dataString).toMatch(/\/AF/);
     });
+
+    it('compresses content streams by default', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const dataString = toString(doc.write());
+
+      expect(dataString).toMatch(/\/Filter \/FlateDecode/);
+    });
+
+    it('disables compression when compression.enabled is false', () => {
+      const doc = new PDFDocument();
+      const page = new PDFPage(200, 300);
+      doc.addPage(page);
+
+      const dataString = toString(doc.write({ compression: { enabled: false } }));
+
+      expect(dataString).not.toMatch(/\/Filter \/FlateDecode/);
+    });
   });
 });
 

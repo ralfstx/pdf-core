@@ -45,6 +45,27 @@ export type PDFDocumentOptions = {
 };
 
 /**
+ * Options for writing a PDF document.
+ */
+export type WriteOptions = {
+  /**
+   * Compression settings for the PDF output.
+   */
+  compression?: {
+    /**
+     * Controls whether stream objects are compressed when writing the
+     * PDF. Defaults to `true`.
+     *
+     * This option should normally be left enabled. Compression
+     * significantly reduces file size and is the standard behavior for
+     * PDF generators. Disabling it is primarily intended for debugging
+     * or inspection of raw content streams.
+     */
+    enabled?: boolean;
+  };
+};
+
+/**
  * Context passed to `unsafeOnRender` callbacks. Provides access to internal
  * PDF structures during document rendering.
  *
@@ -142,7 +163,7 @@ export class PDFDocument {
   /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
-  write(opts?: { compress?: boolean }): Uint8Array {
+  write(opts?: WriteOptions): Uint8Array {
     const docBuilder = new DocumentBuilder(this);
     for (const hook of this._unsafeOnRenderHooks) {
       docBuilder.addOnRenderHook(hook);

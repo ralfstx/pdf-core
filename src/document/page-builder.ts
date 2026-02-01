@@ -8,6 +8,7 @@ import { PDFWriter } from '../core/pdf-writer.ts';
 import { PDFFont } from '../font/pdf-font.ts';
 import type { DocumentBuilder } from './document-builder.ts';
 import { ExtGState } from './ext-gstate.ts';
+import type { WriteOptions } from './pdf-document.ts';
 import { PDFImage } from './pdf-image.ts';
 import type { PDFPage } from './pdf-page.ts';
 import { PDFResource } from './pdf-resource.ts';
@@ -32,7 +33,7 @@ export class PageBuilder {
     });
   }
 
-  build(opts?: { compress?: boolean }): PDFRef {
+  build(opts?: WriteOptions): PDFRef {
     const contentStream = this.createContentStream(opts);
     const contentRef = this.docBuilder.context.addObject(contentStream);
     this.pageDict.set('Contents', contentRef);
@@ -44,7 +45,8 @@ export class PageBuilder {
     return pageRef;
   }
 
-  private createContentStream(opts?: { compress?: boolean }): PDFStream {
+  private createContentStream(opts?: WriteOptions): PDFStream {
+    const compress = opts?.compression?.enabled ?? true;
     const writer = new PDFWriter();
     for (const instruction of this.page.contentStream.instructions) {
       for (const operand of instruction.operands) {
@@ -59,7 +61,7 @@ export class PageBuilder {
       writer.appendString(instruction.operator + '\n');
     }
     const bytes = writer.getBytes();
-    return opts?.compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
+    return compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
   }
 
   private addResourceToPage(resource: PDFResource): PDFName {

@@ -84,7 +84,7 @@ describe('DocumentBuilder', () => {
     it('registers pages dict in context', () => {
       document.addPage(new PDFPage(600, 800));
 
-      docBuilder.write({ compress: false });
+      docBuilder.write({ compression: { enabled: false } });
 
       const pagesDict = docBuilder.context.getObject(docBuilder.catalog.get('Pages') as PDFRef) as PDFDict;
       expect(pagesDict.get('Type')).toEqual(PDFName.of('Pages'));
@@ -92,7 +92,7 @@ describe('DocumentBuilder', () => {
     });
 
     it('writes PDF with header, objects, xref, and trailer', () => {
-      const bytes = docBuilder.write({ compress: false });
+      const bytes = docBuilder.write({ compression: { enabled: false } });
 
       const pdfString = new TextDecoder().decode(bytes);
       expect(pdfString.startsWith('%PDF-1.7')).toBe(true);
