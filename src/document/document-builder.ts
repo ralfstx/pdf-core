@@ -8,7 +8,7 @@ import { formatPDFDate } from '../core/utils.ts';
 import { embedFile } from './embedded-files.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
-import type { PDFDocument } from './pdf-document.ts';
+import type { PDFDocument, UnsafeRenderContext } from './pdf-document.ts';
 import type { PDFResource } from './pdf-resource.ts';
 import { PDFXRefSection } from './pdfx-ref-section.ts';
 
@@ -19,6 +19,7 @@ export class DocumentBuilder {
   private readonly doc: PDFDocument;
   private readonly catalogRef: PDFRef;
   private readonly registeredResources = new Map<string, PDFRef>();
+  private readonly onRenderHooks: Array<(ctx: UnsafeRenderContext) => void> = [];
 
   readonly context: PDFContext;
   readonly catalog: PDFDict;
@@ -43,6 +44,10 @@ export class DocumentBuilder {
     return ref;
   }
 
+  addOnRenderHook(hook: (ctx: UnsafeRenderContext) => void): void {
+    this.onRenderHooks.push(hook);
+  }
+
   /**
    * Builds and writes the PDF document, returning the bytes.
    */
@@ -51,6 +56,18 @@ export class DocumentBuilder {
 
     for (const file of this.doc.embeddedFiles) {
       embedFile(file, this);
+    }
+
+    for (const hook of this.onRenderHooks) {
+      try {
+        hook({
+          context: this.context,
+          catalog: this.catalog,
+          registerResource: (res: PDFResource) => this.registerResource(res),
+        });
+      } catch (error) {
+        throw new Error(`Error in onRender hook`, { cause: error });
+      }
     }
 
     const infoRef = this.registerInfoDict();

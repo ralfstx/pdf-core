@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { UnsafeRenderContext } from './pdf-document.ts';
 import { PDFDocument } from './pdf-document.ts';
 import { PDFPage } from './pdf-page.ts';
 
@@ -232,6 +233,51 @@ describe('PDFDocument', () => {
       const dataString = toString(doc.write());
 
       expect(dataString).toMatch(/\/ModDate \(D:20250101120000Z\)/);
+    });
+
+    it('calls unsafeOnRender hooks during write', () => {
+      const doc = new PDFDocument();
+      const hook = vi.fn();
+
+      doc.unsafeOnRender(hook);
+      doc.write();
+
+      expect(hook).toHaveBeenCalledTimes(1);
+    });
+
+    it('passes context, catalog, and registerResource to hook', () => {
+      const doc = new PDFDocument();
+      const hook = vi.fn();
+
+      doc.unsafeOnRender(hook);
+      doc.write();
+
+      const ctx = hook.mock.calls[0][0] as UnsafeRenderContext;
+      expect(ctx.context).toBeDefined();
+      expect(ctx.catalog).toBeDefined();
+      expect(typeof ctx.registerResource).toBe('function');
+    });
+
+    it('calls multiple unsafeOnRender hooks in order', () => {
+      const doc = new PDFDocument();
+      const order: number[] = [];
+
+      doc.unsafeOnRender(() => order.push(1));
+      doc.unsafeOnRender(() => order.push(2));
+      doc.write();
+
+      expect(order).toEqual([1, 2]);
+    });
+
+    it('wraps hook errors with descriptive message', () => {
+      const doc = new PDFDocument();
+      const cause = new Error('hook failed');
+
+      doc.unsafeOnRender(() => {
+        throw cause;
+      });
+
+      expect(() => doc.write()).toThrow(new Error('Error in onRender hook', { cause }));
     });
 
     it('embeds files added with addEmbeddedFile', () => {

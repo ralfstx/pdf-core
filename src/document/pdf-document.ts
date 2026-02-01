@@ -1,6 +1,7 @@
 import { DocumentBuilder } from './document-builder.ts';
 import type { EmbeddedFile } from './embedded-files.ts';
 import type { PDFPage } from './pdf-page.ts';
+import type { PDFResource } from './pdf-resource.ts';
 
 /**
  * Supported PDF versions.
@@ -44,12 +45,31 @@ export type PDFDocumentOptions = {
 };
 
 /**
+ * Context passed to `unsafeOnRender` callbacks. Provides access to internal
+ * PDF structures during document rendering.
+ *
+ * **Warning:** This type is NOT semver-stable. Properties may be added,
+ * changed, or removed in any release without notice.
+ *
+ * @experimental
+ */
+export type UnsafeRenderContext = {
+  /** The PDF object context for adding indirect objects. */
+  readonly context: unknown;
+  /** The document catalog dictionary. */
+  readonly catalog: unknown;
+  /** Registers a resource and returns its reference. */
+  registerResource(resource: PDFResource): unknown;
+};
+
+/**
  * Represents a PDF document, allowing for the creation and manipulation
  * of PDF pages and the writing of the final PDF file.
  */
 export class PDFDocument {
   private readonly _pages: PDFPage[] = [];
   private readonly _embeddedFiles: EmbeddedFile[] = [];
+  private readonly _unsafeOnRenderHooks: Array<(ctx: UnsafeRenderContext) => void> = [];
   private _info: PDFDocumentInfo | undefined;
 
   /**
@@ -108,10 +128,25 @@ export class PDFDocument {
   }
 
   /**
+   * Registers a callback to be invoked during document rendering with access
+   * to internal PDF structures. This API is NOT semver-stable and may change
+   * or be removed at any time without notice.
+   *
+   * Use at your own risk for advanced use cases not covered by the public API.
+   * @experimental
+   */
+  unsafeOnRender(cb: (ctx: UnsafeRenderContext) => void): void {
+    this._unsafeOnRenderHooks.push(cb);
+  }
+
+  /**
    * Writes the PDF document and returns the bytes as a Uint8Array.
    */
   write(opts?: { compress?: boolean }): Uint8Array {
     const docBuilder = new DocumentBuilder(this);
+    for (const hook of this._unsafeOnRenderHooks) {
+      docBuilder.addOnRenderHook(hook);
+    }
     return docBuilder.write(opts);
   }
 }
