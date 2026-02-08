@@ -8,12 +8,16 @@ Building blocks for creating PDF documents.
 npm install @ralfstx/pdf-core
 ```
 
-## Usage
+## Examples
+
+Runnable examples live in `examples/`.
 
 ```sh
 scripts/download-fonts.sh
-node src/make-example.ts
+node examples/basic.ts
 ```
+
+This writes `out/sample.pdf`.
 
 ## License
 

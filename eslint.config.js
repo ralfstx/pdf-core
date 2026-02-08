@@ -76,4 +76,10 @@ export default tseslint.config(
       'import/no-unresolved': 'off',
     },
   },
+  {
+    files: ['examples/**/*.ts'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error', 'log'] }],
+    },
+  },
 );
