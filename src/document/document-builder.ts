@@ -10,7 +10,7 @@ import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
 import type { PDFDocument, UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
 import type { PDFResource } from './pdf-resource.ts';
-import { PDFXRefSection } from './pdfx-ref-section.ts';
+import { PDFXRefSection } from './pdf-x-ref-section.ts';
 
 /**
  * Manages the construction and serialization of a PDF document.

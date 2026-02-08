@@ -23,7 +23,7 @@ export { PDFInstruction } from './document/pdf-instruction.ts';
 export type { PDFDestination, PDFLink } from './document/pdf-page.ts';
 export { PDFPage } from './document/pdf-page.ts';
 export type { PDFResource } from './document/pdf-resource.ts';
-export { PDFXRefSection } from './document/pdfx-ref-section.ts';
+export { PDFXRefSection } from './document/pdf-x-ref-section.ts';
 export { PDFEmbeddedFont } from './font/pdf-embedded-font.ts';
 export type { PDFFont, ShapedGlyph } from './font/pdf-font.ts';
 export type { StandardFontName } from './font/pdf-standard-font.ts';

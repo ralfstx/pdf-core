@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PDFRef } from '../core/pdf-ref.ts';
 import { write } from '../core/test-utils.ts';
-import { PDFXRefSection } from './pdfx-ref-section.ts';
+import { PDFXRefSection } from './pdf-x-ref-section.ts';
 
 describe('PDFXRefSection', () => {
   describe('addEntry', () => {
