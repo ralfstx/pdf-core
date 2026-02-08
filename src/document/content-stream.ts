@@ -1,8 +1,7 @@
-import type { ShapedGlyph } from '@ralfstx/opentype';
-
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFString } from '../core/pdf-string.ts';
-import type { PDFFont } from '../font/pdf-font.ts';
+import type { PDFFont, ShapedGlyph } from '../font/pdf-font.ts';
+import { PDFStandardFont } from '../font/pdf-standard-font.ts';
 import type { ExtGState } from './ext-gstate.ts';
 import type { PDFImage } from './pdf-image.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
@@ -57,6 +56,7 @@ export type TextRenderingMode = (typeof TextRenderingMode)[keyof typeof TextRend
  */
 export class ContentStream {
   private _instructions: PDFInstruction[] = [];
+  private _currentFont: PDFFont | undefined;
 
   /**
    * The raw PDF instructions in this content stream.
@@ -562,6 +562,7 @@ export class ContentStream {
    * @param fontSize The font size to set.
    */
   setFontAndSize(font: PDFFont, fontSize: number): this {
+    this._currentFont = font;
     return this.addInstruction(new PDFInstruction('Tf', font, fontSize));
   }
 
@@ -640,29 +641,40 @@ export class ContentStream {
 
   /**
    * Shows a text string at the current text position.
+   * Requires a font to be set via `setFontAndSize` first.
    *
    * Operator: `Tj`
    * @param text The text string to show.
    */
   showText(text: string | PDFString): this {
-    return this.addInstruction(new PDFInstruction('Tj', typeof text === 'string' ? PDFString.unicode(text) : text));
+    if (typeof text === 'string') {
+      const font = this.requireCurrentFont('showText');
+      const encoded = font instanceof PDFStandardFont ? PDFString.of(text) : PDFString.unicode(text);
+      return this.addInstruction(new PDFInstruction('Tj', encoded));
+    }
+    return this.addInstruction(new PDFInstruction('Tj', text));
   }
 
   /**
    * Shows text with per-glyph positioning adjustments at the current text
-   * position.
+   * position. Requires a font to be set via `setFontAndSize` first.
    *
    * Operator: `TJ`
    * @param glyphRun The glyph run to show with positioning adjustments.
    */
   showPositionedText(glyphRun: ShapedGlyph[]): this {
+    const font = this.requireCurrentFont('showPositionedText');
+    const singleByte = font instanceof PDFStandardFont;
     const array = new PDFArray();
     let bytes: number[] = [];
 
     for (const run of glyphRun) {
-      // Encode as 2-byte big-endian
-      bytes.push((run.glyphId >> 8) & 0xff);
-      bytes.push(run.glyphId & 0xff);
+      if (singleByte) {
+        bytes.push(run.glyphId & 0xff);
+      } else {
+        bytes.push((run.glyphId >> 8) & 0xff);
+        bytes.push(run.glyphId & 0xff);
+      }
 
       if (run.advanceAdjust) {
         array.push(PDFString.ofBytes(bytes));
@@ -677,6 +689,13 @@ export class ContentStream {
     }
 
     return this.addInstruction(new PDFInstruction('TJ', array));
+  }
+
+  private requireCurrentFont(method: string): PDFFont {
+    if (!this._currentFont) {
+      throw new Error(`${method}() requires a font to be set via setFontAndSize()`);
+    }
+    return this._currentFont;
   }
 
   // == Images ==

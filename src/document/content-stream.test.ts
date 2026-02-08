@@ -526,12 +526,13 @@ describe('ContentStream', () => {
 
   describe('text showing', () => {
     it('showText creates Tj operator from string', () => {
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
       c.showText('Hello');
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tj');
-      expect(c.instructions[0].operands.length).toBe(1);
-      expect(c.instructions[0].operands[0]).toBeInstanceOf(PDFString);
+      expect(c.instructions[1].operator).toBe('Tj');
+      expect(c.instructions[1].operands.length).toBe(1);
+      expect(c.instructions[1].operands[0]).toBeInstanceOf(PDFString);
     });
 
     it('showText creates Tj operator from PDFString', () => {
@@ -544,47 +545,52 @@ describe('ContentStream', () => {
       expect(c.instructions[0].operands).toEqual([pdfString]);
     });
 
+    it('showText throws when no font is set', () => {
+      expect(() => c.showText('Hello')).toThrow('showText() requires a font to be set');
+    });
+
     it('showPositionedText creates TJ operator with glyph array', () => {
-      const glyphRun = [
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
+      c.showPositionedText([
         { glyphId: 65, codePoints: [65], advance: 600 },
         { glyphId: 66, codePoints: [66], advance: 600, advanceAdjust: -50 },
         { glyphId: 67, codePoints: [67], advance: 600 },
-      ];
+      ]);
 
-      c.showPositionedText(glyphRun);
-
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('TJ');
-      expect(c.instructions[0].operands.length).toBe(1);
-      expect(c.instructions[0].operands[0]).toBeInstanceOf(PDFArray);
+      expect(c.instructions[1].operator).toBe('TJ');
+      expect(c.instructions[1].operands.length).toBe(1);
+      expect(c.instructions[1].operands[0]).toBeInstanceOf(PDFArray);
     });
 
-    it('showPositionedText encodes glyph IDs as big-endian', () => {
-      const glyphRun = [{ glyphId: 0x0102, codePoints: [65], advance: 600 }];
+    it('showPositionedText encodes single byte for standard fonts', () => {
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
 
-      c.showPositionedText(glyphRun);
+      c.showPositionedText([{ glyphId: 65, codePoints: [65], advance: 600 }]);
 
-      expect(c.instructions.length).toBe(1);
-      const array = c.instructions[0].operands[0] as PDFArray;
+      const array = c.instructions[1].operands[0] as PDFArray;
       expect(array.size()).toBe(1);
       const str = array.at(0) as PDFString;
-      expect(str.string).toBe('\x01\x02');
+      expect(str.string).toBe('\x41');
     });
 
     it('showPositionedText includes advance adjustments', () => {
-      const glyphRun = [
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
+      c.showPositionedText([
         { glyphId: 65, codePoints: [65], advance: 600, advanceAdjust: -100 },
         { glyphId: 66, codePoints: [66], advance: 600 },
-      ];
+      ]);
 
-      c.showPositionedText(glyphRun);
-
-      expect(c.instructions.length).toBe(1);
-      const array = c.instructions[0].operands[0] as PDFArray;
+      const array = c.instructions[1].operands[0] as PDFArray;
       expect(array.size()).toBe(3);
       expect(array.at(0)).toBeInstanceOf(PDFString);
       expect((array.at(1) as PDFNumber).number).toBe(100); // negated
       expect(array.at(2)).toBeInstanceOf(PDFString);
+    });
+
+    it('showPositionedText throws when no font is set', () => {
+      expect(() => c.showPositionedText([])).toThrow('showPositionedText() requires a font to be set');
     });
   });
 
