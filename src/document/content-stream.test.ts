@@ -25,11 +25,16 @@ describe('ContentStream', () => {
     });
 
     it('restoreGraphicsState creates Q operator', () => {
+      c.saveGraphicsState();
       c.restoreGraphicsState();
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Q');
-      expect(c.instructions[0].operands).toEqual([]);
+      expect(c.instructions.length).toBe(2);
+      expect(c.instructions[1].operator).toBe('Q');
+      expect(c.instructions[1].operands).toEqual([]);
+    });
+
+    it('restoreGraphicsState throws without matching save', () => {
+      expect(() => c.restoreGraphicsState()).toThrow('restoreGraphicsState(): no matching saveGraphicsState()');
     });
 
     it('applyTransformMatrix creates cm operator with matrix values', () => {
@@ -413,99 +418,151 @@ describe('ContentStream', () => {
       expect(c.instructions[0].operands).toEqual([]);
     });
 
+    it('beginText throws when already in text object', () => {
+      c.beginText();
+      expect(() => c.beginText()).toThrow('beginText(): text objects cannot be nested');
+    });
+
     it('endText creates ET operator', () => {
+      c.beginText();
       c.endText();
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('ET');
-      expect(c.instructions[0].operands).toEqual([]);
+      expect(c.instructions.length).toBe(2);
+      expect(c.instructions[1].operator).toBe('ET');
+      expect(c.instructions[1].operands).toEqual([]);
+    });
+
+    it('endText clears the current font', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+      c.endText();
+
+      c.beginText();
+      expect(() => c.showText('Hello')).toThrow('showText() requires a font to be set');
+    });
+
+    it('endText throws without matching beginText', () => {
+      expect(() => c.endText()).toThrow('endText(): no matching beginText()');
+    });
+
+    it('endText throws when graphics state is not balanced within text object', () => {
+      c.beginText();
+      c.saveGraphicsState();
+
+      expect(() => c.endText()).toThrow('graphics state is not balanced within the text object');
+    });
+
+    it('restoreGraphicsState throws when restoring state saved before beginText', () => {
+      c.saveGraphicsState();
+      c.beginText();
+
+      expect(() => c.restoreGraphicsState()).toThrow(
+        'cannot restore graphics state saved before beginText() inside a text object',
+      );
+    });
+
+    it('allows save/restore within a text object', () => {
+      c.beginText();
+      c.saveGraphicsState();
+      c.restoreGraphicsState();
+      c.endText();
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['BT', 'q', 'Q', 'ET']);
     });
   });
 
   describe('text state', () => {
     it('setCharacterSpacing creates Tc operator', () => {
+      c.beginText();
       c.setCharacterSpacing(1.5);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tc');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1.5)]);
+      expect(c.instructions[1].operator).toBe('Tc');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(1.5)]);
+    });
+
+    it('setCharacterSpacing throws outside text object', () => {
+      expect(() => c.setCharacterSpacing(1.5)).toThrow('requires an active text object');
     });
 
     it('setWordSpacing creates Tw operator', () => {
+      c.beginText();
       c.setWordSpacing(2);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tw');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(2)]);
+      expect(c.instructions[1].operator).toBe('Tw');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(2)]);
     });
 
     it('setHorizontalScaling creates Tz operator', () => {
+      c.beginText();
       c.setHorizontalScaling(150);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tz');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(150)]);
+      expect(c.instructions[1].operator).toBe('Tz');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(150)]);
     });
 
     it('setTextLeading creates TL operator', () => {
+      c.beginText();
       c.setTextLeading(14);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('TL');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(14)]);
+      expect(c.instructions[1].operator).toBe('TL');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(14)]);
     });
 
     it('setFontAndSize creates Tf operator with font', () => {
       const font = new PDFStandardFont('Helvetica');
+      c.beginText();
       c.setFontAndSize(font, 12);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tf');
-      expect(c.instructions[0].operands.length).toBe(2);
-      expect(c.instructions[0].operands[0]).toBe(font);
-      expect(c.instructions[0].operands[1]).toEqual(PDFNumber.of(12));
+      expect(c.instructions[1].operator).toBe('Tf');
+      expect(c.instructions[1].operands.length).toBe(2);
+      expect(c.instructions[1].operands[0]).toBe(font);
+      expect(c.instructions[1].operands[1]).toEqual(PDFNumber.of(12));
     });
 
     it('setTextRenderingMode creates Tr operator', () => {
+      c.beginText();
       c.setTextRenderingMode(TextRenderingMode.Stroke);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tr');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(1)]);
+      expect(c.instructions[1].operator).toBe('Tr');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(1)]);
     });
 
     it('setTextRise creates Ts operator', () => {
+      c.beginText();
       c.setTextRise(5);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Ts');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(5)]);
+      expect(c.instructions[1].operator).toBe('Ts');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(5)]);
     });
   });
 
   describe('text positioning', () => {
     it('moveTextPosition creates Td operator', () => {
+      c.beginText();
       c.moveTextPosition(100, 200);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Td');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(100), PDFNumber.of(200)]);
+      expect(c.instructions[1].operator).toBe('Td');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(100), PDFNumber.of(200)]);
+    });
+
+    it('moveTextPosition throws outside text object', () => {
+      expect(() => c.moveTextPosition(100, 200)).toThrow('requires an active text object');
     });
 
     it('moveTextPositionAndSetLeading creates TD operator', () => {
+      c.beginText();
       c.moveTextPositionAndSetLeading(0, -14);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('TD');
-      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0), PDFNumber.of(-14)]);
+      expect(c.instructions[1].operator).toBe('TD');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(0), PDFNumber.of(-14)]);
     });
 
     it('setTextMatrix creates Tm operator', () => {
+      c.beginText();
       c.setTextMatrix(1, 0, 0, 1, 100, 700);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tm');
-      expect(c.instructions[0].operands).toEqual([
+      expect(c.instructions[1].operator).toBe('Tm');
+      expect(c.instructions[1].operands).toEqual([
         PDFNumber.of(1),
         PDFNumber.of(0),
         PDFNumber.of(0),
@@ -516,40 +573,47 @@ describe('ContentStream', () => {
     });
 
     it('nextLine creates T* operator', () => {
+      c.beginText();
       c.nextLine();
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('T*');
-      expect(c.instructions[0].operands).toEqual([]);
+      expect(c.instructions[1].operator).toBe('T*');
+      expect(c.instructions[1].operands).toEqual([]);
     });
   });
 
   describe('text showing', () => {
     it('showText creates Tj operator from string', () => {
+      c.beginText();
       c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
 
       c.showText('Hello');
 
-      expect(c.instructions[1].operator).toBe('Tj');
-      expect(c.instructions[1].operands.length).toBe(1);
-      expect(c.instructions[1].operands[0]).toBeInstanceOf(PDFString);
+      expect(c.instructions[2].operator).toBe('Tj');
+      expect(c.instructions[2].operands.length).toBe(1);
+      expect(c.instructions[2].operands[0]).toBeInstanceOf(PDFString);
     });
 
     it('showText creates Tj operator from PDFString', () => {
       const pdfString = PDFString.of('Hello');
+      c.beginText();
 
       c.showText(pdfString);
 
-      expect(c.instructions.length).toBe(1);
-      expect(c.instructions[0].operator).toBe('Tj');
-      expect(c.instructions[0].operands).toEqual([pdfString]);
+      expect(c.instructions[1].operator).toBe('Tj');
+      expect(c.instructions[1].operands).toEqual([pdfString]);
+    });
+
+    it('showText throws outside text object', () => {
+      expect(() => c.showText('Hello')).toThrow('requires an active text object');
     });
 
     it('showText throws when no font is set', () => {
+      c.beginText();
       expect(() => c.showText('Hello')).toThrow('showText() requires a font to be set');
     });
 
     it('showPositionedText creates TJ operator with glyph array', () => {
+      c.beginText();
       c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
 
       c.showPositionedText([
@@ -558,23 +622,25 @@ describe('ContentStream', () => {
         { glyphId: 67, codePoints: [67], advance: 600 },
       ]);
 
-      expect(c.instructions[1].operator).toBe('TJ');
-      expect(c.instructions[1].operands.length).toBe(1);
-      expect(c.instructions[1].operands[0]).toBeInstanceOf(PDFArray);
+      expect(c.instructions[2].operator).toBe('TJ');
+      expect(c.instructions[2].operands.length).toBe(1);
+      expect(c.instructions[2].operands[0]).toBeInstanceOf(PDFArray);
     });
 
     it('showPositionedText encodes single byte for standard fonts', () => {
+      c.beginText();
       c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
 
       c.showPositionedText([{ glyphId: 65, codePoints: [65], advance: 600 }]);
 
-      const array = c.instructions[1].operands[0] as PDFArray;
+      const array = c.instructions[2].operands[0] as PDFArray;
       expect(array.size()).toBe(1);
       const str = array.at(0) as PDFString;
       expect(str.string).toBe('\x41');
     });
 
     it('showPositionedText includes advance adjustments', () => {
+      c.beginText();
       c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
 
       c.showPositionedText([
@@ -582,7 +648,7 @@ describe('ContentStream', () => {
         { glyphId: 66, codePoints: [66], advance: 600 },
       ]);
 
-      const array = c.instructions[1].operands[0] as PDFArray;
+      const array = c.instructions[2].operands[0] as PDFArray;
       expect(array.size()).toBe(3);
       expect(array.at(0)).toBeInstanceOf(PDFString);
       expect((array.at(1) as PDFNumber).number).toBe(100); // negated
@@ -590,6 +656,7 @@ describe('ContentStream', () => {
     });
 
     it('showPositionedText throws when no font is set', () => {
+      c.beginText();
       expect(() => c.showPositionedText([])).toThrow('showPositionedText() requires a font to be set');
     });
   });
@@ -624,6 +691,40 @@ describe('ContentStream', () => {
       expect(c.instructions[2].operator).toBe('Do'); // drawImage
       expect(c.instructions[2].operands).toEqual([fakeImage]);
       expect(c.instructions[3].operator).toBe('Q'); // restoreGraphicsState
+    });
+  });
+
+  describe('validate', () => {
+    it('passes for a valid empty stream', () => {
+      expect(() => c.validate()).not.toThrow();
+    });
+
+    it('passes for a valid balanced stream', () => {
+      c.saveGraphicsState();
+      c.beginText();
+      c.endText();
+      c.restoreGraphicsState();
+
+      expect(() => c.validate()).not.toThrow();
+    });
+
+    it('throws on unterminated text object', () => {
+      c.beginText();
+
+      expect(() => c.validate()).toThrow('Unterminated text object: missing endText()');
+    });
+
+    it('throws on unclosed graphics state', () => {
+      c.saveGraphicsState();
+
+      expect(() => c.validate()).toThrow('Unbalanced graphics state: 1 unclosed saveGraphicsState() call(s)');
+    });
+
+    it('throws on multiple unclosed graphics states', () => {
+      c.saveGraphicsState();
+      c.saveGraphicsState();
+
+      expect(() => c.validate()).toThrow('2 unclosed saveGraphicsState() call(s)');
     });
   });
 });

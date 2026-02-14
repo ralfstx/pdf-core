@@ -71,9 +71,11 @@ describe('PageBuilder', () => {
       const font2 = new MockFont('f2');
       font2.register.mockReturnValue(PDFRef.of(42));
       const page = new PDFPage(200, 300);
+      page.contentStream.beginText();
       page.contentStream.setFontAndSize(font1, 12);
       page.contentStream.setFontAndSize(font2, 12);
       page.contentStream.setFontAndSize(font1, 12);
+      page.contentStream.endText();
 
       const ref = new PageBuilder(page, docBuilder).build();
 

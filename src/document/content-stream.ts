@@ -57,6 +57,9 @@ export type TextRenderingMode = (typeof TextRenderingMode)[keyof typeof TextRend
 export class ContentStream {
   private _instructions: PDFInstruction[] = [];
   private _currentFont: PDFFont | undefined;
+  private _graphicsStateDepth = 0;
+  private _inTextObject = false;
+  private _textObjectGraphicsStateDepth = 0;
 
   /**
    * The raw PDF instructions in this content stream.
@@ -83,6 +86,7 @@ export class ContentStream {
    * Operator: `q`
    */
   saveGraphicsState(): this {
+    this._graphicsStateDepth++;
     return this.addInstruction(new PDFInstruction('q'));
   }
 
@@ -92,6 +96,15 @@ export class ContentStream {
    * Operator: `Q`
    */
   restoreGraphicsState(): this {
+    if (this._graphicsStateDepth <= 0) {
+      throw new Error('restoreGraphicsState(): no matching saveGraphicsState()');
+    }
+    if (this._inTextObject && this._graphicsStateDepth <= this._textObjectGraphicsStateDepth) {
+      throw new Error(
+        'restoreGraphicsState(): cannot restore graphics state saved before beginText() inside a text object',
+      );
+    }
+    this._graphicsStateDepth--;
     return this.addInstruction(new PDFInstruction('Q'));
   }
 
@@ -496,6 +509,11 @@ export class ContentStream {
    * Operator: `BT`
    */
   beginText(): this {
+    if (this._inTextObject) {
+      throw new Error('beginText(): text objects cannot be nested');
+    }
+    this._inTextObject = true;
+    this._textObjectGraphicsStateDepth = this._graphicsStateDepth;
     return this.addInstruction(new PDFInstruction('BT'));
   }
 
@@ -505,6 +523,16 @@ export class ContentStream {
    * Operator: `ET`
    */
   endText(): this {
+    if (!this._inTextObject) {
+      throw new Error('endText(): no matching beginText()');
+    }
+    if (this._graphicsStateDepth !== this._textObjectGraphicsStateDepth) {
+      throw new Error(
+        'endText(): graphics state is not balanced within the text object (q/Q must not interleave with BT/ET)',
+      );
+    }
+    this._inTextObject = false;
+    this._currentFont = undefined;
     return this.addInstruction(new PDFInstruction('ET'));
   }
 
@@ -517,6 +545,7 @@ export class ContentStream {
    * @param charSpace The character spacing to set, in text space units.
    */
   setCharacterSpacing(charSpace: number): this {
+    this.requireTextObject('setCharacterSpacing');
     return this.addInstruction(new PDFInstruction('Tc', charSpace));
   }
 
@@ -527,6 +556,7 @@ export class ContentStream {
    * @param wordSpace The word spacing to set, in text space units.
    */
   setWordSpacing(wordSpace: number): this {
+    this.requireTextObject('setWordSpacing');
     return this.addInstruction(new PDFInstruction('Tw', wordSpace));
   }
 
@@ -539,6 +569,7 @@ export class ContentStream {
    * 100 for normal size).
    */
   setHorizontalScaling(scale: number): this {
+    this.requireTextObject('setHorizontalScaling');
     return this.addInstruction(new PDFInstruction('Tz', scale));
   }
 
@@ -550,6 +581,7 @@ export class ContentStream {
    * @param leading The text leading to set, in text space units.
    */
   setTextLeading(leading: number): this {
+    this.requireTextObject('setTextLeading');
     return this.addInstruction(new PDFInstruction('TL', leading));
   }
 
@@ -562,6 +594,7 @@ export class ContentStream {
    * @param fontSize The font size to set.
    */
   setFontAndSize(font: PDFFont, fontSize: number): this {
+    this.requireTextObject('setFontAndSize');
     this._currentFont = font;
     return this.addInstruction(new PDFInstruction('Tf', font, fontSize));
   }
@@ -573,6 +606,7 @@ export class ContentStream {
    * @param mode The text rendering mode to set.
    */
   setTextRenderingMode(mode: TextRenderingMode): this {
+    this.requireTextObject('setTextRenderingMode');
     return this.addInstruction(new PDFInstruction('Tr', mode));
   }
 
@@ -584,6 +618,7 @@ export class ContentStream {
    * @param rise The text rise to set, in text space units.
    */
   setTextRise(rise: number): this {
+    this.requireTextObject('setTextRise');
     return this.addInstruction(new PDFInstruction('Ts', rise));
   }
 
@@ -598,6 +633,7 @@ export class ContentStream {
    * @param ty The y-offset to move to, in text space units.
    */
   moveTextPosition(tx: number, ty: number): this {
+    this.requireTextObject('moveTextPosition');
     return this.addInstruction(new PDFInstruction('Td', tx, ty));
   }
 
@@ -610,6 +646,7 @@ export class ContentStream {
    * @param ty The y-offset to move to, in text space units.
    */
   moveTextPositionAndSetLeading(tx: number, ty: number): this {
+    this.requireTextObject('moveTextPositionAndSetLeading');
     return this.addInstruction(new PDFInstruction('TD', tx, ty));
   }
 
@@ -625,6 +662,7 @@ export class ContentStream {
    * Operator: `Tm`
    */
   setTextMatrix(a: number, b: number, c: number, d: number, e: number, f: number): this {
+    this.requireTextObject('setTextMatrix');
     return this.addInstruction(new PDFInstruction('Tm', a, b, c, d, e, f));
   }
 
@@ -634,6 +672,7 @@ export class ContentStream {
    * Operator: `T*`
    */
   nextLine(): this {
+    this.requireTextObject('nextLine');
     return this.addInstruction(new PDFInstruction('T*'));
   }
 
@@ -647,6 +686,7 @@ export class ContentStream {
    * @param text The text string to show.
    */
   showText(text: string | PDFString): this {
+    this.requireTextObject('showText');
     if (typeof text === 'string') {
       const font = this.requireCurrentFont('showText');
       const encoded = font instanceof PDFStandardFont ? PDFString.of(text) : PDFString.unicode(text);
@@ -663,6 +703,7 @@ export class ContentStream {
    * @param glyphRun The glyph run to show with positioning adjustments.
    */
   showPositionedText(glyphRun: ShapedGlyph[]): this {
+    this.requireTextObject('showPositionedText');
     const font = this.requireCurrentFont('showPositionedText');
     const singleByte = font instanceof PDFStandardFont;
     const array = new PDFArray();
@@ -689,6 +730,25 @@ export class ContentStream {
     }
 
     return this.addInstruction(new PDFInstruction('TJ', array));
+  }
+
+  /**
+   * Validates the content stream state. Throws if there are
+   * unterminated text objects or unbalanced graphics state saves.
+   */
+  validate(): void {
+    if (this._inTextObject) {
+      throw new Error('Unterminated text object: missing endText()');
+    }
+    if (this._graphicsStateDepth !== 0) {
+      throw new Error(`Unbalanced graphics state: ${this._graphicsStateDepth} unclosed saveGraphicsState() call(s)`);
+    }
+  }
+
+  private requireTextObject(method: string): void {
+    if (!this._inTextObject) {
+      throw new Error(`${method}() requires an active text object (between beginText/endText)`);
+    }
   }
 
   private requireCurrentFont(method: string): PDFFont {

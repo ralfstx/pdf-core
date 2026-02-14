@@ -46,6 +46,7 @@ export class PageBuilder {
   }
 
   private createContentStream(opts?: WriteOptions): PDFStream {
+    this.page.contentStream.validate();
     const compress = opts?.compression?.enabled ?? true;
     const writer = new PDFWriter();
     for (const instruction of this.page.contentStream.instructions) {
