@@ -1,6 +1,9 @@
 # VSCode
 *.code-workspace
 
+# Claude
+.claude/
+
 # dependencies
 node_modules/
 
