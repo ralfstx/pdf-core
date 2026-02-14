@@ -9,18 +9,29 @@
   },
   "homepage": "https://github.com/ralfstx/pdf-core",
   "keywords": [
-    "pdf"
+    "pdf",
+    "pdf-generation",
+    "pdf-creation",
+    "pdf-builder"
   ],
   "type": "module",
   "main": "dist/index.js",
-  "module": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": {
-    "import": "./dist/index.js",
-    "module": "./dist/index.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "LICENSE.txt"
+  ],
+  "engines": {
+    "node": ">=18"
   },
   "scripts": {
-    "dev": "node --watch src/make-examples.ts",
+    "examples": "scripts/run-all-examples.sh",
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",
     "build": "rm -rf dist && tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:@ralfstx/opentype",
