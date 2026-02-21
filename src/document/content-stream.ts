@@ -2,8 +2,8 @@ import { PDFArray } from '../core/pdf-array.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import type { PDFFont, ShapedGlyph } from '../font/pdf-font.ts';
 import { PDFStandardFont } from '../font/pdf-standard-font.ts';
-import type { ColorSpace, DeviceColorSpace } from './color-space.ts';
-import { colorSpaceKey, getNumComponents } from './color-space.ts';
+import type { Color, DeviceColorSpace } from './colors.ts';
+import { colorSpaceKey, verifyColor } from './colors.ts';
 import type { ExtGState } from './ext-gstate.ts';
 import type { PDFImage } from './pdf-image.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
@@ -262,136 +262,102 @@ export class ContentStream {
 
   /**
    * Sets the stroke color in DeviceRGB.
+   * This is a shorthand for `setStrokeColor({ colorSpace: 'DeviceRGB', components: [r, g, b] })`.
    *
    * Operator: `RG`
    */
   setStrokeRGB(r: number, g: number, b: number): this {
-    if (!isInRange(r, 0, 1) || !isInRange(g, 0, 1) || !isInRange(b, 0, 1)) {
-      throw new TypeError('RGB color components must be in the range [0, 1]');
-    }
-    this._currentGState.strokeCSKey = 'DeviceRGB';
-    return this.addInstruction(new PDFInstruction('RG', r, g, b));
+    return this.setStrokeColor({ colorSpace: 'DeviceRGB', components: [r, g, b] });
   }
 
   /**
    * Sets the fill color in DeviceRGB.
+   * This is a shorthand for `setFillColor({ colorSpace: 'DeviceRGB', components: [r, g, b] })`.
    *
    * Operator: `rg`
    */
   setFillRGB(r: number, g: number, b: number): this {
-    if (!isInRange(r, 0, 1) || !isInRange(g, 0, 1) || !isInRange(b, 0, 1)) {
-      throw new TypeError('RGB color components must be in the range [0, 1]');
-    }
-    this._currentGState.fillCSKey = 'DeviceRGB';
-    return this.addInstruction(new PDFInstruction('rg', r, g, b));
+    return this.setFillColor({ colorSpace: 'DeviceRGB', components: [r, g, b] });
   }
 
   /**
    * Sets the stroke color in DeviceGray.
+   * This is a shorthand for `setStrokeColor({ colorSpace: 'DeviceGray', components: [gray] })`.
    *
    * Operator: `G`
    */
   setStrokeGray(gray: number): this {
-    if (!isInRange(gray, 0, 1)) {
-      throw new TypeError('Gray level must be in the range [0, 1]');
-    }
-    this._currentGState.strokeCSKey = 'DeviceGray';
-    return this.addInstruction(new PDFInstruction('G', gray));
+    return this.setStrokeColor({ colorSpace: 'DeviceGray', components: [gray] });
   }
 
   /**
    * Sets the fill color in DeviceGray.
-   *
+   * This is a shorthand for `setFillColor({ colorSpace: 'DeviceGray', components: [gray] })`.
    * Operator: `g`
    */
   setFillGray(gray: number): this {
-    if (!isInRange(gray, 0, 1)) {
-      throw new TypeError('Gray level must be in the range [0, 1]');
-    }
-    this._currentGState.fillCSKey = 'DeviceGray';
-    return this.addInstruction(new PDFInstruction('g', gray));
+    return this.setFillColor({ colorSpace: 'DeviceGray', components: [gray] });
   }
 
   /**
    * Sets the stroke color in DeviceCMYK.
+   * This is a shorthand for `setStrokeColor({ colorSpace: 'DeviceCMYK', components: [c, m, y, k] })`.
    *
    * Operator: `K`
    */
   setStrokeCMYK(c: number, m: number, y: number, k: number): this {
-    if (!isInRange(c, 0, 1) || !isInRange(m, 0, 1) || !isInRange(y, 0, 1) || !isInRange(k, 0, 1)) {
-      throw new TypeError('CMYK color components must be in the range [0, 1]');
-    }
-    this._currentGState.strokeCSKey = 'DeviceCMYK';
-    return this.addInstruction(new PDFInstruction('K', c, m, y, k));
+    return this.setStrokeColor({ colorSpace: 'DeviceCMYK', components: [c, m, y, k] });
   }
 
   /**
    * Sets the fill color in DeviceCMYK.
+   * This is a shorthand for `setFillColor({ colorSpace: 'DeviceCMYK', components: [c, m, y, k] })`.
    *
    * Operator: `k`
    */
   setFillCMYK(c: number, m: number, y: number, k: number): this {
-    if (!isInRange(c, 0, 1) || !isInRange(m, 0, 1) || !isInRange(y, 0, 1) || !isInRange(k, 0, 1)) {
-      throw new TypeError('CMYK color components must be in the range [0, 1]');
-    }
-    this._currentGState.fillCSKey = 'DeviceCMYK';
-    return this.addInstruction(new PDFInstruction('k', c, m, y, k));
+    return this.setFillColor({ colorSpace: 'DeviceCMYK', components: [c, m, y, k] });
   }
 
   /**
-   * Sets the stroke color in the given color space.
+   * Sets the stroke color using a `Color` object.
    *
    * Operator: `RG` for DeviceRGB, `G` for DeviceGray, `K` for
    * DeviceCMYK. For ICC-based color spaces, `CS` + `SC`, skipping `CS`
    * if the color space is unchanged.
    *
-   * @param colorSpace The color space to use.
-   * @param components The color component values, one per component.
+   * @param color The color to use.
    */
-  setStrokeColor(colorSpace: ColorSpace, ...components: number[]): this {
-    const expected = getNumComponents(colorSpace);
-    if (components.length !== expected) {
-      const s = expected === 1 ? '' : 's';
-      throw new TypeError(`Expected ${expected} color component${s}, got ${components.length}`);
-    }
-    if (components.some((v) => !isInRange(v, 0, 1))) {
-      throw new TypeError('Color components must be in the range [0, 1]');
-    }
-    const key = colorSpaceKey(colorSpace);
-    if (this._currentGState.strokeCSKey !== key && typeof colorSpace !== 'string') {
-      this.addInstruction(new PDFInstruction('CS', colorSpace));
+  setStrokeColor(color: Color): this {
+    verifyColor(color);
+
+    const key = colorSpaceKey(color.colorSpace);
+    if (this._currentGState.strokeCSKey !== key && typeof color.colorSpace !== 'string') {
+      this.addInstruction(new PDFInstruction('CS', color.colorSpace));
     }
     this._currentGState.strokeCSKey = key;
-    const operator = typeof colorSpace === 'string' ? STROKE_OPERATOR[colorSpace] : 'SC';
-    return this.addInstruction(new PDFInstruction(operator, ...components));
+    const operator = typeof color.colorSpace === 'string' ? STROKE_OPERATOR[color.colorSpace] : 'SC';
+    return this.addInstruction(new PDFInstruction(operator, ...color.components));
   }
 
   /**
-   * Sets the fill color in the given color space.
+   * Sets the fill color using a `Color` object.
    *
    * Operator: `rg` for DeviceRGB, `g` for DeviceGray, `k` for
    * DeviceCMYK. For ICC-based color spaces, `cs` + `sc`, skipping `cs`
    * if the color space is unchanged.
    *
-   * @param colorSpace The color space to use.
-   * @param components The color component values, one per component.
+   * @param color The color to use.
    */
-  setFillColor(colorSpace: ColorSpace, ...components: number[]): this {
-    const expected = getNumComponents(colorSpace);
-    if (components.length !== expected) {
-      const s = expected === 1 ? '' : 's';
-      throw new TypeError(`Expected ${expected} color component${s}, got ${components.length}`);
-    }
-    if (components.some((v) => !isInRange(v, 0, 1))) {
-      throw new TypeError('Color components must be in the range [0, 1]');
-    }
-    const key = colorSpaceKey(colorSpace);
-    if (this._currentGState.fillCSKey !== key && typeof colorSpace !== 'string') {
-      this.addInstruction(new PDFInstruction('cs', colorSpace));
+  setFillColor(color: Color): this {
+    verifyColor(color);
+    const key = colorSpaceKey(color.colorSpace);
+    if (this._currentGState.fillCSKey !== key && typeof color.colorSpace !== 'string') {
+      this.addInstruction(new PDFInstruction('cs', color.colorSpace));
     }
     this._currentGState.fillCSKey = key;
-    const operator = typeof colorSpace === 'string' ? FILL_OPERATOR[colorSpace] : 'sc';
-    return this.addInstruction(new PDFInstruction(operator, ...components));
+    const operator = typeof color.colorSpace === 'string' ? FILL_OPERATOR[color.colorSpace] : 'sc';
+    return this.addInstruction(new PDFInstruction(operator, ...color.components));
   }
 
   // == Path construction ==

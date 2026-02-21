@@ -14,7 +14,7 @@ export { ContentStream } from './document/content-stream.ts';
 export type { EmbeddedFile } from './document/embedded-files.ts';
 export type { BlendMode, ExtGStateOptions, RenderingIntent } from './document/ext-gstate.ts';
 export { ExtGState } from './document/ext-gstate.ts';
-export type { ColorSpace, DeviceColorSpace } from './document/color-space.ts';
+export type { Color, ColorSpace, DeviceColorSpace } from './document/colors.ts';
 export type { ICCProfileOptions } from './document/icc-color-space.ts';
 export { ICCColorSpace } from './document/icc-color-space.ts';
 export type { OutputIntent } from './document/output-intent.ts';

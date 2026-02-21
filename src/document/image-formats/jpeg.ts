@@ -1,4 +1,4 @@
-import type { DeviceColorSpace } from '../color-space.ts';
+import type { DeviceColorSpace } from '../colors.ts';
 
 /**
  * Information extracted from a JPEG header.

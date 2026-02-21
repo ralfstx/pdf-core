@@ -28,12 +28,18 @@ export class ICCColorSpace extends PDFResource {
   override readonly key: string;
 
   private readonly _data: Uint8Array;
-  private readonly _range: number[] | undefined;
 
   /**
-   * The number of color components in the ICC profile (1 for gray, 3 for RGB, 4 for CMYK).
+   * The number of color components in the ICC profile (1 for gray, 3
+   * for RGB, 4 for CMYK).
    */
   readonly numComponents: 1 | 3 | 4;
+
+  /**
+   * Optional range array specifying the valid range for each color
+   * component. Should have 2 * numComponents entries.
+   */
+  readonly range: number[] | undefined;
 
   static of(options: ICCProfileOptions): ICCColorSpace {
     return new ICCColorSpace(options);
@@ -48,8 +54,8 @@ export class ICCColorSpace extends PDFResource {
       throw new Error(`range must have ${2 * options.numComponents} entries for ${options.numComponents} components`);
     }
     this.numComponents = options.numComponents;
+    this.range = options.range ? [...options.range] : undefined;
     this._data = new Uint8Array(options.data);
-    this._range = options.range ? [...options.range] : undefined;
     this.key = `icc:${this.numComponents}-${computeHash(this._data)}`;
   }
 
@@ -60,8 +66,8 @@ export class ICCColorSpace extends PDFResource {
     if (alternate) {
       dict.set('Alternate', alternate);
     }
-    if (this._range) {
-      dict.set('Range', PDFArray.of(this._range));
+    if (this.range) {
+      dict.set('Range', PDFArray.of(this.range));
     }
     const stream = PDFStream.compressed(this._data, dict);
     const streamRef = context.addObject(stream);
