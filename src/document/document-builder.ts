@@ -22,7 +22,6 @@ import { PDFXRefSection } from './pdf-x-ref-section.ts';
 export class DocumentBuilder {
   private readonly doc: PDFDocument;
   private readonly catalogRef: PDFRef;
-  private readonly registeredResources = new Map<string, PDFRef>();
   private readonly onRenderHooks: Array<(ctx: UnsafeRenderContext) => void> = [];
   private written = false;
 
@@ -41,12 +40,7 @@ export class DocumentBuilder {
    * If the resource has already been registered, returns the cached reference.
    */
   registerResource(resource: PDFResource): PDFRef {
-    let ref = this.registeredResources.get(resource.key);
-    if (!ref) {
-      ref = resource.register(this.context);
-      this.registeredResources.set(resource.key, ref);
-    }
-    return ref;
+    return this.context.registerResource(resource);
   }
 
   addOnRenderHook(hook: (ctx: UnsafeRenderContext) => void): void {

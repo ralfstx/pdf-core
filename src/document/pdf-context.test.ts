@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFString } from '../core/pdf-string.ts';
+import { MockFont } from '../test-utils.ts';
 import { PDFContext } from './pdf-context.ts';
 
 describe('PDFContext', () => {
@@ -80,6 +81,46 @@ describe('PDFContext', () => {
 
       context.addObject(PDFString.of('bar'));
       expect(context.size).toBe(2);
+    });
+  });
+
+  describe('registerResource', () => {
+    it('calls register and returns the ref', () => {
+      const context = new PDFContext();
+      const font = new MockFont('f1');
+      font.register.mockReturnValue(PDFRef.of(23));
+
+      const ref = context.registerResource(font);
+
+      expect(font.register).toHaveBeenCalledWith(context);
+      expect(ref).toEqual(PDFRef.of(23));
+    });
+
+    it('returns cached ref on subsequent calls with same key', () => {
+      const context = new PDFContext();
+      const font = new MockFont('f1');
+      font.register.mockReturnValue(PDFRef.of(23));
+
+      const ref1 = context.registerResource(font);
+      const ref2 = context.registerResource(font);
+
+      expect(font.register).toHaveBeenCalledTimes(1);
+      expect(ref1).toEqual(ref2);
+    });
+
+    it('registers different resources separately', () => {
+      const context = new PDFContext();
+      const font1 = new MockFont('f1');
+      font1.register.mockReturnValue(PDFRef.of(23));
+      const font2 = new MockFont('f2');
+      font2.register.mockReturnValue(PDFRef.of(42));
+
+      const ref1 = context.registerResource(font1);
+      const ref2 = context.registerResource(font2);
+
+      expect(font1.register).toHaveBeenCalledTimes(1);
+      expect(font2.register).toHaveBeenCalledTimes(1);
+      expect(ref1).not.toEqual(ref2);
     });
   });
 });

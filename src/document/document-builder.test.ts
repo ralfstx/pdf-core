@@ -42,7 +42,7 @@ describe('DocumentBuilder', () => {
   });
 
   describe('registerResource', () => {
-    it('registers resource and returns ref', () => {
+    it('delegates to resource.register with context', () => {
       const font = new MockFont('f1');
       font.register.mockReturnValue(PDFRef.of(23));
 
@@ -50,33 +50,6 @@ describe('DocumentBuilder', () => {
 
       expect(font.register).toHaveBeenCalledWith(docBuilder.context);
       expect(ref).toEqual(PDFRef.of(23));
-    });
-
-    it('caches resource and returns same ref on subsequent calls', () => {
-      const font = new MockFont('f1');
-      font.register.mockReturnValue(PDFRef.of(23));
-
-      const ref1 = docBuilder.registerResource(font);
-      const ref2 = docBuilder.registerResource(font);
-
-      expect(font.register).toHaveBeenCalledTimes(1);
-      expect(ref1).toEqual(PDFRef.of(23));
-      expect(ref2).toEqual(PDFRef.of(23));
-    });
-
-    it('registers different resources separately', () => {
-      const font1 = new MockFont('f1');
-      font1.register.mockReturnValue(PDFRef.of(23));
-      const font2 = new MockFont('f2');
-      font2.register.mockReturnValue(PDFRef.of(42));
-
-      const ref1 = docBuilder.registerResource(font1);
-      const ref2 = docBuilder.registerResource(font2);
-
-      expect(font1.register).toHaveBeenCalledTimes(1);
-      expect(font2.register).toHaveBeenCalledTimes(1);
-      expect(ref1).toEqual(PDFRef.of(23));
-      expect(ref2).toEqual(PDFRef.of(42));
     });
   });
 
