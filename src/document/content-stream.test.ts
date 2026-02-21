@@ -6,6 +6,7 @@ import { PDFString } from '../core/pdf-string.ts';
 import { PDFStandardFont } from '../font/pdf-standard-font.ts';
 import { ContentStream, LineCapStyle, LineJoinStyle, TextRenderingMode } from './content-stream.ts';
 import type { ExtGState } from './ext-gstate.ts';
+import type { ICCColorSpace } from './icc-color-space.ts';
 import type { PDFImage } from './pdf-image.ts';
 
 describe('ContentStream', () => {
@@ -260,6 +261,202 @@ describe('ContentStream', () => {
       expect(() => c.setFillCMYK(0, 0, 0, -0.1)).toThrow(
         new TypeError('CMYK color components must be in the range [0, 1]'),
       );
+    });
+
+    it('setStrokeColor with ICC creates CS and SC operators', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
+
+      expect(c.instructions.length).toBe(2);
+      expect(c.instructions[0].operator).toBe('CS');
+      expect(c.instructions[0].operands).toEqual([fakeICC]);
+      expect(c.instructions[1].operator).toBe('SC');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(0.1), PDFNumber.of(0.2), PDFNumber.of(0.3)]);
+    });
+
+    it('setStrokeColor with DeviceRGB creates RG operator', () => {
+      c.setStrokeColor('DeviceRGB', 0.1, 0.2, 0.3);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('RG');
+      expect(c.instructions[0].operands).toEqual([PDFNumber.of(0.1), PDFNumber.of(0.2), PDFNumber.of(0.3)]);
+    });
+
+    it('setStrokeColor with DeviceGray creates G operator', () => {
+      c.setStrokeColor('DeviceGray', 0.5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('G');
+    });
+
+    it('setStrokeColor with DeviceCMYK creates K operator', () => {
+      c.setStrokeColor('DeviceCMYK', 0.1, 0.2, 0.3, 0.4);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('K');
+    });
+
+    it('setStrokeColor throws on wrong component count', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      expect(() => c.setStrokeColor(fakeICC, 0.1, 0.2)).toThrow(new TypeError('Expected 3 color components, got 2'));
+    });
+
+    it('setStrokeColor throws on wrong component count for DeviceRGB', () => {
+      expect(() => c.setStrokeColor('DeviceRGB', 0.1, 0.2)).toThrow(
+        new TypeError('Expected 3 color components, got 2'),
+      );
+    });
+
+    it('setStrokeColor throws on out-of-range component', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      expect(() => c.setStrokeColor(fakeICC, 0.1, 1.5, 0.3)).toThrow(
+        new TypeError('Color components must be in the range [0, 1]'),
+      );
+    });
+
+    it('setFillColor with ICC creates cs and sc operators', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setFillColor(fakeICC, 0.1, 0.2, 0.3);
+
+      expect(c.instructions.length).toBe(2);
+      expect(c.instructions[0].operator).toBe('cs');
+      expect(c.instructions[0].operands).toEqual([fakeICC]);
+      expect(c.instructions[1].operator).toBe('sc');
+      expect(c.instructions[1].operands).toEqual([PDFNumber.of(0.1), PDFNumber.of(0.2), PDFNumber.of(0.3)]);
+    });
+
+    it('setFillColor with DeviceRGB creates rg operator', () => {
+      c.setFillColor('DeviceRGB', 0.1, 0.2, 0.3);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('rg');
+    });
+
+    it('setFillColor with DeviceGray creates g operator', () => {
+      c.setFillColor('DeviceGray', 0.5);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('g');
+    });
+
+    it('setFillColor with DeviceCMYK creates k operator', () => {
+      c.setFillColor('DeviceCMYK', 0.1, 0.2, 0.3, 0.4);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('k');
+    });
+
+    it('setFillColor throws on wrong component count', () => {
+      const fakeICC = { numComponents: 1, key: 'icc:test' } as ICCColorSpace;
+
+      expect(() => c.setFillColor(fakeICC, 0.1, 0.2)).toThrow(new TypeError('Expected 1 color component, got 2'));
+    });
+
+    it('setFillColor throws on out-of-range component', () => {
+      const fakeICC = { numComponents: 1, key: 'icc:test' } as ICCColorSpace;
+
+      expect(() => c.setFillColor(fakeICC, -0.1)).toThrow(
+        new TypeError('Color components must be in the range [0, 1]'),
+      );
+    });
+
+    it('setStrokeColor skips CS when ICC color space unchanged', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setStrokeColor(fakeICC, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'SC']);
+    });
+
+    it('setStrokeColor skips CS for different instances with same key', () => {
+      const icc1 = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+      const icc2 = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setStrokeColor(icc1, 0.1, 0.2, 0.3);
+      c.setStrokeColor(icc2, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'SC']);
+    });
+
+    it('setStrokeColor emits CS when ICC color space changes', () => {
+      const icc1 = { numComponents: 3, key: 'icc:test1' } as ICCColorSpace;
+      const icc2 = { numComponents: 3, key: 'icc:test2' } as ICCColorSpace;
+
+      c.setStrokeColor(icc1, 0.1, 0.2, 0.3);
+      c.setStrokeColor(icc2, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'CS', 'SC']);
+    });
+
+    it('setFillColor skips cs when ICC color space unchanged', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setFillColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setFillColor(fakeICC, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['cs', 'sc', 'sc']);
+    });
+
+    it('setFillColor emits cs when ICC color space changes', () => {
+      const icc1 = { numComponents: 3, key: 'icc:test1' } as ICCColorSpace;
+      const icc2 = { numComponents: 3, key: 'icc:test2' } as ICCColorSpace;
+
+      c.setFillColor(icc1, 0.1, 0.2, 0.3);
+      c.setFillColor(icc2, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['cs', 'sc', 'cs', 'sc']);
+    });
+
+    it('restoreGraphicsState resets color space cache', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setFillColor(fakeICC, 0.1, 0.2, 0.3);
+      c.saveGraphicsState();
+      c.restoreGraphicsState();
+      c.setStrokeColor(fakeICC, 0.4, 0.5, 0.6);
+      c.setFillColor(fakeICC, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'cs', 'sc', 'q', 'Q', 'CS', 'SC', 'cs', 'sc']);
+    });
+
+    it('Device color operators invalidate ICC color space cache', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setFillColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setStrokeRGB(1, 0, 0);
+      c.setFillRGB(1, 0, 0);
+      c.setStrokeColor(fakeICC, 0.4, 0.5, 0.6);
+      c.setFillColor(fakeICC, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual([
+        'CS',
+        'SC',
+        'cs',
+        'sc',
+        'RG',
+        'rg',
+        'CS',
+        'SC',
+        'cs',
+        'sc',
+      ]);
+    });
+
+    it('setStrokeColor with Device invalidates ICC color space cache', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setStrokeColor('DeviceRGB', 1, 0, 0);
+      c.setStrokeColor(fakeICC, 0.4, 0.5, 0.6);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'RG', 'CS', 'SC']);
     });
   });
 

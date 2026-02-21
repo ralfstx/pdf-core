@@ -1,6 +1,6 @@
 import { deflate, inflate } from 'pako';
 
-import type { ColorSpace } from '../pdf-image.ts';
+import type { DeviceColorSpace } from '../color-space.ts';
 
 /**
  * Information extracted from a PNG file.
@@ -8,7 +8,7 @@ import type { ColorSpace } from '../pdf-image.ts';
 export type PngInfo = {
   width: number;
   height: number;
-  colorSpace: ColorSpace;
+  colorSpace: DeviceColorSpace;
   bitsPerComponent: number;
   colors: number;
   imageData: Uint8Array;
@@ -148,7 +148,7 @@ function processPixelData(
 ): PngInfo {
   // Determine bytes per pixel and color space
   let bytesPerPixel: number;
-  let colorSpace: ColorSpace;
+  let colorSpace: DeviceColorSpace;
   let colors: number;
   let hasAlpha = false;
 
@@ -377,7 +377,7 @@ function separateAlphaChannel(
   height: number,
   bitDepth: number,
   colorType: number,
-  colorSpace: ColorSpace,
+  colorSpace: DeviceColorSpace,
   colors: number,
   pixelData: Uint8Array,
 ): PngInfo {

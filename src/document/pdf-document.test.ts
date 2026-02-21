@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { ICCColorSpace } from './icc-color-space.ts';
 import type { UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
 import { PDFDocument } from './pdf-document.ts';
 import { PDFPage } from './pdf-page.ts';
@@ -36,6 +37,46 @@ describe('PDFDocument', () => {
       document.addPage(page);
 
       expect(document.pages).toEqual([page]);
+    });
+  });
+
+  describe('addOutputIntent', () => {
+    it('adds output intent to document', () => {
+      const doc = new PDFDocument();
+      const intent = {
+        subtype: 'GTS_PDFA1',
+        outputConditionIdentifier: 'sRGB IEC61966-2.1',
+        destOutputProfile: ICCColorSpace.of({ data: new Uint8Array([1, 2, 3]), numComponents: 3 }),
+      };
+
+      doc.addOutputIntent(intent);
+
+      expect(doc.outputIntents).toEqual([intent]);
+    });
+
+    it('appends multiple output intents', () => {
+      const doc = new PDFDocument();
+      const intent1 = {
+        subtype: 'GTS_PDFA1',
+        outputConditionIdentifier: 'sRGB',
+        destOutputProfile: ICCColorSpace.of({ data: new Uint8Array([1, 2, 3]), numComponents: 3 }),
+      };
+      const intent2 = {
+        subtype: 'GTS_PDFX',
+        outputConditionIdentifier: 'FOGRA39',
+        destOutputProfile: ICCColorSpace.of({ data: new Uint8Array([4, 5, 6]), numComponents: 3 }),
+      };
+
+      doc.addOutputIntent(intent1);
+      doc.addOutputIntent(intent2);
+
+      expect(doc.outputIntents).toEqual([intent1, intent2]);
+    });
+
+    it('returns empty array when no output intents added', () => {
+      const doc = new PDFDocument();
+
+      expect(doc.outputIntents).toEqual([]);
     });
   });
 

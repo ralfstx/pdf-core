@@ -2,12 +2,14 @@ import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
+import { computeHash } from '../core/utils.ts';
+import type { ColorSpace, DeviceColorSpace } from './color-space.ts';
+import { getNumComponents } from './color-space.ts';
+import type { ICCColorSpace } from './icc-color-space.ts';
 import { parseJpeg } from './image-formats/jpeg.ts';
 import { parsePng } from './image-formats/png.ts';
 import type { PDFContext } from './pdf-context.ts';
 import { PDFResource } from './pdf-resource.ts';
-
-export type ColorSpace = 'DeviceGray' | 'DeviceRGB' | 'DeviceCMYK';
 
 type PDFImageOptions = {
   data: Uint8Array;
@@ -22,16 +24,24 @@ type PDFImageOptions = {
 };
 
 export type JpegOptions = {
+  /** ICC color profile to use instead of the device color space. */
+  colorSpace?: ICCColorSpace;
   /**
    * CMYK JPEGs produced by Adobe Photoshop encode channel values using
    * an RGB-like numeric convention 0='off', 1='max'. Those images will
    * appear with inverted colors in PDF viewers, since PDF interprets
    * CMYK channel values as ink coverage (0='no ink', 1='full ink').
    *
-   * Setting this option to `true` will invert the CMYK color values to
-   * be compatible with such JPEGs. Defaults to false.
+   * Setting this option to `true` will invert CMYK color values to be
+   * compatible with such JPEGs. This property is ignored for non-CMYK
+   * images or when an ICC profile is provided. Defaults to `false`.
    */
   invertCmyk?: boolean;
+};
+
+export type PngOptions = {
+  /** ICC color profile to use instead of the device color space. */
+  colorSpace?: ICCColorSpace;
 };
 
 /**
@@ -59,11 +69,14 @@ export class PDFImage extends PDFResource {
    */
   static fromJpeg(data: Uint8Array, options?: JpegOptions): PDFImage {
     const info = parseJpeg(data);
+    if (options?.colorSpace) {
+      validateICCComponents(options.colorSpace, info.colorSpace);
+    }
     return new PDFImage({
       data,
       width: info.width,
       height: info.height,
-      colorSpace: info.colorSpace,
+      colorSpace: options?.colorSpace ?? info.colorSpace,
       bitsPerComponent: info.bitsPerComponent,
       filter: 'DCTDecode',
       invertCmyk: options?.invertCmyk,
@@ -88,13 +101,16 @@ export class PDFImage extends PDFResource {
    * @throws Error if the data is not a valid PNG, uses unsupported features,
    *   or if required metadata cannot be extracted.
    */
-  static fromPng(data: Uint8Array): PDFImage {
+  static fromPng(data: Uint8Array, options?: PngOptions): PDFImage {
     const info = parsePng(data);
+    if (options?.colorSpace) {
+      validateICCComponents(options.colorSpace, info.colorSpace);
+    }
     return new PDFImage({
       data: info.imageData,
       width: info.width,
       height: info.height,
-      colorSpace: info.colorSpace,
+      colorSpace: options?.colorSpace ?? info.colorSpace,
       bitsPerComponent: info.bitsPerComponent,
       filter: 'FlateDecode',
       decodeParms: PDFDict.of({
@@ -118,7 +134,8 @@ export class PDFImage extends PDFResource {
     this._decodeParms = options.decodeParms;
     this._sMask = options.sMask;
     this._invertCmyk = options.invertCmyk;
-    this.key = `image:${this._width}x${this._height}-${computeHash(this.data)}`;
+    const csKey = typeof this._colorSpace === 'string' ? '' : `-${this._colorSpace.key}`;
+    this.key = `image:${this._width}x${this._height}-${computeHash(this.data)}${csKey}`;
   }
 
   /**
@@ -155,13 +172,19 @@ export class PDFImage extends PDFResource {
       Subtype: 'Image',
       Width: this._width,
       Height: this._height,
-      ColorSpace: this._colorSpace,
       BitsPerComponent: this._bitsPerComponent,
       Filter: this._filter,
     });
 
-    if (this._colorSpace === 'DeviceCMYK' && this._invertCmyk) {
-      dict.set('Decode', PDFArray.of([1, 0, 1, 0, 1, 0, 1, 0]));
+    if (typeof this._colorSpace === 'string') {
+      dict.set('ColorSpace', this._colorSpace);
+      if (this._colorSpace === 'DeviceCMYK' && this._invertCmyk) {
+        dict.set('Decode', PDFArray.of([1, 0, 1, 0, 1, 0, 1, 0]));
+      }
+    } else {
+      // register() returns a ref to the [/ICCBased <stream-ref>] array
+      const arrayRef = context.registerResource(this._colorSpace);
+      dict.set('ColorSpace', arrayRef);
     }
 
     if (this._decodeParms) {
@@ -195,16 +218,11 @@ export class PDFImage extends PDFResource {
   }
 }
 
-/**
- * Computes a hash of the data for deduplication using the djb2
- * algorithm by Daniel J. Bernstein.
- */
-function computeHash(data: Uint8Array): string {
-  // 5381 is a prime that empirically produces good distribution.
-  let hash = 5381;
-  for (let i = 0; i < data.length; i++) {
-    hash = ((hash << 5) + hash + data[i]) | 0;
+function validateICCComponents(icc: ICCColorSpace, deviceColorSpace: DeviceColorSpace): void {
+  const expected = getNumComponents(deviceColorSpace);
+  if (icc.numComponents !== expected) {
+    throw new Error(
+      `ICC profile has ${icc.numComponents} components, but image uses ${deviceColorSpace} (${expected} components)`,
+    );
   }
-  // Convert to unsigned 32-bit and pad to 8 hex chars
-  return (hash >>> 0).toString(16).padStart(8, '0');
 }

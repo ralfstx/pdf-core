@@ -10,6 +10,7 @@ import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
 import { embedFile } from './embedded-files.ts';
+import { registerOutputIntent } from './output-intent.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
 import type { PDFDocument, UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
@@ -59,6 +60,10 @@ export class DocumentBuilder {
 
     for (const file of this.doc.embeddedFiles) {
       embedFile(file, this);
+    }
+
+    for (const intent of this.doc.outputIntents) {
+      registerOutputIntent(intent, this);
     }
 
     for (const hook of this.onRenderHooks) {

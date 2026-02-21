@@ -10,6 +10,7 @@ export abstract class PDFResource {
   /**
    * Registers the resource in the given PDF context.
    * This method is called during the serialization process.
+   * @internal
    */
   abstract register(context: PDFContext): PDFRef;
 }

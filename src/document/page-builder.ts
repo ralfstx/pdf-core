@@ -8,6 +8,7 @@ import { PDFWriter } from '../core/pdf-writer.ts';
 import { PDFFont } from '../font/pdf-font.ts';
 import type { DocumentBuilder } from './document-builder.ts';
 import { ExtGState } from './ext-gstate.ts';
+import { ICCColorSpace } from './icc-color-space.ts';
 import type { WriteOptions } from './pdf-document.ts';
 import { PDFImage } from './pdf-image.ts';
 import type { PDFPage } from './pdf-page.ts';
@@ -133,5 +134,6 @@ function getResourceConfig(resource: PDFResource): { dictKey: string; prefix: st
   if (resource instanceof PDFFont) return { dictKey: 'Font', prefix: 'F' };
   if (resource instanceof ExtGState) return { dictKey: 'ExtGState', prefix: 'GS' };
   if (resource instanceof PDFImage) return { dictKey: 'XObject', prefix: 'Im' };
+  if (resource instanceof ICCColorSpace) return { dictKey: 'ColorSpace', prefix: 'CS' };
   throw new Error(`Unsupported resource type: ${resource.constructor.name}`);
 }

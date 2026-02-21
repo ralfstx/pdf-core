@@ -1,4 +1,4 @@
-import type { ColorSpace } from '../pdf-image.ts';
+import type { DeviceColorSpace } from '../color-space.ts';
 
 /**
  * Information extracted from a JPEG header.
@@ -6,7 +6,7 @@ import type { ColorSpace } from '../pdf-image.ts';
 export type JpegInfo = {
   width: number;
   height: number;
-  colorSpace: ColorSpace;
+  colorSpace: DeviceColorSpace;
   bitsPerComponent: number;
 };
 
@@ -84,7 +84,7 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
       const width = view.getUint16(offset + 5);
       const numComponents = view.getUint8(offset + 7);
 
-      let colorSpace: ColorSpace;
+      let colorSpace: DeviceColorSpace;
       if (numComponents === 1) {
         colorSpace = 'DeviceGray';
       } else if (numComponents === 3) {

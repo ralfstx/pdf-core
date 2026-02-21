@@ -42,3 +42,17 @@ export function formatPDFDate(date: Date): string {
 
   return `D:${year}${month}${day}${hours}${minutes}${seconds}${tz}`;
 }
+
+/**
+ * Computes a hash of the data for deduplication using the djb2
+ * algorithm by Daniel J. Bernstein.
+ */
+export function computeHash(data: Uint8Array): string {
+  // 5381 is a prime that empirically produces good distribution.
+  let hash = 5381;
+  for (let i = 0; i < data.length; i++) {
+    hash = ((hash << 5) + hash + data[i]) | 0;
+  }
+  // Convert to unsigned 32-bit and pad to 8 hex chars
+  return (hash >>> 0).toString(16).padStart(8, '0');
+}

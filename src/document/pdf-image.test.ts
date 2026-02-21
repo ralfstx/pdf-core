@@ -8,6 +8,7 @@ import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
 import { createTestJpeg, createTestPng, PNG_COLOR_RGB, PNG_COLOR_RGBA } from '../test-utils.ts';
 import { DocumentBuilder } from './document-builder.ts';
+import { ICCColorSpace } from './icc-color-space.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
 import { PDFDocument } from './pdf-document.ts';
@@ -270,6 +271,64 @@ describe('PDFImage', () => {
       const xObjectDict = resourcesDict.get('XObject') as PDFDict;
       expect(xObjectDict.get('Im1')).toBeInstanceOf(PDFRef);
       expect(xObjectDict.get('Im2')).toBeInstanceOf(PDFRef);
+    });
+  });
+
+  describe('ICC color space', () => {
+    const sampleProfile = new Uint8Array([1, 2, 3, 4, 5]);
+
+    it('fromJpeg accepts ICC color space', () => {
+      const jpeg = createTestJpeg(100, 100, 3);
+      const icc = ICCColorSpace.of({ data: sampleProfile, numComponents: 3 });
+
+      const image = PDFImage.fromJpeg(jpeg, { colorSpace: icc });
+
+      expect(image.colorSpace).toBe(icc);
+    });
+
+    it('fromJpeg rejects ICC with mismatched components', () => {
+      const jpeg = createTestJpeg(100, 100, 3);
+      const icc = ICCColorSpace.of({ data: sampleProfile, numComponents: 4 });
+
+      expect(() => PDFImage.fromJpeg(jpeg, { colorSpace: icc })).toThrow(
+        'ICC profile has 4 components, but image uses DeviceRGB (3 components)',
+      );
+    });
+
+    it('fromPng accepts ICC color space', () => {
+      const png = createTestPng(10, 10, PNG_COLOR_RGB);
+      const icc = ICCColorSpace.of({ data: sampleProfile, numComponents: 3 });
+
+      const image = PDFImage.fromPng(png, { colorSpace: icc });
+
+      expect(image.colorSpace).toBe(icc);
+    });
+
+    it('register sets ColorSpace to ICCBased array ref', () => {
+      const context = new PDFContext();
+      const jpeg = createTestJpeg(100, 100, 3);
+      const icc = ICCColorSpace.of({ data: sampleProfile, numComponents: 3 });
+      const image = PDFImage.fromJpeg(jpeg, { colorSpace: icc });
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const csRef = stream.dict.get('ColorSpace') as PDFRef;
+      expect(csRef).toBeInstanceOf(PDFRef);
+      const csArray = context.getObject(csRef) as PDFArray;
+      expect(csArray.at(0)).toEqual(PDFName.of('ICCBased'));
+      expect(csArray.at(1)).toBeInstanceOf(PDFRef);
+    });
+
+    it('includes ICC key in image key', () => {
+      const jpeg = createTestJpeg(100, 100, 3);
+      const icc = ICCColorSpace.of({ data: sampleProfile, numComponents: 3 });
+
+      const image = PDFImage.fromJpeg(jpeg);
+      const imageICC = PDFImage.fromJpeg(jpeg, { colorSpace: icc });
+
+      expect(image.key).not.toBe(imageICC.key);
+      expect(imageICC.key).toContain('icc:');
     });
   });
 });

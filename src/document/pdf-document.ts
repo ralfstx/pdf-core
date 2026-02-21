@@ -1,5 +1,6 @@
 import { DocumentBuilder } from './document-builder.ts';
 import type { EmbeddedFile } from './embedded-files.ts';
+import type { OutputIntent } from './output-intent.ts';
 import type { PDFPage } from './pdf-page.ts';
 import type { PDFResource } from './pdf-resource.ts';
 
@@ -116,6 +117,7 @@ export type UnsafeRenderContext = {
 export class PDFDocument {
   private readonly _pages: PDFPage[] = [];
   private readonly _embeddedFiles: EmbeddedFile[] = [];
+  private readonly _outputIntents: OutputIntent[] = [];
   private readonly _unsafeOnRenderHooks: Array<(ctx: UnsafeRenderContext) => void> = [];
   private _info: PDFDocumentInfo | undefined;
 
@@ -172,6 +174,22 @@ export class PDFDocument {
    */
   get embeddedFiles(): readonly EmbeddedFile[] {
     return this._embeddedFiles;
+  }
+
+  /**
+   * Adds an output intent to the document. Output intents declare the
+   * intended output device or condition, and are required for PDF/A and
+   * PDF/X compliance.
+   */
+  addOutputIntent(intent: OutputIntent): void {
+    this._outputIntents.push(intent);
+  }
+
+  /**
+   * Returns the output intents of the document.
+   */
+  get outputIntents(): readonly Readonly<OutputIntent>[] {
+    return this._outputIntents;
   }
 
   /**
