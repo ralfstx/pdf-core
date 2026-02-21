@@ -412,7 +412,7 @@ describe('ContentStream', () => {
       expect(c.instructions.map((i) => i.operator)).toEqual(['cs', 'sc', 'cs', 'sc']);
     });
 
-    it('restoreGraphicsState resets color space cache', () => {
+    it('restoreGraphicsState restores color space cache from before save', () => {
       const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
 
       c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
@@ -422,7 +422,51 @@ describe('ContentStream', () => {
       c.setStrokeColor(fakeICC, 0.4, 0.5, 0.6);
       c.setFillColor(fakeICC, 0.4, 0.5, 0.6);
 
-      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'cs', 'sc', 'q', 'Q', 'CS', 'SC', 'cs', 'sc']);
+      // After restore, the color space matches pre-save state, so CS/cs are skipped
+      expect(c.instructions.map((i) => i.operator)).toEqual(['CS', 'SC', 'cs', 'sc', 'q', 'Q', 'SC', 'sc']);
+    });
+
+    it('restoreGraphicsState restores undefined color space when saved without one', () => {
+      const fakeICC = { numComponents: 3, key: 'icc:test' } as ICCColorSpace;
+
+      c.saveGraphicsState();
+      c.setStrokeColor(fakeICC, 0.1, 0.2, 0.3);
+      c.setFillColor(fakeICC, 0.1, 0.2, 0.3);
+      c.restoreGraphicsState();
+      c.setStrokeColor(fakeICC, 0.4, 0.5, 0.6);
+      c.setFillColor(fakeICC, 0.4, 0.5, 0.6);
+
+      // Saved state had no color space, so after restore CS/cs must be emitted
+      expect(c.instructions.map((i) => i.operator)).toEqual(['q', 'CS', 'SC', 'cs', 'sc', 'Q', 'CS', 'SC', 'cs', 'sc']);
+    });
+
+    it('restoreGraphicsState handles nested saves correctly', () => {
+      const icc1 = { numComponents: 3, key: 'icc:test1' } as ICCColorSpace;
+      const icc2 = { numComponents: 3, key: 'icc:test2' } as ICCColorSpace;
+
+      c.setFillColor(icc1, 0.1, 0.2, 0.3);
+      c.saveGraphicsState();
+      c.setFillColor(icc2, 0.4, 0.5, 0.6);
+      c.saveGraphicsState();
+      c.restoreGraphicsState();
+      // After inner restore, icc2 is active
+      c.setFillColor(icc2, 0.7, 0.8, 0.9);
+      c.restoreGraphicsState();
+      // After outer restore, icc1 is active
+      c.setFillColor(icc1, 0.1, 0.2, 0.3);
+
+      expect(c.instructions.map((i) => i.operator)).toEqual([
+        'cs',
+        'sc', // setFillColor(icc1)
+        'q', // outer save (icc1)
+        'cs',
+        'sc', // setFillColor(icc2)
+        'q', // inner save (icc2)
+        'Q', // inner restore -> icc2
+        'sc', // setFillColor(icc2) - cs skipped, matches restored state
+        'Q', // outer restore -> icc1
+        'sc', // setFillColor(icc1) - cs skipped, matches restored state
+      ]);
     });
 
     it('Device color operators invalidate ICC color space cache', () => {

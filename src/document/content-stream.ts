@@ -51,6 +51,11 @@ export const TextRenderingMode = {
 
 export type TextRenderingMode = (typeof TextRenderingMode)[keyof typeof TextRenderingMode];
 
+type GraphicsState = {
+  strokeCSKey?: string;
+  fillCSKey?: string;
+};
+
 /**
  * Represents a PDF content stream, which is a sequence of PDF
  * instructions that describe the graphical and textual content of a PDF
@@ -59,9 +64,7 @@ export type TextRenderingMode = (typeof TextRenderingMode)[keyof typeof TextRend
 export class ContentStream {
   private _instructions: PDFInstruction[] = [];
   private _currentFont: PDFFont | undefined;
-  private _currentStrokeColorSpaceKey: string | undefined;
-  private _currentFillColorSpaceKey: string | undefined;
-  private _graphicsStateDepth = 0;
+  private _graphicsStateStack: GraphicsState[] = [{}];
   private _inTextObject = false;
   private _textObjectGraphicsStateDepth = 0;
 
@@ -90,7 +93,8 @@ export class ContentStream {
    * Operator: `q`
    */
   saveGraphicsState(): this {
-    this._graphicsStateDepth++;
+    const current = this._graphicsStateStack.at(-1)!;
+    this._graphicsStateStack.push({ ...current });
     return this.addInstruction(new PDFInstruction('q'));
   }
 
@@ -100,17 +104,15 @@ export class ContentStream {
    * Operator: `Q`
    */
   restoreGraphicsState(): this {
-    if (this._graphicsStateDepth <= 0) {
+    if (this._graphicsStateStack.length <= 1) {
       throw new Error('restoreGraphicsState(): no matching saveGraphicsState()');
     }
-    if (this._inTextObject && this._graphicsStateDepth <= this._textObjectGraphicsStateDepth) {
+    if (this._inTextObject && this._graphicsStateStack.length <= this._textObjectGraphicsStateDepth) {
       throw new Error(
         'restoreGraphicsState(): cannot restore graphics state saved before beginText() inside a text object',
       );
     }
-    this._graphicsStateDepth--;
-    this._currentStrokeColorSpaceKey = undefined;
-    this._currentFillColorSpaceKey = undefined;
+    this._graphicsStateStack.pop();
     return this.addInstruction(new PDFInstruction('Q'));
   }
 
@@ -267,7 +269,7 @@ export class ContentStream {
     if (!isInRange(r, 0, 1) || !isInRange(g, 0, 1) || !isInRange(b, 0, 1)) {
       throw new TypeError('RGB color components must be in the range [0, 1]');
     }
-    this._currentStrokeColorSpaceKey = 'DeviceRGB';
+    this._currentGState.strokeCSKey = 'DeviceRGB';
     return this.addInstruction(new PDFInstruction('RG', r, g, b));
   }
 
@@ -280,7 +282,7 @@ export class ContentStream {
     if (!isInRange(r, 0, 1) || !isInRange(g, 0, 1) || !isInRange(b, 0, 1)) {
       throw new TypeError('RGB color components must be in the range [0, 1]');
     }
-    this._currentFillColorSpaceKey = 'DeviceRGB';
+    this._currentGState.fillCSKey = 'DeviceRGB';
     return this.addInstruction(new PDFInstruction('rg', r, g, b));
   }
 
@@ -293,7 +295,7 @@ export class ContentStream {
     if (!isInRange(gray, 0, 1)) {
       throw new TypeError('Gray level must be in the range [0, 1]');
     }
-    this._currentStrokeColorSpaceKey = 'DeviceGray';
+    this._currentGState.strokeCSKey = 'DeviceGray';
     return this.addInstruction(new PDFInstruction('G', gray));
   }
 
@@ -306,7 +308,7 @@ export class ContentStream {
     if (!isInRange(gray, 0, 1)) {
       throw new TypeError('Gray level must be in the range [0, 1]');
     }
-    this._currentFillColorSpaceKey = 'DeviceGray';
+    this._currentGState.fillCSKey = 'DeviceGray';
     return this.addInstruction(new PDFInstruction('g', gray));
   }
 
@@ -319,7 +321,7 @@ export class ContentStream {
     if (!isInRange(c, 0, 1) || !isInRange(m, 0, 1) || !isInRange(y, 0, 1) || !isInRange(k, 0, 1)) {
       throw new TypeError('CMYK color components must be in the range [0, 1]');
     }
-    this._currentStrokeColorSpaceKey = 'DeviceCMYK';
+    this._currentGState.strokeCSKey = 'DeviceCMYK';
     return this.addInstruction(new PDFInstruction('K', c, m, y, k));
   }
 
@@ -332,7 +334,7 @@ export class ContentStream {
     if (!isInRange(c, 0, 1) || !isInRange(m, 0, 1) || !isInRange(y, 0, 1) || !isInRange(k, 0, 1)) {
       throw new TypeError('CMYK color components must be in the range [0, 1]');
     }
-    this._currentFillColorSpaceKey = 'DeviceCMYK';
+    this._currentGState.fillCSKey = 'DeviceCMYK';
     return this.addInstruction(new PDFInstruction('k', c, m, y, k));
   }
 
@@ -356,10 +358,10 @@ export class ContentStream {
       throw new TypeError('Color components must be in the range [0, 1]');
     }
     const key = colorSpaceKey(colorSpace);
-    if (this._currentStrokeColorSpaceKey !== key && typeof colorSpace !== 'string') {
+    if (this._currentGState.strokeCSKey !== key && typeof colorSpace !== 'string') {
       this.addInstruction(new PDFInstruction('CS', colorSpace));
     }
-    this._currentStrokeColorSpaceKey = key;
+    this._currentGState.strokeCSKey = key;
     const operator = typeof colorSpace === 'string' ? STROKE_OPERATOR[colorSpace] : 'SC';
     return this.addInstruction(new PDFInstruction(operator, ...components));
   }
@@ -384,10 +386,10 @@ export class ContentStream {
       throw new TypeError('Color components must be in the range [0, 1]');
     }
     const key = colorSpaceKey(colorSpace);
-    if (this._currentFillColorSpaceKey !== key && typeof colorSpace !== 'string') {
+    if (this._currentGState.fillCSKey !== key && typeof colorSpace !== 'string') {
       this.addInstruction(new PDFInstruction('cs', colorSpace));
     }
-    this._currentFillColorSpaceKey = key;
+    this._currentGState.fillCSKey = key;
     const operator = typeof colorSpace === 'string' ? FILL_OPERATOR[colorSpace] : 'sc';
     return this.addInstruction(new PDFInstruction(operator, ...components));
   }
@@ -581,7 +583,7 @@ export class ContentStream {
       throw new Error('beginText(): text objects cannot be nested');
     }
     this._inTextObject = true;
-    this._textObjectGraphicsStateDepth = this._graphicsStateDepth;
+    this._textObjectGraphicsStateDepth = this._graphicsStateStack.length;
     return this.addInstruction(new PDFInstruction('BT'));
   }
 
@@ -594,7 +596,7 @@ export class ContentStream {
     if (!this._inTextObject) {
       throw new Error('endText(): no matching beginText()');
     }
-    if (this._graphicsStateDepth !== this._textObjectGraphicsStateDepth) {
+    if (this._graphicsStateStack.length !== this._textObjectGraphicsStateDepth) {
       throw new Error(
         'endText(): graphics state is not balanced within the text object (q/Q must not interleave with BT/ET)',
       );
@@ -808,9 +810,15 @@ export class ContentStream {
     if (this._inTextObject) {
       throw new Error('Unterminated text object: missing endText()');
     }
-    if (this._graphicsStateDepth !== 0) {
-      throw new Error(`Unbalanced graphics state: ${this._graphicsStateDepth} unclosed saveGraphicsState() call(s)`);
+    if (this._graphicsStateStack.length !== 1) {
+      throw new Error(
+        `Unbalanced graphics state: ${this._graphicsStateStack.length - 1} unclosed saveGraphicsState() call(s)`,
+      );
     }
+  }
+
+  private get _currentGState() {
+    return this._graphicsStateStack[this._graphicsStateStack.length - 1];
   }
 
   private requireTextObject(method: string): void {
