@@ -436,6 +436,139 @@ describe('PDFDocument', () => {
       expect(dataString).not.toMatch(/\/Type \/ObjStm/);
       expect(dataString).toMatch(/\/Type \/XRef/);
     });
+
+    it('does not include XMP metadata when not configured', () => {
+      const doc = new PDFDocument();
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).not.toMatch(/\/Type \/Metadata/);
+    });
+
+    it('includes XMP metadata stream when unsafeXMPMetadata is set', () => {
+      const doc = new PDFDocument();
+      const xmp = '<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF/></x:xmpmeta>';
+      doc.unsafeSetXMPMetadata(xmp);
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toMatch(/\/Type \/Metadata/);
+      expect(dataString).toMatch(/\/Subtype \/XML/);
+      expect(dataString).toContain('<x:xmpmeta');
+    });
+
+    it('stores unsafe XMP content verbatim', () => {
+      const doc = new PDFDocument();
+      const xmp = '<?xpacket begin="" ?><custom>xml content</custom><?xpacket end="w"?>';
+      doc.unsafeSetXMPMetadata(xmp);
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('<custom>xml content</custom>');
+    });
+
+    it('throws on empty XMP metadata string', () => {
+      const doc = new PDFDocument();
+
+      expect(() => doc.unsafeSetXMPMetadata('')).toThrow('XMP metadata must not be empty');
+    });
+
+    it('throws on whitespace-only XMP metadata string', () => {
+      const doc = new PDFDocument();
+
+      expect(() => doc.unsafeSetXMPMetadata('  \n  ')).toThrow('XMP metadata must not be empty');
+    });
+
+    it('uses last value when unsafeSetXMPMetadata is called multiple times', () => {
+      const doc = new PDFDocument();
+      doc.unsafeSetXMPMetadata('<first/>');
+      doc.unsafeSetXMPMetadata('<second/>');
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).not.toContain('<first/>');
+      expect(dataString).toContain('<second/>');
+    });
+
+    it('auto-generates XMP metadata when info is set', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'My Document' });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toMatch(/\/Type \/Metadata/);
+      expect(dataString).toContain('<dc:title>');
+      expect(dataString).toContain('My Document');
+    });
+
+    it('includes dc:creator in auto-generated XMP', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ author: 'Jane Doe' });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('<dc:creator>');
+      expect(dataString).toContain('Jane Doe');
+    });
+
+    it('includes xmp:CreateDate in ISO 8601 in auto-generated XMP', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ creationDate: new Date('2025-06-15T10:30:45Z') });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('<xmp:CreateDate>2025-06-15T10:30:45Z</xmp:CreateDate>');
+    });
+
+    it('includes xmp:ModifyDate in auto-generated XMP even when not set', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'Test' });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('<xmp:ModifyDate>2025-01-01T12:00:00Z</xmp:ModifyDate>');
+    });
+
+    it('does not auto-generate XMP when unsafeXMPMetadata is set', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'My Document' });
+      doc.unsafeSetXMPMetadata('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF/></x:xmpmeta>');
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).not.toContain('<dc:title>');
+      expect(dataString).toContain('<x:xmpmeta');
+    });
+
+    it('merges XMP fragments into auto-generated XMP', () => {
+      const doc = new PDFDocument();
+      doc.setInfo({ title: 'Test' });
+      doc.addXMPFragment({
+        namespaceUri: 'http://example.com/ns/',
+        prefix: 'ex',
+        unsafeInnerXML: '<ex:Custom>value</ex:Custom>',
+      });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('<dc:title>');
+      expect(dataString).toContain('<ex:Custom>value</ex:Custom>');
+      expect(dataString).toContain('xmlns:ex="http://example.com/ns/"');
+    });
+
+    it('ignores XMP fragments when unsafeXMPMetadata is set', () => {
+      const doc = new PDFDocument();
+      doc.unsafeSetXMPMetadata('<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF/></x:xmpmeta>');
+      doc.addXMPFragment({
+        namespaceUri: 'http://example.com/ns/',
+        prefix: 'ex',
+        unsafeInnerXML: '<ex:Custom>value</ex:Custom>',
+      });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).not.toContain('<ex:Custom>');
+    });
   });
 });
 

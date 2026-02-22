@@ -3,6 +3,7 @@ import type { EmbeddedFile } from './embedded-files.ts';
 import type { OutputIntent } from './output-intent.ts';
 import type { PDFPage } from './pdf-page.ts';
 import type { PDFResource } from './pdf-resource.ts';
+import type { XMPFragment } from './xmp-metadata.ts';
 
 /**
  * Supported PDF versions.
@@ -120,6 +121,8 @@ export class PDFDocument {
   private readonly _outputIntents: OutputIntent[] = [];
   private readonly _unsafeOnRenderHooks: Array<(ctx: UnsafeRenderContext) => void> = [];
   private _info: PDFDocumentInfo | undefined;
+  private _xmpFragments: XMPFragment[] | undefined;
+  private _unsafeXMPMetadata: string | undefined;
 
   /**
    * The PDF version of this document.
@@ -160,6 +163,49 @@ export class PDFDocument {
    */
   get info(): PDFDocumentInfo | undefined {
     return this._info;
+  }
+
+  /**
+   * Adds a custom XMP metadata fragment to be merged into the
+   * auto-generated XMP. Each fragment declares a namespace and provides
+   * XML content for that namespace. Fragments are only used when XMP is
+   * auto-generated from the Info dictionary; they are ignored when
+   * explicit XMP is set via `unsafeSetXMPMetadata()`.
+   */
+  addXMPFragment(fragment: XMPFragment): void {
+    (this._xmpFragments ??= []).push(fragment);
+  }
+
+  /**
+   * Returns the custom XMP fragments or `undefined` if no fragments have been added.
+   */
+  get xmpFragments(): readonly XMPFragment[] | undefined {
+    return this._xmpFragments;
+  }
+
+  /**
+   * Sets a raw XMP metadata XML string that **overrides** the library's
+   * auto-generated XMP entirely. When set, this string is used verbatim
+   * as the XMP metadata stream and XMP fragments are ignored. The caller
+   * is fully responsible for providing valid XMP XML, including
+   * consistency with the Info dictionary.
+   *
+   * Prefer `setInfo` combined with `addXMPFragment` instead. Only use
+   * this when you need complete control over the XMP output.
+   */
+  unsafeSetXMPMetadata(xmp: string): void {
+    if (!xmp.trim()) {
+      throw new Error('XMP metadata must not be empty');
+    }
+    this._unsafeXMPMetadata = xmp;
+  }
+
+  /**
+   * Returns the raw XMP metadata XML string set via
+   * `unsafeSetXMPMetadata`, or `undefined` if not set.
+   */
+  get unsafeXMPMetadata(): string | undefined {
+    return this._unsafeXMPMetadata;
   }
 
   /**

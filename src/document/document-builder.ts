@@ -16,6 +16,7 @@ import { PDFContext } from './pdf-context.ts';
 import type { PDFDocument, UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
 import type { PDFResource } from './pdf-resource.ts';
 import { PDFXRefSection } from './pdf-x-ref-section.ts';
+import { generateXMP, registerXMPMetadata } from './xmp-metadata.ts';
 
 /**
  * Manages the construction and serialization of a PDF document.
@@ -76,6 +77,11 @@ export class DocumentBuilder {
       } catch (error) {
         throw new Error(`Error in onRender hook`, { cause: error });
       }
+    }
+
+    const xmpString = this.resolveXMPMetadata();
+    if (xmpString) {
+      registerXMPMetadata(xmpString, this);
     }
 
     const infoRef = this.registerInfoDict();
@@ -248,6 +254,16 @@ export class DocumentBuilder {
     writer.appendString('startxref\n');
     writer.appendString(`${xrefOffset}\n`);
     writer.appendString('%%EOF\n');
+  }
+
+  private resolveXMPMetadata(): string | undefined {
+    if (this.doc.unsafeXMPMetadata) {
+      return this.doc.unsafeXMPMetadata;
+    }
+    if (this.doc.info) {
+      return generateXMP(this.doc.info, this.doc.xmpFragments);
+    }
+    return undefined;
   }
 
   private registerInfoDict(): PDFRef | undefined {

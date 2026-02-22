@@ -41,7 +41,7 @@ await writeFile('output.pdf', doc.write());
 - **Graphics** — Lines, rectangles, Bézier curves, fill/stroke, clipping paths
 - **Colors** — RGB, grayscale, and CMYK color spaces
 - **Graphics state** — Opacity, blend modes, line styles, transformations
-- **Document metadata** — Title, author, dates, and custom fields
+- **Document metadata** — Title, author, dates, and XMP metadata with custom fragments
 - **File attachments** — Embed arbitrary files in the PDF
 - **Navigation** — Clickable links and named destinations
 - **Compression** — Deflate compression, object streams, and cross-reference streams
@@ -106,6 +106,17 @@ doc.setInfo({
   title: 'My Document',
   author: 'Jane Doe',
   creationDate: new Date(),
+});
+```
+
+XMP metadata is generated automatically from the Info dictionary. To add
+custom XMP properties, use `addXMPFragment()`:
+
+```ts
+doc.addXMPFragment({
+  namespaceUri: 'http://ns.adobe.com/pdfx/1.3/',
+  prefix: 'pdfx',
+  unsafeInnerXML: '<pdfx:Company>Acme Corp</pdfx:Company>',
 });
 ```
 

@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+**Support for XMP metadata**
+
+- An XMP metadata packet is now included in the PDF, with data derived
+  from Info dictionary fields (Dublin Core, XMP Basic, Adobe PDF
+  namespaces).
+- The `addXMPFragment()` method on `PDFDocument` can be used to add
+  custom content to the XMP metadata packet. Likewise, a method
+  `unsafeSetXMPMetadata()` is provided for overriding the entire XMP
+  metadata packet with custom XML content.
+
+**Support for ICC color profiles**
+
+- The `ICCColorSpace` class represents embedded ICC profiles. ICC color
+  spaces can now be added to images, used for text and graphics, and
+  used as output intents. Like other resources, they are deduplicated
+  and added to the document's resource dictionary during rendering.
+- The `ColorSpace` type represents a PDF color space, either a device
+  color space (DeviceRGB, DeviceGray, DeviceCMYK) or an ICC color space.
+- The `Color` type represents a color in a specific color space.
+- The `setFillColor()` and `setStrokeColor()` methods on `ContentStream`
+  can now accept a `Color` object, allowing the use of ICC color spaces
+  for text and graphics.
+- The `colorSpace` property on `PDFImage` can be set to a `ColorSpace`
+  object, allowing the use of ICC color spaces for images.
+- The `addOutputIntent()` method on `PDFDocument` can be used to add
+  output intents.
+
 ## 0.1.0 - 2026-01-14
 
 First published version.
