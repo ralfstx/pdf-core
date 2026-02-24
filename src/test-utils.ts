@@ -76,6 +76,121 @@ export function createTestJpeg(width: number, height: number, components: 1 | 3 
   return new Uint8Array(bytes);
 }
 
+/**
+ * Creates a fake ICC profile with a recognizable byte pattern for testing.
+ * This is not a valid ICC profile, but serves to verify that the raw bytes
+ * are correctly extracted and passed through.
+ */
+export function createTestICCProfile(numComponents: 1 | 3 | 4 = 3): Uint8Array {
+  // A minimal recognizable pattern: header bytes + component marker
+  const profile = new Uint8Array(128);
+  // ICC profile header signature at offset 36-39: 'acsp'
+  profile[36] = 0x61; // 'a'
+  profile[37] = 0x63; // 'c'
+  profile[38] = 0x73; // 's'
+  profile[39] = 0x70; // 'p'
+  // Store numComponents at a known offset for test verification
+  profile[16] = numComponents;
+  // Fill rest with a recognizable pattern
+  for (let i = 0; i < 16; i++) {
+    profile[i] = i + 1;
+  }
+  return profile;
+}
+
+/**
+ * Creates minimal JPEG data with an embedded ICC profile in APP2 markers.
+ */
+export function createTestJpegWithICC(
+  width: number,
+  height: number,
+  components: 1 | 3 | 4 = 3,
+  iccProfile?: Uint8Array,
+): Uint8Array {
+  const profile = iccProfile ?? createTestICCProfile(components);
+  const bytes: number[] = [];
+
+  // SOI (Start of Image)
+  bytes.push(0xff, 0xd8);
+
+  // APP2 marker with ICC profile
+  // Signature: "ICC_PROFILE\0" (12 bytes) + seq number (1) + total (1) + profile data
+  const iccSignature = [0x49, 0x43, 0x43, 0x5f, 0x50, 0x52, 0x4f, 0x46, 0x49, 0x4c, 0x45, 0x00];
+  const segmentDataLength = iccSignature.length + 2 + profile.length; // signature + seq + count + profile
+  const segmentLength = segmentDataLength + 2; // + 2 for length field itself
+  bytes.push(0xff, 0xe2); // APP2 marker
+  bytes.push((segmentLength >> 8) & 0xff, segmentLength & 0xff);
+  bytes.push(...iccSignature);
+  bytes.push(1); // Sequence number (1-based)
+  bytes.push(1); // Total number of segments
+  for (let i = 0; i < profile.length; i++) {
+    bytes.push(profile[i]);
+  }
+
+  // SOF0 (Start of Frame - Baseline DCT)
+  bytes.push(0xff, 0xc0);
+  const sofLength = 8 + components * 3;
+  bytes.push((sofLength >> 8) & 0xff, sofLength & 0xff);
+  bytes.push(0x08); // Bits per component (8)
+  bytes.push((height >> 8) & 0xff, height & 0xff);
+  bytes.push((width >> 8) & 0xff, width & 0xff);
+  bytes.push(components);
+
+  for (let i = 1; i <= components; i++) {
+    bytes.push(i);
+    bytes.push(0x11);
+    bytes.push(0x00);
+  }
+
+  // EOI (End of Image)
+  bytes.push(0xff, 0xd9);
+
+  return new Uint8Array(bytes);
+}
+
+/**
+ * Creates minimal PNG data with an embedded ICC profile in an iCCP chunk.
+ */
+export function createTestPngWithICC(
+  width: number,
+  height: number,
+  colorType: PngColorType = PNG_COLOR_RGB,
+  iccProfile?: Uint8Array,
+): Uint8Array {
+  const numComponents = colorType === PNG_COLOR_GRAYSCALE || colorType === PNG_COLOR_GRAYSCALE_ALPHA ? 1 : 3;
+  const profile = iccProfile ?? createTestICCProfile(numComponents);
+  const chunks: Uint8Array[] = [];
+
+  // PNG signature
+  chunks.push(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+
+  // IHDR chunk
+  chunks.push(createIHDRChunk(width, height, 8, colorType));
+
+  // iCCP chunk: profile name (null-terminated) + compression method + zlib-compressed profile
+  const profileName = new Uint8Array([0x70, 0x00]); // "p\0" (1-char name + null terminator)
+  const compressionMethod = new Uint8Array([0x00]); // deflate
+  const compressedProfile = deflate(profile);
+  const iccpData = new Uint8Array(profileName.length + compressionMethod.length + compressedProfile.length);
+  iccpData.set(profileName, 0);
+  iccpData.set(compressionMethod, profileName.length);
+  iccpData.set(compressedProfile, profileName.length + compressionMethod.length);
+  chunks.push(createChunk('iCCP', iccpData));
+
+  // PLTE chunk (required for palette color type)
+  if (colorType === PNG_COLOR_PALETTE) {
+    chunks.push(createPLTEChunk());
+  }
+
+  // IDAT chunk
+  chunks.push(createIDATChunk(width, height, colorType, 8));
+
+  // IEND chunk
+  chunks.push(createIENDChunk());
+
+  return concatenateChunks(chunks);
+}
+
 /** PNG color type constants */
 export const PNG_COLOR_GRAYSCALE = 0;
 export const PNG_COLOR_RGB = 2;

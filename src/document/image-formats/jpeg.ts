@@ -1,13 +1,14 @@
-import type { DeviceColorSpace } from '../colors.ts';
-
 /**
  * Information extracted from a JPEG header.
  */
 export type JpegInfo = {
   width: number;
   height: number;
-  colorSpace: DeviceColorSpace;
+  /** Number of color components: 1 (grayscale), 3 (RGB), or 4 (CMYK). */
+  numComponents: 1 | 3 | 4;
   bitsPerComponent: number;
+  /** Raw ICC profile data extracted from APP2 markers, if present. */
+  iccProfile?: Uint8Array;
 };
 
 /**
@@ -25,6 +26,9 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
   }
 
   let offset = 2;
+  let sofInfo: { width: number; height: number; numComponents: 1 | 3 | 4; bitsPerComponent: number } | undefined;
+  const iccSegments: Map<number, Uint8Array> = new Map();
+  let iccSegmentCount = 0;
 
   while (offset < view.byteLength - 1) {
     // Find marker (0xFF followed by non-zero byte)
@@ -84,23 +88,82 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
       const width = view.getUint16(offset + 5);
       const numComponents = view.getUint8(offset + 7);
 
-      let colorSpace: DeviceColorSpace;
-      if (numComponents === 1) {
-        colorSpace = 'DeviceGray';
-      } else if (numComponents === 3) {
-        colorSpace = 'DeviceRGB';
-      } else if (numComponents === 4) {
-        colorSpace = 'DeviceCMYK';
-      } else {
+      if (numComponents !== 1 && numComponents !== 3 && numComponents !== 4) {
         throw new Error(`Unsupported JPEG color components: ${numComponents}`);
       }
 
-      return { width, height, colorSpace, bitsPerComponent };
+      sofInfo = { width, height, numComponents, bitsPerComponent };
+    }
+
+    // Check for APP2 marker (0xE2) containing ICC profile data.
+    // ICC profiles in JPEG use the signature "ICC_PROFILE\0" followed by
+    // a sequence number and total count, allowing profiles larger than
+    // 64KB to be split across multiple APP2 segments.
+    if (marker === 0xe2 && segmentLength >= 16) {
+      const ICC_SIGNATURE = [0x49, 0x43, 0x43, 0x5f, 0x50, 0x52, 0x4f, 0x46, 0x49, 0x4c, 0x45, 0x00];
+      let isICC = true;
+      for (let i = 0; i < ICC_SIGNATURE.length; i++) {
+        if (view.getUint8(offset + 2 + i) !== ICC_SIGNATURE[i]) {
+          isICC = false;
+          break;
+        }
+      }
+      if (isICC) {
+        const seqNumber = view.getUint8(offset + 14);
+        const totalSegments = view.getUint8(offset + 15);
+        iccSegmentCount = totalSegments;
+        // Profile data starts after length (2) + signature (12) + seqNumber (1) + count (1)
+        const profileData = new Uint8Array(data.buffer, data.byteOffset + offset + 16, segmentLength - 16);
+        iccSegments.set(seqNumber, profileData);
+      }
+    }
+
+    // SOS (Start of Scan) marks the beginning of compressed image data.
+    // No more metadata segments will follow, so stop scanning.
+    if (marker === 0xda) {
+      break;
     }
 
     // Skip to next segment
     offset += segmentLength;
   }
 
-  throw new Error('Invalid JPEG: SOF marker not found');
+  if (!sofInfo) {
+    throw new Error('Invalid JPEG: SOF marker not found');
+  }
+
+  const iccProfile = assembleICCProfile(iccSegments, iccSegmentCount);
+  return { ...sofInfo, iccProfile };
+}
+
+/**
+ * Assembles ICC profile data from potentially multiple APP2 segments.
+ * Returns undefined if no ICC segments were found.
+ */
+function assembleICCProfile(
+  segments: Map<number, Uint8Array>,
+  totalSegments: number,
+): Uint8Array | undefined {
+  if (segments.size === 0) return undefined;
+
+  // Single segment (common case)
+  if (totalSegments === 1) {
+    return new Uint8Array(segments.get(1)!);
+  }
+
+  // Multiple segments — concatenate in order
+  const parts: Uint8Array[] = [];
+  for (let i = 1; i <= totalSegments; i++) {
+    const part = segments.get(i);
+    if (!part) return undefined; // incomplete profile, skip
+    parts.push(part);
+  }
+  const totalLength = parts.reduce((sum, p) => sum + p.length, 0);
+  const result = new Uint8Array(totalLength);
+  let writeOffset = 0;
+  for (const part of parts) {
+    result.set(part, writeOffset);
+    writeOffset += part.length;
+  }
+  return result;
 }

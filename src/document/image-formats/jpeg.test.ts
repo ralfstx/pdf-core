@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTestJpeg } from '../../test-utils.ts';
+import { createTestICCProfile, createTestJpeg, createTestJpegWithICC } from '../../test-utils.ts';
 import { parseJpeg } from './jpeg.ts';
 
 describe('parseJpeg', () => {
@@ -13,28 +13,28 @@ describe('parseJpeg', () => {
     expect(info.height).toBe(480);
   });
 
-  it('detects RGB color space for 3-component JPEG', () => {
+  it('detects 3 components for RGB JPEG', () => {
     const jpeg = createTestJpeg(100, 100, 3);
 
     const info = parseJpeg(jpeg);
 
-    expect(info.colorSpace).toBe('DeviceRGB');
+    expect(info.numComponents).toBe(3);
   });
 
-  it('detects grayscale color space for 1-component JPEG', () => {
+  it('detects 1 component for grayscale JPEG', () => {
     const jpeg = createTestJpeg(100, 100, 1);
 
     const info = parseJpeg(jpeg);
 
-    expect(info.colorSpace).toBe('DeviceGray');
+    expect(info.numComponents).toBe(1);
   });
 
-  it('detects CMYK color space for 4-component JPEG', () => {
+  it('detects 4 components for CMYK JPEG', () => {
     const jpeg = createTestJpeg(100, 100, 4);
 
     const info = parseJpeg(jpeg);
 
-    expect(info.colorSpace).toBe('DeviceCMYK');
+    expect(info.numComponents).toBe(4);
   });
 
   it('extracts bits per component', () => {
@@ -101,6 +101,43 @@ describe('parseJpeg', () => {
 
     expect(info.width).toBe(100);
     expect(info.height).toBe(100);
+  });
+
+  it('extracts ICC profile from APP2 marker', () => {
+    const profile = createTestICCProfile(3);
+    const jpeg = createTestJpegWithICC(100, 100, 3, profile);
+
+    const info = parseJpeg(jpeg);
+
+    expect(info.iccProfile).toEqual(profile);
+  });
+
+  it('returns no ICC profile for JPEG without APP2 marker', () => {
+    const jpeg = createTestJpeg(100, 100);
+
+    const info = parseJpeg(jpeg);
+
+    expect(info.iccProfile).toBeUndefined();
+  });
+
+  it('extracts ICC profile for grayscale JPEG', () => {
+    const profile = createTestICCProfile(1);
+    const jpeg = createTestJpegWithICC(100, 100, 1, profile);
+
+    const info = parseJpeg(jpeg);
+
+    expect(info.iccProfile).toEqual(profile);
+    expect(info.numComponents).toBe(1);
+  });
+
+  it('extracts ICC profile for CMYK JPEG', () => {
+    const profile = createTestICCProfile(4);
+    const jpeg = createTestJpegWithICC(100, 100, 4, profile);
+
+    const info = parseJpeg(jpeg);
+
+    expect(info.iccProfile).toEqual(profile);
+    expect(info.numComponents).toBe(4);
   });
 
   it('throws for unsupported number of color components', () => {

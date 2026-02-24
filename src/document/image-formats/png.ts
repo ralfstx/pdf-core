@@ -1,18 +1,18 @@
 import { deflate, inflate } from 'pako';
 
-import type { DeviceColorSpace } from '../colors.ts';
-
 /**
  * Information extracted from a PNG file.
  */
 export type PngInfo = {
   width: number;
   height: number;
-  colorSpace: DeviceColorSpace;
+  /** Number of color components: 1 (grayscale) or 3 (RGB). */
+  numComponents: 1 | 3;
   bitsPerComponent: number;
-  colors: number;
   imageData: Uint8Array;
   alphaData?: Uint8Array;
+  /** Raw ICC profile data extracted from the iCCP chunk, if present. */
+  iccProfile?: Uint8Array;
 };
 
 /** PNG color types */
@@ -53,6 +53,7 @@ export function parsePng(data: Uint8Array): PngInfo {
   let hasIHDR = false;
   const idatChunks: Uint8Array[] = [];
   let palette: Uint8Array | undefined;
+  let iccProfile: Uint8Array | undefined;
 
   // Parse chunks
   while (offset < view.byteLength) {
@@ -97,6 +98,14 @@ export function parsePng(data: Uint8Array): PngInfo {
       hasIHDR = true;
     } else if (type === 'PLTE') {
       palette = new Uint8Array(chunkData);
+    } else if (type === 'iCCP') {
+      // iCCP chunk: profile name (null-terminated), compression method (1 byte),
+      // followed by zlib-compressed ICC profile data
+      let nameEnd = 0;
+      while (nameEnd < chunkData.length && chunkData[nameEnd] !== 0) nameEnd++;
+      // Skip profile name + null terminator + compression method byte
+      const compressedProfile = chunkData.subarray(nameEnd + 2);
+      iccProfile = inflate(compressedProfile);
     } else if (type === 'IDAT') {
       idatChunks.push(new Uint8Array(chunkData));
     } else if (type === 'IEND') {
@@ -117,7 +126,11 @@ export function parsePng(data: Uint8Array): PngInfo {
   const decompressedData = inflate(compressedData);
 
   // Process based on color type
-  return processPixelData(width, height, bitDepth, colorType, decompressedData, palette);
+  const info = processPixelData(width, height, bitDepth, colorType, decompressedData, palette);
+  if (iccProfile) {
+    info.iccProfile = iccProfile;
+  }
+  return info;
 }
 
 /**
@@ -146,41 +159,35 @@ function processPixelData(
   decompressedData: Uint8Array,
   palette?: Uint8Array,
 ): PngInfo {
-  // Determine bytes per pixel and color space
+  // Determine bytes per pixel and number of color components
   let bytesPerPixel: number;
-  let colorSpace: DeviceColorSpace;
-  let colors: number;
+  let numComponents: 1 | 3;
   let hasAlpha = false;
 
   switch (colorType) {
     case PNG_COLOR_TYPE_GRAYSCALE:
       bytesPerPixel = Math.ceil(bitDepth / 8);
-      colorSpace = 'DeviceGray';
-      colors = 1;
+      numComponents = 1;
       break;
     case PNG_COLOR_TYPE_RGB:
       bytesPerPixel = 3 * Math.ceil(bitDepth / 8);
-      colorSpace = 'DeviceRGB';
-      colors = 3;
+      numComponents = 3;
       break;
     case PNG_COLOR_TYPE_PALETTE:
       if (!palette) {
         throw new Error('Invalid PNG: palette required for indexed color');
       }
       bytesPerPixel = 1; // Index into palette
-      colorSpace = 'DeviceRGB'; // Will expand palette
-      colors = 3;
+      numComponents = 3; // Will expand palette to RGB
       break;
     case PNG_COLOR_TYPE_GRAYSCALE_ALPHA:
       bytesPerPixel = 2 * Math.ceil(bitDepth / 8);
-      colorSpace = 'DeviceGray';
-      colors = 1;
+      numComponents = 1;
       hasAlpha = true;
       break;
     case PNG_COLOR_TYPE_RGBA:
       bytesPerPixel = 4 * Math.ceil(bitDepth / 8);
-      colorSpace = 'DeviceRGB';
-      colors = 3;
+      numComponents = 3;
       hasAlpha = true;
       break;
     default:
@@ -206,7 +213,7 @@ function processPixelData(
 
   // Separate alpha channel if present
   if (hasAlpha) {
-    return separateAlphaChannel(width, height, bitDepth, colorType, colorSpace, colors, unfilteredData);
+    return separateAlphaChannel(width, height, bitDepth, colorType, numComponents, unfilteredData);
   }
 
   // Add filter bytes and compress for PDF
@@ -216,9 +223,8 @@ function processPixelData(
   return {
     width,
     height,
-    colorSpace,
+    numComponents,
     bitsPerComponent: bitDepth,
-    colors,
     imageData,
   };
 }
@@ -348,9 +354,8 @@ function processPaletteImage(
   return {
     width,
     height,
-    colorSpace: 'DeviceRGB',
+    numComponents: 3,
     bitsPerComponent: 8,
-    colors: 3,
     imageData: deflate(imageData),
   };
 }
@@ -377,8 +382,7 @@ function separateAlphaChannel(
   height: number,
   bitDepth: number,
   colorType: number,
-  colorSpace: DeviceColorSpace,
-  colors: number,
+  numComponents: 1 | 3,
   pixelData: Uint8Array,
 ): PngInfo {
   const bytesPerComponent = Math.ceil(bitDepth / 8);
@@ -431,9 +435,8 @@ function separateAlphaChannel(
   return {
     width,
     height,
-    colorSpace,
+    numComponents,
     bitsPerComponent: bitDepth,
-    colors,
     imageData: deflate(imageData),
     alphaData: deflate(alphaData),
   };

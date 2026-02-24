@@ -39,6 +39,13 @@ function isInRange(value: number, min: number, max: number): boolean {
   return Number.isFinite(value) && value >= min && value <= max;
 }
 
+export function deviceColorSpaceFrom(numComponents: 1 | 3 | 4): DeviceColorSpace {
+  if (numComponents === 1) return 'DeviceGray';
+  if (numComponents === 3) return 'DeviceRGB';
+  if (numComponents === 4) return 'DeviceCMYK';
+  throw new Error(`Unsupported number of color components: ${numComponents as number}`);
+}
+
 export function getNumComponents(colorSpace: ColorSpace): number {
   if (colorSpace === 'DeviceGray') return 1;
   if (colorSpace === 'DeviceRGB') return 3;

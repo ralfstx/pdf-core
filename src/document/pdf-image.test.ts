@@ -6,7 +6,15 @@ import { PDFName } from '../core/pdf-name.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
-import { createTestJpeg, createTestPng, PNG_COLOR_RGB, PNG_COLOR_RGBA } from '../test-utils.ts';
+import {
+  createTestICCProfile,
+  createTestJpeg,
+  createTestJpegWithICC,
+  createTestPng,
+  createTestPngWithICC,
+  PNG_COLOR_RGB,
+  PNG_COLOR_RGBA,
+} from '../test-utils.ts';
 import { DocumentBuilder } from './document-builder.ts';
 import { ICCColorSpace } from './icc-color-space.ts';
 import { PageBuilder } from './page-builder.ts';
@@ -274,6 +282,99 @@ describe('PDFImage', () => {
     });
   });
 
+  describe('embedded ICC profile', () => {
+    it('fromJpeg auto-detects ICC profile from image data', () => {
+      const profile = createTestICCProfile(3);
+      const jpeg = createTestJpegWithICC(100, 100, 3, profile);
+
+      const image = PDFImage.fromJpeg(jpeg);
+
+      expect(image.colorSpace).toBeInstanceOf(ICCColorSpace);
+      expect((image.colorSpace as ICCColorSpace).numComponents).toBe(3);
+    });
+
+    it('fromPng auto-detects ICC profile from image data', () => {
+      const profile = createTestICCProfile(3);
+      const png = createTestPngWithICC(10, 10, PNG_COLOR_RGB, profile);
+
+      const image = PDFImage.fromPng(png);
+
+      expect(image.colorSpace).toBeInstanceOf(ICCColorSpace);
+      expect((image.colorSpace as ICCColorSpace).numComponents).toBe(3);
+    });
+
+    it('explicit colorSpace option takes precedence over embedded profile', () => {
+      const embeddedProfile = createTestICCProfile(3);
+      const explicitProfile = new Uint8Array([1, 2, 3, 4, 5]);
+      const explicitIcc = ICCColorSpace.of({ data: explicitProfile, numComponents: 3 });
+      const jpeg = createTestJpegWithICC(100, 100, 3, embeddedProfile);
+
+      const image = PDFImage.fromJpeg(jpeg, { colorSpace: explicitIcc });
+
+      expect(image.colorSpace).toBe(explicitIcc);
+    });
+
+    it('fromJpeg uses device color space when no ICC profile is present', () => {
+      const jpeg = createTestJpeg(100, 100, 3);
+
+      const image = PDFImage.fromJpeg(jpeg);
+
+      expect(image.colorSpace).toBe('DeviceRGB');
+    });
+
+    it('fromPng uses device color space when no ICC profile is present', () => {
+      const png = createTestPng(10, 10, PNG_COLOR_RGB);
+
+      const image = PDFImage.fromPng(png);
+
+      expect(image.colorSpace).toBe('DeviceRGB');
+    });
+
+    it('fromJpeg ignores embedded profile when ignoreEmbeddedProfile is true', () => {
+      const profile = createTestICCProfile(3);
+      const jpeg = createTestJpegWithICC(100, 100, 3, profile);
+
+      const image = PDFImage.fromJpeg(jpeg, { ignoreEmbeddedProfile: true });
+
+      expect(image.colorSpace).toBe('DeviceRGB');
+    });
+
+    it('fromPng ignores embedded profile when ignoreEmbeddedProfile is true', () => {
+      const profile = createTestICCProfile(3);
+      const png = createTestPngWithICC(10, 10, PNG_COLOR_RGB, profile);
+
+      const image = PDFImage.fromPng(png, { ignoreEmbeddedProfile: true });
+
+      expect(image.colorSpace).toBe('DeviceRGB');
+    });
+
+    it('explicit colorSpace takes precedence even with ignoreEmbeddedProfile', () => {
+      const embeddedProfile = createTestICCProfile(3);
+      const explicitProfile = new Uint8Array([1, 2, 3, 4, 5]);
+      const explicitIcc = ICCColorSpace.of({ data: explicitProfile, numComponents: 3 });
+      const jpeg = createTestJpegWithICC(100, 100, 3, embeddedProfile);
+
+      const image = PDFImage.fromJpeg(jpeg, { colorSpace: explicitIcc, ignoreEmbeddedProfile: true });
+
+      expect(image.colorSpace).toBe(explicitIcc);
+    });
+
+    it('registers embedded ICC profile as ICCBased color space in PDF', () => {
+      const context = new PDFContext();
+      const profile = createTestICCProfile(3);
+      const jpeg = createTestJpegWithICC(100, 100, 3, profile);
+      const image = PDFImage.fromJpeg(jpeg);
+
+      const ref = image.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const csRef = stream.dict.get('ColorSpace') as PDFRef;
+      expect(csRef).toBeInstanceOf(PDFRef);
+      const csArray = context.getObject(csRef) as PDFArray;
+      expect(csArray.at(0)).toEqual(PDFName.of('ICCBased'));
+    });
+  });
+
   describe('ICC color space', () => {
     const sampleProfile = new Uint8Array([1, 2, 3, 4, 5]);
 
@@ -291,7 +392,7 @@ describe('PDFImage', () => {
       const icc = ICCColorSpace.of({ data: sampleProfile, numComponents: 4 });
 
       expect(() => PDFImage.fromJpeg(jpeg, { colorSpace: icc })).toThrow(
-        'ICC profile has 4 components, but image uses DeviceRGB (3 components)',
+        'ICC profile has 4 components, but image has 3',
       );
     });
 

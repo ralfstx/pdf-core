@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  createTestICCProfile,
   createTestPng,
+  createTestPngWithICC,
   PNG_COLOR_GRAYSCALE,
   PNG_COLOR_GRAYSCALE_ALPHA,
   PNG_COLOR_PALETTE,
@@ -39,31 +41,28 @@ describe('parsePng', () => {
   });
 
   describe('color types', () => {
-    it('detects grayscale color space', () => {
+    it('detects 1 component for grayscale', () => {
       const png = createTestPng(100, 100, PNG_COLOR_GRAYSCALE);
 
       const info = parsePng(png);
 
-      expect(info.colorSpace).toBe('DeviceGray');
-      expect(info.colors).toBe(1);
+      expect(info.numComponents).toBe(1);
     });
 
-    it('detects RGB color space', () => {
+    it('detects 3 components for RGB', () => {
       const png = createTestPng(100, 100, PNG_COLOR_RGB);
 
       const info = parsePng(png);
 
-      expect(info.colorSpace).toBe('DeviceRGB');
-      expect(info.colors).toBe(3);
+      expect(info.numComponents).toBe(3);
     });
 
-    it('converts palette PNG to RGB', () => {
+    it('converts palette PNG to 3 components', () => {
       const png = createTestPng(100, 100, PNG_COLOR_PALETTE);
 
       const info = parsePng(png);
 
-      expect(info.colorSpace).toBe('DeviceRGB');
-      expect(info.colors).toBe(3);
+      expect(info.numComponents).toBe(3);
     });
 
     it('handles grayscale with alpha', () => {
@@ -71,8 +70,7 @@ describe('parsePng', () => {
 
       const info = parsePng(png);
 
-      expect(info.colorSpace).toBe('DeviceGray');
-      expect(info.colors).toBe(1);
+      expect(info.numComponents).toBe(1);
       expect(info.alphaData).toBeDefined();
     });
 
@@ -81,8 +79,7 @@ describe('parsePng', () => {
 
       const info = parsePng(png);
 
-      expect(info.colorSpace).toBe('DeviceRGB');
-      expect(info.colors).toBe(3);
+      expect(info.numComponents).toBe(3);
       expect(info.alphaData).toBeDefined();
     });
   });
@@ -120,6 +117,35 @@ describe('parsePng', () => {
       const info = parsePng(png);
 
       expect(info.alphaData).toBeUndefined();
+    });
+  });
+
+  describe('ICC profile', () => {
+    it('extracts ICC profile from iCCP chunk', () => {
+      const profile = createTestICCProfile(3);
+      const png = createTestPngWithICC(10, 10, PNG_COLOR_RGB, profile);
+
+      const info = parsePng(png);
+
+      expect(info.iccProfile).toEqual(profile);
+    });
+
+    it('returns no ICC profile for PNG without iCCP chunk', () => {
+      const png = createTestPng(10, 10, PNG_COLOR_RGB);
+
+      const info = parsePng(png);
+
+      expect(info.iccProfile).toBeUndefined();
+    });
+
+    it('extracts ICC profile for grayscale PNG', () => {
+      const profile = createTestICCProfile(1);
+      const png = createTestPngWithICC(10, 10, PNG_COLOR_GRAYSCALE, profile);
+
+      const info = parsePng(png);
+
+      expect(info.iccProfile).toEqual(profile);
+      expect(info.numComponents).toBe(1);
     });
   });
 
