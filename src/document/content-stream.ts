@@ -835,10 +835,6 @@ export class ContentStream {
   }
 }
 
-function isInRange(value: number, min: number, max: number): boolean {
-  return Number.isFinite(value) && typeof value === 'number' && value >= min && value <= max;
-}
-
 const STROKE_OPERATOR: Record<DeviceColorSpace, string> = {
   DeviceGray: 'G',
   DeviceRGB: 'RG',

@@ -140,10 +140,7 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
  * Assembles ICC profile data from potentially multiple APP2 segments.
  * Returns undefined if no ICC segments were found.
  */
-function assembleICCProfile(
-  segments: Map<number, Uint8Array>,
-  totalSegments: number,
-): Uint8Array | undefined {
+function assembleICCProfile(segments: Map<number, Uint8Array>, totalSegments: number): Uint8Array | undefined {
   if (segments.size === 0) return undefined;
 
   // Single segment (common case)

@@ -44,6 +44,12 @@ export type PDFDocumentOptions = {
    * Metadata for the document.
    */
   info?: PDFDocumentInfo;
+  /**
+   * The natural language of the document text, as an IETF BCP 47 language
+   * tag (e.g. `'en-US'`, `'de'`, `'fr-CA'`). Sets the `/Lang` entry in the
+   * document catalog.
+   */
+  lang?: string;
 };
 
 /**
@@ -130,10 +136,18 @@ export class PDFDocument {
   readonly version: PDFVersion;
 
   /**
+   * The natural language of the document text, as a language tag
+   * (e.g. `'en-US'`, `'de'`, `'fr-CA'`). Sets the `/Lang` entry in
+   * the document catalog.
+   */
+  readonly lang: string | undefined;
+
+  /**
    * Creates a new PDFDocument.
    */
   constructor(options?: PDFDocumentOptions) {
     this.version = options?.version ?? '1.7';
+    this.lang = options?.lang;
     this._info = options?.info ? { ...options.info } : undefined;
   }
 

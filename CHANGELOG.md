@@ -4,6 +4,12 @@
 
 ### Added
 
+**Document language support**
+
+- The `lang` property in the `PDFDocument` constructor options can be
+  used to specify the document's natural language. If present, it sets
+  the `Lang` entry in the document catalog.
+
 **Support for XMP metadata**
 
 - An XMP metadata packet is now included in the PDF, with data derived

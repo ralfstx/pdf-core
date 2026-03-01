@@ -59,6 +59,10 @@ export class DocumentBuilder {
     this.written = true;
     this.registerPages(opts);
 
+    if (this.doc.lang) {
+      this.catalog.set('Lang', PDFString.of(this.doc.lang));
+    }
+
     for (const file of this.doc.embeddedFiles) {
       embedFile(file, this);
     }

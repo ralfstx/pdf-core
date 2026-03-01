@@ -341,9 +341,9 @@ describe('generateXMP', () => {
     });
 
     it('throws on empty namespaceUri', () => {
-      expect(() =>
-        generateXMP({}, [{ namespaceUri: '', prefix: 'ex', unsafeInnerXML: '<ex:Foo>x</ex:Foo>' }]),
-      ).toThrow(/namespaceUri must not be empty/);
+      expect(() => generateXMP({}, [{ namespaceUri: '', prefix: 'ex', unsafeInnerXML: '<ex:Foo>x</ex:Foo>' }])).toThrow(
+        /namespaceUri must not be empty/,
+      );
     });
 
     it('throws on empty unsafeInnerXML', () => {

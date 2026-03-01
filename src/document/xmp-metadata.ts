@@ -175,4 +175,3 @@ function validateFragment(fragment: XMPFragment): void {
     throw new Error('XMP fragment unsafeInnerXML must not be empty');
   }
 }
-

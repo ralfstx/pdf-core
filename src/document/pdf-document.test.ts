@@ -80,6 +80,20 @@ describe('PDFDocument', () => {
     });
   });
 
+  describe('lang', () => {
+    it('sets lang via constructor options', () => {
+      const doc = new PDFDocument({ lang: 'en-US' });
+
+      expect(doc.lang).toBe('en-US');
+    });
+
+    it('returns undefined when lang is not set', () => {
+      const doc = new PDFDocument();
+
+      expect(doc.lang).toBeUndefined();
+    });
+  });
+
   describe('write', () => {
     beforeEach(() => {
       // Mock Date to return a fixed timestamp for predictable CreationDate/ModDate
@@ -166,6 +180,30 @@ describe('PDFDocument', () => {
       expect(dataString).toMatch(/\/Count 1/);
       expect(dataString).toMatch(/\/Type \/Page/);
       expect(dataString).toMatch(/\/MediaBox \[0 0 200 300\]/);
+    });
+
+    it('does not include /Lang when lang is not set', () => {
+      const doc = new PDFDocument();
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).not.toMatch(/\/Lang/);
+    });
+
+    it('includes /Lang in catalog when set via constructor', () => {
+      const doc = new PDFDocument({ lang: 'en-US' });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('/Lang (en-US)');
+    });
+
+    it('includes /Lang in catalog when set via property', () => {
+      const doc = new PDFDocument({ lang: 'fr-CA' });
+
+      const dataString = toString(doc.write(traditionalFormat));
+
+      expect(dataString).toContain('/Lang (fr-CA)');
     });
 
     it('does not include Info dict when no info is set', () => {
