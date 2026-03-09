@@ -30,7 +30,7 @@ export async function main(): Promise<void> {
   const resources: Resources = {
     fonts: {
       Helvetica: new PDFStandardFont('Helvetica'),
-      DejaVuSans: new PDFEmbeddedFont(await readFile(join('fonts', 'dejavu', 'DejaVuSans-Oblique.ttf'))),
+      Gentium: new PDFEmbeddedFont(await readFile(join('fonts', 'gentium', 'Gentium-Italic.ttf'))),
     },
     images: {
       liberty: PDFImage.fromJpeg(await readFile(join('images', 'liberty.jpg'))),
@@ -90,13 +90,13 @@ function createContents(page: PDFPage, name: string, resources: Resources): void
 
   // Embedded font without OpenType features - no ligatures (notice "ffi" in "Difficult")
   c.moveTextPosition(0, -50);
-  c.setFontAndSize(fonts.DejaVuSans, 18);
-  const glyphRun2 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { defaultFeatures: false });
+  c.setFontAndSize(fonts.Gentium, 18);
+  const glyphRun2 = fonts.Gentium.shapeText('AVATAR, Difficult Waffle Toffee.', { defaultFeatures: false });
   c.showPositionedText(glyphRun2);
 
   // Embedded font with OpenType features enabled - ligatures and kerning applied
   c.moveTextPosition(0, -30);
-  const glyphRun3 = fonts.DejaVuSans.shapeText('AVATAR, Difficult Waffle Toffee.', { scriptTag: 'latn' });
+  const glyphRun3 = fonts.Gentium.shapeText('AVATAR, Difficult Waffle Toffee.', { scriptTag: 'latn' });
   c.showPositionedText(glyphRun3);
 
   c.endText();
