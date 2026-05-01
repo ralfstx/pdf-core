@@ -78,6 +78,24 @@ export type ShapedGlyph = {
    * together.
    */
   advanceAdjust?: number;
+
+  /**
+   * Horizontal offset for positioning this glyph (e.g., from GPOS
+   * mark-to-base rules) in PDF text space units (1/1000 em).
+   *
+   * Shifts the glyph's rendering position without affecting the pen
+   * advance. Positive values shift right.
+   */
+  xOffset?: number;
+
+  /**
+   * Vertical offset for positioning this glyph (e.g., from GPOS
+   * mark-to-base rules) in PDF text space units (1/1000 em).
+   *
+   * Shifts the glyph's rendering position without affecting the pen
+   * advance. Positive values shift up.
+   */
+  yOffset?: number;
 };
 
 export type FontStyle = 'normal' | 'italic' | 'oblique';

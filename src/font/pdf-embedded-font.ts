@@ -65,7 +65,9 @@ export class PDFEmbeddedFont extends PDFFont {
         glyphId,
         codePoints: glyph.codePoints,
         advance: glyph.advance * this.scale,
-        advanceAdjust: glyph.advanceAdjust ? glyph.advanceAdjust * this.scale : undefined,
+        ...(glyph.advanceAdjust ? { advanceAdjust: glyph.advanceAdjust * this.scale } : {}),
+        ...(glyph.xOffset ? { xOffset: glyph.xOffset * this.scale } : {}),
+        ...(glyph.yOffset ? { yOffset: glyph.yOffset * this.scale } : {}),
       };
     });
   }

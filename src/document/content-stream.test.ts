@@ -996,9 +996,155 @@ describe('ContentStream', () => {
       expect(array.at(2)).toBeInstanceOf(PDFString);
     });
 
+    it('showPositionedText applies xOffset as pre-shift and compensates after', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600, xOffset: 80 },
+        { glyphId: 66, codePoints: [66], advance: 600 },
+      ]);
+
+      const array = c.instructions[2].operands[0] as PDFArray;
+      // [-80 (A) 80 (B)]
+      expect(array.size()).toBe(4);
+      expect((array.at(0) as PDFNumber).number).toBe(-80); // pre-shift right
+      expect(array.at(1)).toBeInstanceOf(PDFString);
+      expect((array.at(2) as PDFNumber).number).toBe(80); // undo shift
+      expect(array.at(3)).toBeInstanceOf(PDFString);
+    });
+
+    it('showPositionedText combines xOffset and advanceAdjust', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600, xOffset: 80, advanceAdjust: -50 },
+        { glyphId: 66, codePoints: [66], advance: 600 },
+      ]);
+
+      const array = c.instructions[2].operands[0] as PDFArray;
+      // [-80 (A) 130 (B)] — post-adjust = xOffset - advanceAdjust = 80 - (-50) = 130
+      expect(array.size()).toBe(4);
+      expect((array.at(0) as PDFNumber).number).toBe(-80); // pre-shift right
+      expect(array.at(1)).toBeInstanceOf(PDFString);
+      expect((array.at(2) as PDFNumber).number).toBe(130); // undo shift + kerning
+      expect(array.at(3)).toBeInstanceOf(PDFString);
+    });
+
     it('showPositionedText throws when no font is set', () => {
       c.beginText();
       expect(() => c.showPositionedText([])).toThrow('showPositionedText() requires a font to be set');
+    });
+
+    it('showPositionedText applies yOffset as text rise', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 20);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600 },
+        { glyphId: 66, codePoints: [66], advance: 600, yOffset: 200 },
+        { glyphId: 67, codePoints: [67], advance: 600 },
+      ]);
+
+      // Instructions: Tf, TJ(A), Ts(4), TJ(B), Ts(0), TJ(C)
+      // yOffset 200 at fontSize 20 → rise = 200 * 20 / 1000 = 4
+      const ops = c.instructions.slice(2).map((i) => i.operator);
+      expect(ops).toEqual(['TJ', 'Ts', 'TJ', 'Ts', 'TJ']);
+
+      // First TJ: glyph A
+      const array1 = c.instructions[2].operands[0] as PDFArray;
+      expect((array1.at(0) as PDFString).string).toBe('\x41');
+
+      // Ts 4 (rise for yOffset 200 at font size 20)
+      expect((c.instructions[3].operands[0] as PDFNumber).number).toBe(4);
+
+      // Second TJ: glyph B
+      const array2 = c.instructions[4].operands[0] as PDFArray;
+      expect((array2.at(0) as PDFString).string).toBe('\x42');
+
+      // Ts 0 (reset rise for glyph C)
+      expect((c.instructions[5].operands[0] as PDFNumber).number).toBe(0);
+
+      // Third TJ: glyph C
+      const array3 = c.instructions[6].operands[0] as PDFArray;
+      expect((array3.at(0) as PDFString).string).toBe('\x43');
+    });
+
+    it('showPositionedText does not emit Ts when no yOffset present', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600 },
+        { glyphId: 66, codePoints: [66], advance: 600 },
+      ]);
+
+      const ops = c.instructions.slice(2).map((i) => i.operator);
+      expect(ops).toEqual(['TJ']);
+    });
+
+    it('showPositionedText combines yOffset with xOffset', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 10);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600, xOffset: 80, yOffset: 500 },
+        { glyphId: 66, codePoints: [66], advance: 600 },
+      ]);
+
+      // yOffset 500 at fontSize 10 → rise = 500 * 10 / 1000 = 5
+      const ops = c.instructions.slice(2).map((i) => i.operator);
+      expect(ops).toEqual(['Ts', 'TJ', 'Ts', 'TJ']);
+
+      // Ts 5
+      expect((c.instructions[2].operands[0] as PDFNumber).number).toBe(5);
+
+      // TJ with xOffset
+      const array1 = c.instructions[3].operands[0] as PDFArray;
+      expect((array1.at(0) as PDFNumber).number).toBe(-80); // pre-shift
+      expect(array1.at(1)).toBeInstanceOf(PDFString);
+      expect((array1.at(2) as PDFNumber).number).toBe(80); // undo shift
+
+      // Ts 0 (reset for glyph B)
+      expect((c.instructions[4].operands[0] as PDFNumber).number).toBe(0);
+    });
+
+    it('showPositionedText resets text rise when last glyph has yOffset', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 10);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600 },
+        { glyphId: 66, codePoints: [66], advance: 600, yOffset: 300 },
+      ]);
+
+      // yOffset 300 at fontSize 10 → rise = 300 * 10 / 1000 = 3
+      const ops = c.instructions.slice(2).map((i) => i.operator);
+      expect(ops).toEqual(['TJ', 'Ts', 'TJ', 'Ts']);
+
+      // Final Ts 0 resets rise
+      expect((c.instructions[5].operands[0] as PDFNumber).number).toBe(0);
+    });
+
+    it('showPositionedText batches consecutive glyphs with same yOffset', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 10);
+
+      c.showPositionedText([
+        { glyphId: 65, codePoints: [65], advance: 600, yOffset: 200 },
+        { glyphId: 66, codePoints: [66], advance: 600, yOffset: 200 },
+        { glyphId: 67, codePoints: [67], advance: 600 },
+      ]);
+
+      // Only one Ts before the pair, then Ts 0 before C
+      const ops = c.instructions.slice(2).map((i) => i.operator);
+      expect(ops).toEqual(['Ts', 'TJ', 'Ts', 'TJ']);
+
+      // First TJ contains both A and B
+      const array1 = c.instructions[3].operands[0] as PDFArray;
+      expect(array1.size()).toBe(1); // single string with both glyphs
+      expect((array1.at(0) as PDFString).string).toBe('\x41\x42');
     });
   });
 

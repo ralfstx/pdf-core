@@ -64,6 +64,7 @@ type GraphicsState = {
 export class ContentStream {
   private _instructions: PDFInstruction[] = [];
   private _currentFont: PDFFont | undefined;
+  private _currentFontSize = 0;
   private _graphicsStateStack: GraphicsState[] = [{}];
   private _inTextObject = false;
   private _textObjectGraphicsStateDepth = 0;
@@ -569,6 +570,7 @@ export class ContentStream {
     }
     this._inTextObject = false;
     this._currentFont = undefined;
+    this._currentFontSize = 0;
     return this.addInstruction(new PDFInstruction('ET'));
   }
 
@@ -632,6 +634,7 @@ export class ContentStream {
   setFontAndSize(font: PDFFont, fontSize: number): this {
     this.requireTextObject('setFontAndSize');
     this._currentFont = font;
+    this._currentFontSize = fontSize;
     return this.addInstruction(new PDFInstruction('Tf', font, fontSize));
   }
 
@@ -742,10 +745,38 @@ export class ContentStream {
     this.requireTextObject('showPositionedText');
     const font = this.requireCurrentFont('showPositionedText');
     const singleByte = font instanceof PDFStandardFont;
-    const array = new PDFArray();
+    const fontSize = this._currentFontSize;
+    let array = new PDFArray();
     let bytes: number[] = [];
+    let currentRise = 0;
+
+    const hasYOffset = glyphRun.some((g) => g.yOffset);
 
     for (const run of glyphRun) {
+      const yOffset = run.yOffset ?? 0;
+      if (hasYOffset && yOffset !== currentRise) {
+        // Flush pending bytes and emit TJ before changing text rise
+        if (bytes.length > 0) {
+          array.push(PDFString.ofBytes(bytes));
+          bytes = [];
+        }
+        if (array.size() > 0) {
+          this.addInstruction(new PDFInstruction('TJ', array));
+          array = new PDFArray();
+        }
+        this.addInstruction(new PDFInstruction('Ts', (yOffset * fontSize) / 1000));
+        currentRise = yOffset;
+      }
+
+      if (run.xOffset) {
+        if (bytes.length > 0) {
+          array.push(PDFString.ofBytes(bytes));
+          bytes = [];
+        }
+        // Shift right by xOffset before rendering the glyph
+        array.push(-run.xOffset);
+      }
+
       if (singleByte) {
         bytes.push(run.glyphId & 0xff);
       } else {
@@ -753,11 +784,12 @@ export class ContentStream {
         bytes.push(run.glyphId & 0xff);
       }
 
-      if (run.advanceAdjust) {
+      // After the glyph, undo the xOffset shift and apply advanceAdjust
+      const postAdjust = (run.xOffset ?? 0) - (run.advanceAdjust ?? 0);
+      if (postAdjust) {
         array.push(PDFString.ofBytes(bytes));
         bytes = [];
-        // In the default coordinate system, positive values move left, negative right
-        array.push(-run.advanceAdjust);
+        array.push(postAdjust);
       }
     }
 
@@ -765,7 +797,16 @@ export class ContentStream {
       array.push(PDFString.ofBytes(bytes));
     }
 
-    return this.addInstruction(new PDFInstruction('TJ', array));
+    if (array.size() > 0) {
+      this.addInstruction(new PDFInstruction('TJ', array));
+    }
+
+    // Reset text rise if it was changed
+    if (currentRise !== 0) {
+      this.addInstruction(new PDFInstruction('Ts', 0));
+    }
+
+    return this;
   }
 
   /**

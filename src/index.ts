@@ -30,6 +30,6 @@ export type { PDFResource } from './document/pdf-resource.ts';
 export { PDFXRefSection } from './document/pdf-x-ref-section.ts';
 export type { XMPFragment } from './document/xmp-metadata.ts';
 export { PDFEmbeddedFont } from './font/pdf-embedded-font.ts';
-export type { PDFFont, ShapedGlyph } from './font/pdf-font.ts';
+export type { PDFFont, ShapedGlyph, ShapeOptions } from './font/pdf-font.ts';
 export type { StandardFontName } from './font/pdf-standard-font.ts';
 export { PDFStandardFont } from './font/pdf-standard-font.ts';
