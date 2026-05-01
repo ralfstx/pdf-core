@@ -30,7 +30,7 @@ export class PageBuilder {
       Type: 'Page',
       Resources: this.resourcesDict,
       MediaBox: PDFArray.of([0, 0, this.page.width, this.page.height]),
-      Parent: docBuilder.catalog.get('Pages') as PDFRef,
+      Parent: docBuilder.catalog.get('Pages'),
     });
   }
 

@@ -37,7 +37,7 @@
     "examples": "scripts/run-all-examples.sh",
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",
-    "build": "rm -rf dist && tsc && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:@ralfstx/opentype",
+    "build": "rm -rf dist/ && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:@ralfstx/opentype",
     "verify": "npm run lint && npm run test && npm run build",
     "format": "prettier --write .",
     "fix": "eslint . --fix && npm run format",
@@ -48,17 +48,19 @@
     "pako": "^2.1.0"
   },
   "devDependencies": {
-    "@eslint/js": "^9.25.1",
-    "@types/node": "^25.0.3",
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^25.6.0",
     "@types/pako": "^2.0.4",
     "@vitest/coverage-v8": "^4.0.16",
-    "esbuild": "^0.27.2",
+    "esbuild": "^0.28.0",
+    "eslint": "^10.3.0",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-import": "^2.32.0",
-    "eslint-plugin-simple-import-sort": "^12.1.1",
-    "prettier": "^3.7.4",
-    "typescript": "^5.9.3",
-    "typescript-eslint": "^8.50.1",
+    "eslint-plugin-import-x": "^4.16.2",
+    "eslint-plugin-simple-import-sort": "^13.0.0",
+    "globals": "^17.6.0",
+    "prettier": "^3.8.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.59.1",
     "vitest": "^4.0.16"
   }
 }
