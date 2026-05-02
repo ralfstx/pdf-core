@@ -44,7 +44,7 @@
     "coverage": "vitest --coverage --run "
   },
   "dependencies": {
-    "@ralfstx/opentype": "^0.2.0",
+    "@ralfstx/opentype": "^0.3.0",
     "pako": "^2.1.0"
   },
   "devDependencies": {

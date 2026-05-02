@@ -175,10 +175,10 @@ export class PDFEmbeddedFont extends PDFFont {
     // 1. Determine style from fsSelection (most authoritative)
     const os2 = this.font.tables['OS/2'];
     if (os2?.fsSelection !== undefined) {
-      if (os2.fsSelection & FsSelection.oblique) {
+      if (os2.fsSelection & FsSelection.OBLIQUE) {
         return 'oblique';
       }
-      if (os2.fsSelection & FsSelection.italic) {
+      if (os2.fsSelection & FsSelection.ITALIC) {
         return 'italic';
       }
       // fsSelection is not authoritative when it omits, continue to other checks
