@@ -86,7 +86,7 @@ const samples: readonly Sample[] = [
 const labelFont = new PDFEmbeddedFont(await readFile(join('fonts', 'opensans', 'OpenSans-Light.ttf')));
 const sampleFont = new PDFEmbeddedFont(await readFile(join('fonts', 'gentium', 'Gentium-Regular.ttf')));
 const sampleFontItalic = new PDFEmbeddedFont(await readFile(join('fonts', 'gentium', 'Gentium-Italic.ttf')));
-const titleFontSize = 14;
+const titleFontSize = 20;
 const labelFontSize = 8;
 const sampleFontSize = 18;
 const margin = 50;
@@ -101,10 +101,10 @@ let c = page.contentStream;
 c.beginText();
 
 // Title
-c.moveTextPosition(margin, startY);
-c.setFontAndSize(labelFont, titleFontSize);
-c.showPositionedText(labelFont.shapeText('Text Shaping Examples'));
-c.moveTextPosition(0, -40);
+c.moveTextPosition(margin, startY)
+  .setFontAndSize(labelFont, titleFontSize)
+  .showPositionedText(labelFont.shapeText('Text Shaping Examples'))
+  .moveTextPosition(0, -40);
 let y = startY - 40;
 
 for (const sample of samples) {
