@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- The `getTextWidth()` function computes the width of a shaped glyph
+  run in user space units (points), given a font size. This eliminates
+  the need for clients to manually sum up glyph advances.
+
 ## 0.2.0 - 2026-03-08
 
 ### Added

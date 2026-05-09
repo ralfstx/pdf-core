@@ -98,6 +98,13 @@ export type ShapedGlyph = {
   yOffset?: number;
 };
 
+/**
+ * Returns the width of a shaped glyph run in user space units (points).
+ */
+export function getTextWidth(glyphs: readonly ShapedGlyph[], fontSize: number): number {
+  return glyphs.reduce((sum, g) => sum + (g.advance + (g.advanceAdjust ?? 0)) * (fontSize / 1000), 0);
+}
+
 export type FontStyle = 'normal' | 'italic' | 'oblique';
 
 /**
