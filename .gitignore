@@ -15,7 +15,6 @@ coverage/
 *.tgz
 
 # generated and local files
-/fonts/
 /vendor/tc-font-core14-afms
 generated/
 *.local

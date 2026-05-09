@@ -135,9 +135,7 @@ doc.addEmbeddedFile({
 Runnable examples are in `examples/`.
 
 ```sh
-scripts/download-fonts.sh
-node examples/basic.ts
-node examples/showcase.ts
+npm run examples
 ```
 
 ## License
