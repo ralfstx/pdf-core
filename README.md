@@ -2,7 +2,7 @@
 
 Building blocks for creating PDF documents in TypeScript/JavaScript.
 
-No native dependencies — works in any Node.js environment.
+No native dependencies — works in any JavaScript environment.
 
 ## Installation
 
@@ -36,10 +36,10 @@ await writeFile('output.pdf', doc.write());
 
 ## Features
 
-- **Text** — Standard PDF fonts and embedded TrueType fonts with OpenType shaping (ligatures, kerning)
+- **Text** — Standard PDF fonts and embedded TrueType fonts with OpenType shaping, text measurement
 - **Images** — JPEG and PNG embedding, including PNG transparency
 - **Graphics** — Lines, rectangles, Bézier curves, fill/stroke, clipping paths
-- **Colors** — RGB, grayscale, and CMYK color spaces
+- **Colors** — RGB, grayscale, CMYK, and ICC color profiles with output intents
 - **Graphics state** — Opacity, blend modes, line styles, transformations
 - **Document metadata** — Title, author, dates, and XMP metadata with custom fragments
 - **File attachments** — Embed arbitrary files in the PDF

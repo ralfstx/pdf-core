@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 - 2026-05-10
 
 ### Added
 
@@ -10,6 +10,18 @@
   run in user space units (points), given a font size. This eliminates
   the need for clients to manually sum up glyph advances.
 
+### Fixed
+
+- The `showPositionedText()` method now applies `xOffset` and `yOffset`
+  values from the text shaper, enabling correct rendering of combining
+  diacritics and other GPOS-positioned glyphs.
+
+### Changed
+
+- Upgraded `@ralfstx/opentype` to 0.3.0 which improves text shaping by
+  adding support for font features such as mark-to-base positioning
+  (combining diacritics), legacy `kern` table fallback, contextual
+  substitution, and alternate substitution features.
 
 ## 0.2.0 - 2026-03-08
 
