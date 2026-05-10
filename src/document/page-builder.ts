@@ -32,6 +32,9 @@ export class PageBuilder {
       MediaBox: PDFArray.of([0, 0, this.page.width, this.page.height]),
       Parent: docBuilder.catalog.get('Pages'),
     });
+    if (this.page.rotation) {
+      this.pageDict.set('Rotate', this.page.rotation);
+    }
   }
 
   build(opts?: WriteOptions): PDFRef {

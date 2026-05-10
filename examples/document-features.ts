@@ -6,6 +6,7 @@
  * - Document metadata (title, author, subject, keywords, dates)
  * - Document language
  * - Multiple pages with different sizes and orientations
+ * - Page rotation
  * - Embedded file attachments
  * - URL and internal link annotations
  * - Named destinations for cross-page navigation
@@ -66,6 +67,10 @@ export async function main(): Promise<void> {
 
   // --- Page 1: A4 portrait — title page with links ---
   const page1 = new PDFPage(A4_W, A4_H);
+
+  // Add destination for the back-link
+  page1.addDestination({ name: 'page1-top', x: 0, y: page1.height });
+
   drawPageHeader(page1, font, 'Page 1 — A4 Portrait');
   const c1 = page1.contentStream;
 
@@ -78,6 +83,7 @@ export async function main(): Promise<void> {
     '• Two embedded file attachments (check attachments panel)',
     '• Custom XMP metadata fragment',
     '• Four pages with different sizes',
+    '• Page rotation (page 2 is landscape, rotated for portrait)',
     '• URL link and internal cross-page link',
     '• Named destinations for navigation',
   ];
@@ -89,7 +95,7 @@ export async function main(): Promise<void> {
   c1.endText();
 
   // URL link
-  ty = page1.height - 320;
+  ty = page1.height - 330;
   drawTextLine(c1, font, 11, 50, ty, 'External link:');
   const urlText = 'github.com/ralfstx/pdf-core';
   const urlWidth = drawTextLine(c1, font, 11, 130, ty, urlText);
@@ -111,7 +117,7 @@ export async function main(): Promise<void> {
     .restoreGraphicsState();
 
   // Internal link to page 3
-  ty -= 25;
+  ty -= 20;
   drawTextLine(c1, font, 11, 50, ty, 'Internal link:');
   const linkText = 'Jump to page 3 (Letter size)';
   const linkWidth = drawTextLine(c1, font, 11, 130, ty, linkText);
@@ -133,38 +139,26 @@ export async function main(): Promise<void> {
 
   doc.addPage(page1);
 
-  // --- Page 2: A4 landscape ---
-  const page2 = new PDFPage(A4_H, A4_W); // swapped dimensions
-  drawPageHeader(page2, font, 'Page 2 — A4 Landscape');
+  // --- Page 2: A4 landscape, rotated for portrait printing ---
+  const page2 = new PDFPage(A4_H, A4_W);
+  page2.rotation = 90;
+  drawPageHeader(page2, font, 'Page 2 — A4 Landscape, rotated');
   const c2 = page2.contentStream;
-  drawTextLine(c2, font, 11, 50, page2.height - 120, 'This page uses landscape orientation (841.89 × 595.28 pt).');
-  drawTextLine(c2, font, 11, 50, page2.height - 145, 'The wider format is useful for tables, charts, or wide images.');
-
-  // Link back to page 1
-  page2.addDestination({ name: 'page2-top', x: 50, y: page2.height - 50 });
-  const backText = 'Back to page 1';
-  const backWidth = drawTextLine(c2, font, 11, 50, page2.height - 185, backText);
-  page2.addLink({
-    type: 'destination',
-    x: 50,
-    y: page2.height - 189,
-    width: backWidth,
-    height: 16,
-    destination: 'page1-top',
-  });
-  c2.saveGraphicsState()
-    .setLineWidth(0.5)
-    .setStrokeRGB(0.2, 0.4, 0.8)
-    .moveTo(50, page2.height - 188)
-    .lineTo(50 + backWidth, page2.height - 188)
-    .stroke()
-    .restoreGraphicsState();
+  drawTextLine(c2, font, 11, 50, page2.height - 120, 'This page has an A4 landscape media box.');
+  drawTextLine(
+    c2,
+    font,
+    11,
+    50,
+    page2.height - 138,
+    "The rotation is set to 90°, so the viewer rotates it to fit into the document's portrait orientation.",
+  );
 
   doc.addPage(page2);
 
   // --- Page 3: US Letter ---
   const page3 = new PDFPage(LETTER_W, LETTER_H);
-  page3.addDestination({ name: 'page3-top', x: 50, y: page3.height - 50 });
+  page3.addDestination({ name: 'page3-top', x: 0, y: page3.height });
   drawPageHeader(page3, font, 'Page 3 — US Letter');
   const c3 = page3.contentStream;
   drawTextLine(c3, font, 11, 50, page3.height - 120, 'This page uses US Letter size (612 × 792 pt).');
@@ -176,6 +170,26 @@ export async function main(): Promise<void> {
     page3.height - 145,
     'The internal link on page 1 targets a named destination on this page.',
   );
+
+  // Link back to page 1
+  const backText = 'Back to page 1';
+  const backWidth = drawTextLine(c3, font, 11, 50, page3.height - 180, backText);
+  page3.addLink({
+    type: 'destination',
+    x: 50,
+    y: page3.height - 180,
+    width: backWidth,
+    height: 11,
+    destination: 'page1-top',
+  });
+  c3.saveGraphicsState()
+    .setLineWidth(0.5)
+    .setStrokeRGB(0.2, 0.4, 0.8)
+    .moveTo(50, page3.height - 183)
+    .lineTo(50 + backWidth, page3.height - 183)
+    .stroke()
+    .restoreGraphicsState();
+
   doc.addPage(page3);
 
   // --- Page 4: Custom small size ---
@@ -185,9 +199,6 @@ export async function main(): Promise<void> {
   drawTextLine(c4, font, 10, 50, page4.height - 100, 'A compact 400 × 250 pt page.');
   drawTextLine(c4, font, 10, 50, page4.height - 120, 'Pages can have any size.');
   doc.addPage(page4);
-
-  // Add destination on page 1 (after creating it, for the back-link)
-  page1.addDestination({ name: 'page1-top', x: 50, y: page1.height - 50 });
 
   // Write the PDF
   const pdfData = doc.write();

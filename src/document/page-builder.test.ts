@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
+import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
@@ -36,6 +37,25 @@ describe('PageBuilder', () => {
       expect(pageDict.get('Resources')).toBeInstanceOf(PDFDict);
       expect(pageDict.get('Contents')).toBeInstanceOf(PDFRef);
       expect(pageDict.get('MediaBox')).toEqual(PDFArray.of([0, 0, 200, 300]));
+    });
+
+    it('does not include Rotate entry when rotation is 0', () => {
+      const page = new PDFPage(200, 300);
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      expect(pageDict.get('Rotate')).toBeUndefined();
+    });
+
+    it('includes Rotate entry when rotation is set', () => {
+      const page = new PDFPage(200, 300);
+      page.rotation = 90;
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      expect(pageDict.get('Rotate')).toEqual(PDFNumber.of(90));
     });
 
     it('creates content stream', () => {

@@ -24,7 +24,7 @@ export { PDFDocument } from './document/pdf-document.ts';
 export type { JpegOptions, PngOptions } from './document/pdf-image.ts';
 export { PDFImage } from './document/pdf-image.ts';
 export { PDFInstruction } from './document/pdf-instruction.ts';
-export type { PDFDestination, PDFLink } from './document/pdf-page.ts';
+export type { PageRotation, PDFDestination, PDFLink } from './document/pdf-page.ts';
 export { PDFPage } from './document/pdf-page.ts';
 export type { PDFResource } from './document/pdf-resource.ts';
 export { PDFXRefSection } from './document/pdf-x-ref-section.ts';

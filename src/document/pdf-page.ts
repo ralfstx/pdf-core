@@ -19,6 +19,11 @@ export type PDFDestination = {
 };
 
 /**
+ * Page rotation in degrees, clockwise.
+ */
+export type PageRotation = 0 | 90 | 180 | 270;
+
+/**
  * Represents a single page within a PDF document.
  */
 export class PDFPage {
@@ -34,6 +39,8 @@ export class PDFPage {
   readonly width: number;
   /** The height of the page in user space units. */
   readonly height: number;
+  /** The rotation of the page in degrees, clockwise. Must be a multiple of 90. */
+  rotation: PageRotation = 0;
 
   /**
    * Creates a new PDFPage instance.

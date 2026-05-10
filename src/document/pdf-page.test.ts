@@ -17,6 +17,12 @@ describe('PDFPage', () => {
 
       expect(page.contentStream).toBeInstanceOf(ContentStream);
     });
+
+    it('defaults rotate to 0', () => {
+      const page = new PDFPage(200, 300);
+
+      expect(page.rotation).toBe(0);
+    });
   });
 
   describe('addLink', () => {
