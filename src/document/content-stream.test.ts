@@ -8,6 +8,7 @@ import { PDFStandardFont } from '../font/pdf-standard-font.ts';
 import { ContentStream, LineCapStyle, LineJoinStyle, TextRenderingMode } from './content-stream.ts';
 import type { ExtGState } from './ext-gstate.ts';
 import type { ICCColorSpace } from './icc-color-space.ts';
+import { PDFFormXObject } from './pdf-form-xobject.ts';
 import type { PDFImage } from './pdf-image.ts';
 import { PDFShading } from './pdf-shading.ts';
 import { PDFShadingPattern } from './pdf-shading-pattern.ts';
@@ -1250,6 +1251,16 @@ describe('ContentStream', () => {
       expect(c.instructions.length).toBe(1);
       expect(c.instructions[0].operator).toBe('Do');
       expect(c.instructions[0].operands).toEqual([fakeImage]);
+    });
+
+    it('drawXObject creates Do operator with form XObject', () => {
+      const form = new PDFFormXObject({ bbox: [0, 0, 100, 100], contentStream: new ContentStream() });
+
+      c.drawXObject(form);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('Do');
+      expect(c.instructions[0].operands).toEqual([form]);
     });
 
     it('drawImageAt creates instruction sequence for positioned image', () => {

@@ -8,9 +8,11 @@ import { PDFRef } from '../core/pdf-ref.ts';
 import type { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { createTestJpeg, MockFont } from '../test-utils.ts';
+import { ContentStream } from './content-stream.ts';
 import { DocumentBuilder } from './document-builder.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFDocument } from './pdf-document.ts';
+import { PDFFormXObject } from './pdf-form-xobject.ts';
 import { PDFImage } from './pdf-image.ts';
 import { PDFPage } from './pdf-page.ts';
 import { PDFShading } from './pdf-shading.ts';
@@ -164,6 +166,25 @@ describe('PageBuilder', () => {
       expect(shadingDict.get('Sh2')).toBeInstanceOf(PDFRef);
       // Same shading should not create a third entry
       expect(shadingDict.get('Sh3')).toBeUndefined();
+    });
+
+    it('registers form XObjects alongside images without name collisions', () => {
+      const image = PDFImage.fromJpeg(createTestJpeg(100, 80));
+      const formContent = new ContentStream().rect(10, 10, 30, 30).fill();
+      const form = new PDFFormXObject({ bbox: [0, 0, 100, 100], contentStream: formContent });
+      const page = new PDFPage(400, 300);
+      page.contentStream.drawImage(image);
+      page.contentStream.drawXObject(form);
+      page.contentStream.drawXObject(form); // Same form again
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      const resourcesDict = pageDict.get('Resources') as PDFDict;
+      const xObjectDict = resourcesDict.get('XObject') as PDFDict;
+      expect(xObjectDict.get('Im1')).toBeInstanceOf(PDFRef);
+      expect(xObjectDict.get('Fm2')).toBeInstanceOf(PDFRef);
+      expect(xObjectDict.keys()).toHaveLength(2);
     });
 
     it('registers shading patterns from page in Pattern resource dict', () => {
