@@ -7,6 +7,8 @@ import { colorSpaceKey, verifyColor } from './colors.ts';
 import type { ExtGState } from './ext-gstate.ts';
 import type { PDFImage } from './pdf-image.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
+import type { PDFShading } from './pdf-shading.ts';
+import type { PDFShadingPattern } from './pdf-shading-pattern.ts';
 
 export const LineCapStyle = {
   /** Butt cap */
@@ -361,6 +363,40 @@ export class ContentStream {
     return this.addInstruction(new PDFInstruction(operator, ...color.components));
   }
 
+  /**
+   * Sets the stroke color to a shading pattern. The pattern resource
+   * will be added to the page's resources if not already present.
+   *
+   * Operator: `CS` + `SCN`, skipping `CS` if the current stroke color
+   * space is already the pattern color space.
+   *
+   * @param pattern The shading pattern to use.
+   */
+  setStrokePattern(pattern: PDFShadingPattern): this {
+    if (this._currentGState.strokeCSKey !== 'Pattern') {
+      this.addInstruction(new PDFInstruction('CS', 'Pattern'));
+      this._currentGState.strokeCSKey = 'Pattern';
+    }
+    return this.addInstruction(new PDFInstruction('SCN', pattern));
+  }
+
+  /**
+   * Sets the fill color to a shading pattern. The pattern resource
+   * will be added to the page's resources if not already present.
+   *
+   * Operator: `cs` + `scn`, skipping `cs` if the current fill color
+   * space is already the pattern color space.
+   *
+   * @param pattern The shading pattern to use.
+   */
+  setFillPattern(pattern: PDFShadingPattern): this {
+    if (this._currentGState.fillCSKey !== 'Pattern') {
+      this.addInstruction(new PDFInstruction('cs', 'Pattern'));
+      this._currentGState.fillCSKey = 'Pattern';
+    }
+    return this.addInstruction(new PDFInstruction('scn', pattern));
+  }
+
   // == Path construction ==
 
   /**
@@ -535,6 +571,24 @@ export class ContentStream {
    */
   clipEvenOdd(): this {
     return this.addInstruction(new PDFInstruction('W*'));
+  }
+
+  // == Shadings ==
+
+  /**
+   * Paints the given shading across the current clipping region. The
+   * shading resource will be added to the page's resources if not
+   * already present.
+   *
+   * To paint a gradient onto a specific shape, set the shape as
+   * clipping path first, e.g. `saveGraphicsState()`, path construction,
+   * `clip()`, `endPath()`, `paintShading()`, `restoreGraphicsState()`.
+   *
+   * Operator: `sh`
+   * @param shading The shading to paint.
+   */
+  paintShading(shading: PDFShading): this {
+    return this.addInstruction(new PDFInstruction('sh', shading));
   }
 
   // == Text Objects ==

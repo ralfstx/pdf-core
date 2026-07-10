@@ -2,6 +2,24 @@
 
 ## 0.2.2 - Unreleased
 
+### Added
+
+**Gradient support**
+
+- The new `PDFShading` class represents smooth gradients defined by
+  color stops. Axial (linear) gradients are created with
+  `PDFShading.axial()` and radial gradients with `PDFShading.radial()`.
+  Gradients support multiple color stops and hard color transitions
+  (stops with equal offsets), in device or ICC-based color spaces.
+- The `paintShading()` method on `ContentStream` paints a shading
+  across the current clipping region, e.g. onto an arbitrary path set
+  as clipping path.
+- The new `PDFShadingPattern` class makes a shading usable as a fill or
+  stroke color via the new `setFillPattern()` and `setStrokePattern()`
+  methods on `ContentStream`. An optional pattern matrix allows
+  translating, scaling, rotating, or skewing the gradient independently
+  of the painted shapes.
+
 ### Fixed
 
 - The constants `LineCapStyle`, `LineJoinStyle`, `TextRenderingMode`,

@@ -13,6 +13,8 @@ import { PageBuilder } from './page-builder.ts';
 import { PDFDocument } from './pdf-document.ts';
 import { PDFImage } from './pdf-image.ts';
 import { PDFPage } from './pdf-page.ts';
+import { PDFShading } from './pdf-shading.ts';
+import { PDFShadingPattern } from './pdf-shading-pattern.ts';
 
 describe('PageBuilder', () => {
   describe('build', () => {
@@ -130,6 +132,65 @@ describe('PageBuilder', () => {
       expect(xObjectDict.get('Im2')).toBeInstanceOf(PDFRef);
       // Same image should not create a third entry
       expect(xObjectDict.get('Im3')).toBeUndefined();
+    });
+
+    it('registers shadings from page in Shading resource dict', () => {
+      const shading1 = PDFShading.axial({
+        coords: [0, 0, 100, 100],
+        stops: [
+          { offset: 0, color: { colorSpace: 'DeviceRGB', components: [1, 0, 0] } },
+          { offset: 1, color: { colorSpace: 'DeviceRGB', components: [0, 0, 1] } },
+        ],
+      });
+      const shading2 = PDFShading.radial({
+        coords: [50, 50, 0, 50, 50, 40],
+        stops: [
+          { offset: 0, color: { colorSpace: 'DeviceRGB', components: [1, 0, 0] } },
+          { offset: 1, color: { colorSpace: 'DeviceRGB', components: [0, 0, 1] } },
+        ],
+      });
+      const page = new PDFPage(400, 300);
+      page.contentStream.paintShading(shading1);
+      page.contentStream.paintShading(shading2);
+      page.contentStream.paintShading(shading1); // Same shading again
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      const resourcesDict = pageDict.get('Resources') as PDFDict;
+      const shadingDict = resourcesDict.get('Shading') as PDFDict;
+      expect(shadingDict).toBeInstanceOf(PDFDict);
+      expect(shadingDict.get('Sh1')).toBeInstanceOf(PDFRef);
+      expect(shadingDict.get('Sh2')).toBeInstanceOf(PDFRef);
+      // Same shading should not create a third entry
+      expect(shadingDict.get('Sh3')).toBeUndefined();
+    });
+
+    it('registers shading patterns from page in Pattern resource dict', () => {
+      const shading = PDFShading.axial({
+        coords: [0, 0, 100, 100],
+        stops: [
+          { offset: 0, color: { colorSpace: 'DeviceRGB', components: [1, 0, 0] } },
+          { offset: 1, color: { colorSpace: 'DeviceRGB', components: [0, 0, 1] } },
+        ],
+      });
+      const pattern1 = new PDFShadingPattern({ shading });
+      const pattern2 = new PDFShadingPattern({ shading, matrix: [1, 0, 0, 1, 10, 20] });
+      const page = new PDFPage(400, 300);
+      page.contentStream.setFillPattern(pattern1);
+      page.contentStream.setStrokePattern(pattern2);
+      page.contentStream.setFillPattern(pattern1); // Same pattern again
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const pageDict = docBuilder.context.getObject(ref) as PDFDict;
+      const resourcesDict = pageDict.get('Resources') as PDFDict;
+      const patternDict = resourcesDict.get('Pattern') as PDFDict;
+      expect(patternDict).toBeInstanceOf(PDFDict);
+      expect(patternDict.get('P1')).toBeInstanceOf(PDFRef);
+      expect(patternDict.get('P2')).toBeInstanceOf(PDFRef);
+      // Same pattern should not create a third entry
+      expect(patternDict.get('P3')).toBeUndefined();
     });
 
     it('creates URL link annotations', () => {

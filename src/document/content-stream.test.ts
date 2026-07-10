@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { PDFArray } from '../core/pdf-array.ts';
+import { PDFName } from '../core/pdf-name.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFString } from '../core/pdf-string.ts';
 import { PDFStandardFont } from '../font/pdf-standard-font.ts';
@@ -8,6 +9,8 @@ import { ContentStream, LineCapStyle, LineJoinStyle, TextRenderingMode } from '.
 import type { ExtGState } from './ext-gstate.ts';
 import type { ICCColorSpace } from './icc-color-space.ts';
 import type { PDFImage } from './pdf-image.ts';
+import { PDFShading } from './pdf-shading.ts';
+import { PDFShadingPattern } from './pdf-shading-pattern.ts';
 
 describe('ContentStream', () => {
   let c: ContentStream;
@@ -604,6 +607,78 @@ describe('ContentStream', () => {
     });
   });
 
+  describe('patterns', () => {
+    const pattern = () =>
+      new PDFShadingPattern({
+        shading: PDFShading.axial({
+          coords: [0, 0, 100, 100],
+          stops: [
+            { offset: 0, color: { colorSpace: 'DeviceRGB', components: [1, 0, 0] } },
+            { offset: 1, color: { colorSpace: 'DeviceRGB', components: [0, 0, 1] } },
+          ],
+        }),
+      });
+
+    it('setFillPattern creates cs and scn operators', () => {
+      const p = pattern();
+
+      c.setFillPattern(p);
+
+      expect(c.instructions.length).toBe(2);
+      expect(c.instructions[0].operator).toBe('cs');
+      expect(c.instructions[0].operands).toEqual([PDFName.of('Pattern')]);
+      expect(c.instructions[1].operator).toBe('scn');
+      expect(c.instructions[1].operands).toEqual([p]);
+    });
+
+    it('setStrokePattern creates CS and SCN operators', () => {
+      const p = pattern();
+
+      c.setStrokePattern(p);
+
+      expect(c.instructions.length).toBe(2);
+      expect(c.instructions[0].operator).toBe('CS');
+      expect(c.instructions[0].operands).toEqual([PDFName.of('Pattern')]);
+      expect(c.instructions[1].operator).toBe('SCN');
+      expect(c.instructions[1].operands).toEqual([p]);
+    });
+
+    it('setFillPattern skips cs when pattern color space unchanged', () => {
+      c.setFillPattern(pattern());
+      c.setFillPattern(pattern());
+
+      expect(c.instructions.length).toBe(3);
+      expect(c.instructions[0].operator).toBe('cs');
+      expect(c.instructions[1].operator).toBe('scn');
+      expect(c.instructions[2].operator).toBe('scn');
+    });
+
+    it('setFillPattern tracks fill and stroke color spaces separately', () => {
+      c.setFillPattern(pattern());
+      c.setStrokePattern(pattern());
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['cs', 'scn', 'CS', 'SCN']);
+    });
+
+    it('setFillPattern re-emits cs after a device fill color', () => {
+      c.setFillPattern(pattern());
+      c.setFillRGB(0.1, 0.2, 0.3);
+      c.setFillPattern(pattern());
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['cs', 'scn', 'rg', 'cs', 'scn']);
+    });
+
+    it('setFillPattern respects the graphics state stack', () => {
+      c.setFillPattern(pattern());
+      c.saveGraphicsState();
+      c.setFillRGB(0.1, 0.2, 0.3);
+      c.restoreGraphicsState();
+      c.setFillPattern(pattern());
+
+      expect(c.instructions.map((i) => i.operator)).toEqual(['cs', 'scn', 'q', 'rg', 'Q', 'scn']);
+    });
+  });
+
   describe('path construction', () => {
     it('moveTo creates m operator', () => {
       c.moveTo(10, 20);
@@ -747,6 +822,24 @@ describe('ContentStream', () => {
       expect(c.instructions.length).toBe(1);
       expect(c.instructions[0].operator).toBe('W*');
       expect(c.instructions[0].operands).toEqual([]);
+    });
+  });
+
+  describe('shadings', () => {
+    it('paintShading creates sh operator with shading', () => {
+      const shading = PDFShading.axial({
+        coords: [0, 0, 100, 100],
+        stops: [
+          { offset: 0, color: { colorSpace: 'DeviceRGB', components: [1, 0, 0] } },
+          { offset: 1, color: { colorSpace: 'DeviceRGB', components: [0, 0, 1] } },
+        ],
+      });
+
+      c.paintShading(shading);
+
+      expect(c.instructions.length).toBe(1);
+      expect(c.instructions[0].operator).toBe('sh');
+      expect(c.instructions[0].operands).toEqual([shading]);
     });
   });
 

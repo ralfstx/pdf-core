@@ -40,6 +40,7 @@ await writeFile('output.pdf', doc.write());
 - **Images** — JPEG and PNG embedding, including PNG transparency
 - **Graphics** — Lines, rectangles, Bézier curves, fill/stroke, clipping paths
 - **Colors** — RGB, grayscale, CMYK, and ICC color profiles with output intents
+- **Gradients** — Axial (linear) and radial gradients, usable as fill and stroke colors
 - **Graphics state** — Opacity, blend modes, line styles, transformations
 - **Document metadata** — Title, author, dates, and XMP metadata with custom fragments
 - **File attachments** — Embed arbitrary files in the PDF
@@ -95,6 +96,29 @@ c.saveGraphicsState()
   .setFillRGB(0.9, 0.95, 1.0)
   .rect(50, 600, 200, 100)
   .fillAndStroke()
+  .restoreGraphicsState();
+```
+
+### Gradients
+
+Define a gradient with color stops and use it as a fill or stroke color
+via a shading pattern:
+
+```ts
+import { PDFShading, PDFShadingPattern } from '@ralfstx/pdf-core';
+
+const shading = PDFShading.axial({
+  coords: [50, 0, 250, 0], // horizontal, left to right
+  stops: [
+    { offset: 0, color: { colorSpace: 'DeviceRGB', components: [0.1, 0.2, 0.5] } },
+    { offset: 1, color: { colorSpace: 'DeviceRGB', components: [0.3, 0.85, 0.95] } },
+  ],
+});
+
+c.saveGraphicsState()
+  .setFillPattern(new PDFShadingPattern({ shading }))
+  .rect(50, 450, 200, 100)
+  .fill()
   .restoreGraphicsState();
 ```
 

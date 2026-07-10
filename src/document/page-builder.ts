@@ -13,6 +13,8 @@ import type { WriteOptions } from './pdf-document.ts';
 import { PDFImage } from './pdf-image.ts';
 import type { PDFPage } from './pdf-page.ts';
 import { PDFResource } from './pdf-resource.ts';
+import { PDFShading } from './pdf-shading.ts';
+import { PDFShadingPattern } from './pdf-shading-pattern.ts';
 
 export class PageBuilder {
   private readonly docBuilder: DocumentBuilder;
@@ -138,5 +140,7 @@ function getResourceConfig(resource: PDFResource): { dictKey: string; prefix: st
   if (resource instanceof ExtGState) return { dictKey: 'ExtGState', prefix: 'GS' };
   if (resource instanceof PDFImage) return { dictKey: 'XObject', prefix: 'Im' };
   if (resource instanceof ICCColorSpace) return { dictKey: 'ColorSpace', prefix: 'CS' };
+  if (resource instanceof PDFShading) return { dictKey: 'Shading', prefix: 'Sh' };
+  if (resource instanceof PDFShadingPattern) return { dictKey: 'Pattern', prefix: 'P' };
   throw new Error(`Unsupported resource type: ${resource.constructor.name}`);
 }
