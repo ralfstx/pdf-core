@@ -41,6 +41,7 @@ await writeFile('output.pdf', doc.write());
 - **Graphics** — Lines, rectangles, Bézier curves, fill/stroke, clipping paths
 - **Colors** — RGB, grayscale, CMYK, and ICC color profiles with output intents
 - **Gradients** — Axial (linear) and radial gradients, usable as fill and stroke colors
+- **Form XObjects** — Reusable content that is stored only once and drawn any number of times
 - **Graphics state** — Opacity, blend modes, line styles, transformations
 - **Document metadata** — Title, author, dates, and XMP metadata with custom fragments
 - **File attachments** — Embed arbitrary files in the PDF

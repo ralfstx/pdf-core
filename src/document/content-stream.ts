@@ -5,6 +5,7 @@ import { PDFStandardFont } from '../font/pdf-standard-font.ts';
 import type { Color, DeviceColorSpace } from './colors.ts';
 import { colorSpaceKey, verifyColor } from './colors.ts';
 import type { ExtGState } from './ext-gstate.ts';
+import type { PDFFormXObject } from './pdf-form-xobject.ts';
 import type { PDFImage } from './pdf-image.ts';
 import { PDFInstruction } from './pdf-instruction.ts';
 import type { PDFShading } from './pdf-shading.ts';
@@ -927,6 +928,19 @@ export class ContentStream {
       .applyTransformMatrix(width, 0, 0, height, x, y)
       .drawImage(image)
       .restoreGraphicsState();
+  }
+
+  // == Form XObjects ==
+
+  /**
+   * Draws a form XObject at the current position. The form resource
+   * will be added to the page's resources if not already present.
+   *
+   * Operator: `Do`
+   * @param xobject The form XObject to draw.
+   */
+  drawXObject(xobject: PDFFormXObject): this {
+    return this.addInstruction(new PDFInstruction('Do', xobject));
   }
 }
 

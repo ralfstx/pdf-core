@@ -20,6 +20,14 @@
   translating, scaling, rotating, or skewing the gradient independently
   of the painted shapes.
 
+**Form XObjects**
+
+- The new `PDFFormXObject` class represents a self-contained piece of
+  content, described by its own content stream with its own resources,
+  that can be drawn onto pages (or into other form XObjects) any number
+  of times with the new `drawXObject()` method on `ContentStream`. The
+  content is stored only once in the PDF.
+
 **Font metrics**
 
 - The new `capHeight` property on `PDFFont` exposes the height of flat

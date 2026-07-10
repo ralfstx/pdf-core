@@ -21,6 +21,8 @@ export type { OutputIntent } from './document/output-intent.ts';
 export { PDFContext } from './document/pdf-context.ts';
 export type { PDFDocumentInfo, PDFDocumentOptions, PDFVersion, WriteOptions } from './document/pdf-document.ts';
 export { PDFDocument } from './document/pdf-document.ts';
+export type { FormXObjectOptions } from './document/pdf-form-xobject.ts';
+export { PDFFormXObject } from './document/pdf-form-xobject.ts';
 export type { ColorStop } from './document/pdf-function.ts';
 export type { JpegOptions, PngOptions } from './document/pdf-image.ts';
 export { PDFImage } from './document/pdf-image.ts';

@@ -10,13 +10,22 @@
  * - Gradient strokes
  * - Transforming a gradient with a pattern matrix
  * - Gradient text via pattern fill
+ * - Reusing content via a form XObject
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-import type { Color, ColorStop, ContentStream, PDFFont } from '../src/index.ts';
-import { PDFDocument, PDFEmbeddedFont, PDFPage, PDFShading, PDFShadingPattern } from '../src/index.ts';
+import type { Color, ColorStop, PDFFont } from '../src/index.ts';
+import {
+  ContentStream,
+  PDFDocument,
+  PDFEmbeddedFont,
+  PDFFormXObject,
+  PDFPage,
+  PDFShading,
+  PDFShadingPattern,
+} from '../src/index.ts';
 
 const exampleDir = fileURLToPath(new URL('.', import.meta.url));
 const outDir = join(exampleDir, 'out');
@@ -42,6 +51,7 @@ export async function main(): Promise<void> {
   drawGradientStroke(c, font, 50, page.height - 450);
   drawPatternMatrix(c, font, 310, page.height - 450);
   drawGradientText(c, font, 50, page.height - 600);
+  drawFormXObjects(c, font, 310, page.height - 600);
 
   doc.addPage(page);
 
@@ -269,6 +279,47 @@ function drawGradientText(c: ContentStream, font: PDFFont, x: number, y: number)
     .showPositionedText(font.shapeText('Gradient'))
     .endText()
     .restoreGraphicsState();
+}
+
+// === Form XObjects ===
+
+function drawFormXObjects(c: ContentStream, font: PDFFont, x: number, y: number): void {
+  drawLabel(c, font, x, y, 'Gradient star reused via form XObject');
+
+  // The star is defined once in a form XObject and stamped several
+  // times with different positions, scales, and rotations. Its content
+  // is stored only once in the PDF.
+  const r = 30;
+  const points = 5;
+  const shading = PDFShading.axial({
+    coords: [-r, -r, r, r],
+    stops: [
+      { offset: 0, color: rgb(0.95, 0.6, 0.1) },
+      { offset: 0.5, color: rgb(0.9, 0.2, 0.4) },
+      { offset: 1, color: rgb(0.4, 0.1, 0.6) },
+    ],
+  });
+  const starContent = new ContentStream();
+  starContent.saveGraphicsState();
+  for (let i = 0; i <= points; i++) {
+    const angle = ((i * 2) % points) * ((2 * Math.PI) / points) - Math.PI / 2;
+    const px = Math.cos(angle) * r;
+    const py = Math.sin(angle) * r;
+    if (i === 0) starContent.moveTo(px, py);
+    else starContent.lineTo(px, py);
+  }
+  starContent.closePath().clipEvenOdd().endPath().paintShading(shading).restoreGraphicsState();
+  const star = new PDFFormXObject({ bbox: [-r, -r, r, r], contentStream: starContent });
+
+  const stamps = [
+    { tx: x + 35, ty: y - 60, scale: 1, angle: 0 },
+    { tx: x + 105, ty: y - 65, scale: 1.3, angle: 20 },
+    { tx: x + 185, ty: y - 55, scale: 0.8, angle: -15 },
+    { tx: x + 240, ty: y - 70, scale: 0.5, angle: 35 },
+  ];
+  for (const { tx, ty, scale, angle } of stamps) {
+    c.saveGraphicsState().translate(tx, ty).scale(scale, scale).rotate(angle).drawXObject(star).restoreGraphicsState();
+  }
 }
 
 // === Helpers ===

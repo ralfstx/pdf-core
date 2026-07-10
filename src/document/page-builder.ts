@@ -1,24 +1,16 @@
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
-import { PDFName } from '../core/pdf-name.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
 import { PDFString } from '../core/pdf-string.ts';
-import { PDFWriter } from '../core/pdf-writer.ts';
-import { PDFFont } from '../font/pdf-font.ts';
 import type { DocumentBuilder } from './document-builder.ts';
-import { ExtGState } from './ext-gstate.ts';
-import { ICCColorSpace } from './icc-color-space.ts';
 import type { WriteOptions } from './pdf-document.ts';
-import { PDFImage } from './pdf-image.ts';
 import type { PDFPage } from './pdf-page.ts';
-import { PDFResource } from './pdf-resource.ts';
-import { PDFShading } from './pdf-shading.ts';
-import { PDFShadingPattern } from './pdf-shading-pattern.ts';
+import { ResourceTable } from './resource-table.ts';
 
 export class PageBuilder {
   private readonly docBuilder: DocumentBuilder;
-  private readonly pageResources: Record<string, Record<string, { resource: PDFResource; name: PDFName }>>;
+  private readonly resourceTable: ResourceTable;
   private readonly resourcesDict: PDFDict;
   private readonly pageDict: PDFDict;
   readonly page: PDFPage;
@@ -26,7 +18,7 @@ export class PageBuilder {
   constructor(page: PDFPage, docBuilder: DocumentBuilder) {
     this.page = page;
     this.docBuilder = docBuilder;
-    this.pageResources = {};
+    this.resourceTable = new ResourceTable();
     this.resourcesDict = new PDFDict();
     this.pageDict = PDFDict.of({
       Type: 'Page',
@@ -52,45 +44,13 @@ export class PageBuilder {
   }
 
   private createContentStream(opts?: WriteOptions): PDFStream {
-    this.page.contentStream.validate();
     const compress = opts?.compression?.enabled ?? true;
-    const writer = new PDFWriter();
-    for (const instruction of this.page.contentStream.instructions) {
-      for (const operand of instruction.operands) {
-        if (operand instanceof PDFResource) {
-          const resourceName = this.addResourceToPage(operand);
-          resourceName.write(writer);
-        } else {
-          operand.write(writer);
-        }
-        writer.appendString(' ');
-      }
-      writer.appendString(instruction.operator + '\n');
-    }
-    const bytes = writer.getBytes();
+    const bytes = this.resourceTable.serializeContentStream(this.page.contentStream);
     return compress ? PDFStream.compressed(bytes) : PDFStream.of(bytes);
   }
 
-  private addResourceToPage(resource: PDFResource): PDFName {
-    const { dictKey, prefix } = getResourceConfig(resource);
-    this.pageResources[dictKey] ??= {};
-    if (!this.pageResources[dictKey][resource.key]) {
-      const resourceName = PDFName.of(prefix + (Object.keys(this.pageResources[dictKey]).length + 1));
-      this.pageResources[dictKey][resource.key] = { resource, name: resourceName };
-    }
-    return this.pageResources[dictKey][resource.key].name;
-  }
-
   private registerResources() {
-    for (const [dictKey, typeResources] of Object.entries(this.pageResources)) {
-      const resources = Object.entries(typeResources);
-      if (resources.length === 0) continue;
-      const resourceDict = this.resourcesDict.update(dictKey, (prev) => prev ?? new PDFDict()) as PDFDict;
-      for (const [, { resource, name }] of resources) {
-        const resourceRef = this.docBuilder.registerResource(resource);
-        resourceDict.set(name.name, resourceRef);
-      }
-    }
+    this.resourceTable.fillResourcesDict(this.resourcesDict, this.docBuilder.context);
   }
 
   private registerAnnotations() {
@@ -133,14 +93,4 @@ export class PageBuilder {
       destNamesArray.push(PDFArray.of([pageRef, 'XYZ', x, y, null]));
     }
   }
-}
-
-function getResourceConfig(resource: PDFResource): { dictKey: string; prefix: string } {
-  if (resource instanceof PDFFont) return { dictKey: 'Font', prefix: 'F' };
-  if (resource instanceof ExtGState) return { dictKey: 'ExtGState', prefix: 'GS' };
-  if (resource instanceof PDFImage) return { dictKey: 'XObject', prefix: 'Im' };
-  if (resource instanceof ICCColorSpace) return { dictKey: 'ColorSpace', prefix: 'CS' };
-  if (resource instanceof PDFShading) return { dictKey: 'Shading', prefix: 'Sh' };
-  if (resource instanceof PDFShadingPattern) return { dictKey: 'Pattern', prefix: 'P' };
-  throw new Error(`Unsupported resource type: ${resource.constructor.name}`);
 }
