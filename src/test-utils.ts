@@ -13,6 +13,7 @@ export class MockFont extends PDFFont {
   override readonly weight: number;
   override readonly ascent: number;
   override readonly descent: number;
+  override readonly capHeight: number;
   override readonly lineGap: number;
 
   override register = vi.fn(() => PDFRef.of(1));
@@ -27,6 +28,7 @@ export class MockFont extends PDFFont {
     this.weight = 400;
     this.ascent = 800;
     this.descent = -200;
+    this.capHeight = 700;
     this.lineGap = 0;
   }
 }

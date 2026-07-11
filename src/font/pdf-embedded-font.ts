@@ -25,6 +25,7 @@ export class PDFEmbeddedFont extends PDFFont {
   override readonly key: string;
   override readonly ascent: number;
   override readonly descent: number;
+  override readonly capHeight: number;
   override readonly lineGap: number;
 
   readonly fontName: string;
@@ -47,6 +48,10 @@ export class PDFEmbeddedFont extends PDFFont {
     this.ascent = this.font.ascent * this.scale;
     this.descent = this.font.descent * this.scale;
     this.lineGap = this.font.lineGap * this.scale;
+    // CapHeight: height of flat capital letters (H, I, X).
+    // If not available in OS/2, estimate as 70% of ascent (a common ratio).
+    const os2 = this.font.tables['OS/2'];
+    this.capHeight = (os2?.sCapHeight ?? Math.round(this.font.ascent * 0.7)) * this.scale;
 
     // Only TTF fonts supported for now
     if (this.font.type !== 'TrueType') {
@@ -106,10 +111,6 @@ export class PDFEmbeddedFont extends PDFFont {
     const usWeightClass = os2?.usWeightClass ?? 400;
     const stemV = Math.round(50 + (usWeightClass / 65) ** 2);
 
-    // CapHeight: height of flat capital letters (H, I, X).
-    // If not available in OS/2, estimate as 70% of ascent (a common ratio).
-    const capHeight = (os2?.sCapHeight ?? Math.round(this.font.ascent * 0.7)) * this.scale;
-
     // Build PDF structures in dependency order (leaf objects first)
 
     // 1. Font file stream (embedded TrueType font data)
@@ -129,7 +130,7 @@ export class PDFEmbeddedFont extends PDFFont {
     fontDescriptor.set('ItalicAngle', this.font.tables.post?.italicAngle ?? 0);
     fontDescriptor.set('Ascent', Math.round(this.font.ascent * this.scale));
     fontDescriptor.set('Descent', Math.round(this.font.descent * this.scale));
-    fontDescriptor.set('CapHeight', Math.round(capHeight));
+    fontDescriptor.set('CapHeight', Math.round(this.capHeight));
     fontDescriptor.set('StemV', stemV);
     fontDescriptor.set('FontFile2', fontFileRef);
     const fontDescriptorRef = context.addObject(fontDescriptor);

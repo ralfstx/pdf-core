@@ -20,6 +20,15 @@
   translating, scaling, rotating, or skewing the gradient independently
   of the painted shapes.
 
+**Font metrics**
+
+- The new `capHeight` property on `PDFFont` exposes the height of flat
+  capital letters above the baseline in PDF text space units (1/1000
+  em), complementing the existing `ascent`, `descent`, and `lineGap`
+  metrics. For embedded fonts, the value is read from the font's OS/2
+  table and estimated as 70% of the ascent when not available. For
+  standard fonts, the exact value from the AFM metrics is used.
+
 ### Fixed
 
 - The constants `LineCapStyle`, `LineJoinStyle`, `TextRenderingMode`,

@@ -144,6 +144,14 @@ export abstract class PDFFont extends PDFResource {
   abstract readonly descent: number;
 
   /**
+   * The cap height of the font, i.e. the height of flat capital
+   * letters (like "H") above the baseline, in PDF text space units
+   * (1/1000 em). Multiply by `font size / 1000` to obtain user space
+   * units.
+   */
+  abstract readonly capHeight: number;
+
+  /**
    * The line gap of the font in PDF text space units (1/1000 em).
    * Multiply by `font size / 1000` to obtain user space units.
    */

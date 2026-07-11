@@ -37,6 +37,7 @@ export class PDFStandardFont extends PDFFont {
   override readonly weight: number;
   override readonly ascent: number;
   override readonly descent: number;
+  override readonly capHeight: number;
   override readonly lineGap: number;
 
   constructor(name: StandardFontName) {
@@ -46,6 +47,7 @@ export class PDFStandardFont extends PDFFont {
     this.key = `std:${name}`;
     this.ascent = this.metrics.ascender;
     this.descent = this.metrics.descender;
+    this.capHeight = this.metrics.capHeight;
     this.lineGap = 0;
     this.fontName = name;
     // All standard font names either use '-' or have no suffix
