@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 - Unreleased
+
+### Fixed
+
+- The constants `LineCapStyle`, `LineJoinStyle`, `TextRenderingMode`,
+  and the type `FontStyle` are now exported. They appear in public
+  method signatures like `setLineCap()` but were not importable before.
+
 ## 0.2.1 - 2026-05-10
 
 ### Added
