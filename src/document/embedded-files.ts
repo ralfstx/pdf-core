@@ -29,14 +29,7 @@ export type EmbeddedFile = {
    * https://www.pdfa.org/wp-content/uploads/2018/10/PDF20_AN002-AF.pdf
    */
   afRelationship?:
-    | 'Source'
-    | 'Data'
-    | 'Alternative'
-    | 'Supplement'
-    | 'EncryptedPayload'
-    | 'FormData'
-    | 'Schema'
-    | 'Unspecified';
+    'Source' | 'Data' | 'Alternative' | 'Supplement' | 'EncryptedPayload' | 'FormData' | 'Schema' | 'Unspecified';
 };
 
 export function embedFile(file: EmbeddedFile, docBuilder: DocumentBuilder): void {
