@@ -6,12 +6,19 @@ import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
+import type { PDFStream } from '../core/pdf-stream.ts';
+import type { Color } from './colors.ts';
+import { ContentStream } from './content-stream.ts';
 import { DocumentBuilder } from './document-builder.ts';
+import type { SoftMaskOptions } from './ext-gstate.ts';
 import { ExtGState } from './ext-gstate.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
 import { PDFDocument } from './pdf-document.ts';
+import { PDFFormXObject } from './pdf-form-xobject.ts';
 import { PDFPage } from './pdf-page.ts';
+
+const white: Color = { colorSpace: 'DeviceGray', components: [1] };
 
 describe('ExtGState', () => {
   describe('key', () => {
@@ -46,6 +53,120 @@ describe('ExtGState', () => {
 
       expect(gs.key).toBe(originalKey);
       expect(gs.options.dashPattern).toEqual([[3, 2], 0]);
+    });
+
+    it('is not affected by mutation of the original options object', () => {
+      const options = { fillOpacity: 0.5 };
+      const gs = new ExtGState(options);
+
+      options.fillOpacity = 0.8;
+
+      expect(gs.key).toBe(new ExtGState({ fillOpacity: 0.5 }).key);
+    });
+
+    it('includes the soft mask', () => {
+      const gs1 = new ExtGState({ softMask: luminosityMask() });
+      const gs2 = new ExtGState({ softMask: luminosityMask() });
+      const gs3 = new ExtGState({ softMask: { type: 'Alpha', group: maskGroup() } });
+      const gs4 = new ExtGState({ softMask: 'none' });
+      const gs5 = new ExtGState({});
+
+      expect(gs1.key).toBe(gs2.key);
+      expect(new Set([gs1.key, gs3.key, gs4.key, gs5.key]).size).toBe(4);
+    });
+
+    it('differs for soft masks with different groups', () => {
+      const other = new PDFFormXObject({
+        bbox: [0, 0, 10, 10],
+        group: { colorSpace: 'DeviceGray' },
+        contentStream: new ContentStream().rect(0, 0, 5, 5).fill(),
+      });
+
+      const gs1 = new ExtGState({ softMask: luminosityMask() });
+      const gs2 = new ExtGState({ softMask: { type: 'Luminosity', group: other } });
+
+      expect(gs1.key).not.toBe(gs2.key);
+    });
+
+    it('differs for soft masks with different backdrop colors', () => {
+      const gs1 = new ExtGState({ softMask: { ...luminosityMask(), backdrop: white } });
+      const gs2 = new ExtGState({ softMask: luminosityMask() });
+
+      expect(gs1.key).not.toBe(gs2.key);
+    });
+
+    it('is not affected by mutation of the original backdrop color', () => {
+      const backdrop: Color = { colorSpace: 'DeviceGray', components: [1] };
+      const gs = new ExtGState({ softMask: { ...luminosityMask(), backdrop } });
+      const originalKey = gs.key;
+
+      backdrop.components[0] = 0;
+
+      expect(gs.key).toBe(originalKey);
+    });
+
+    it('is not affected by mutation of the returned options', () => {
+      const backdrop: Color = { colorSpace: 'DeviceGray', components: [1] };
+      const gs = new ExtGState({ dashPattern: [[3, 2], 0], softMask: { ...luminosityMask(), backdrop } });
+      const originalKey = gs.key;
+
+      const options = gs.options;
+      const softMask = options.softMask as SoftMaskOptions;
+      options.dashPattern![0].push(5);
+      softMask.type = 'Alpha';
+      softMask.backdrop!.components[0] = 0;
+
+      expect(gs.key).toBe(originalKey);
+      expect(gs.options.dashPattern).toEqual([[3, 2], 0]);
+      expect(gs.options.softMask).toEqual({ type: 'Luminosity', group: softMask.group, backdrop });
+    });
+  });
+
+  describe('soft mask validation', () => {
+    it('rejects a group that is not a transparency group', () => {
+      const group = new PDFFormXObject({ bbox: [0, 0, 10, 10], contentStream: new ContentStream() });
+
+      expect(() => new ExtGState({ softMask: { type: 'Luminosity', group } })).toThrow(
+        new TypeError('The group of a soft mask must be created with the `group` option'),
+      );
+    });
+
+    it('rejects a luminosity mask whose group has no color space', () => {
+      const group = new PDFFormXObject({ bbox: [0, 0, 10, 10], group: {}, contentStream: new ContentStream() });
+
+      expect(() => new ExtGState({ softMask: { type: 'Luminosity', group } })).toThrow(
+        new TypeError('The group of a luminosity soft mask must have a color space'),
+      );
+    });
+
+    it('accepts an alpha mask whose group has no color space', () => {
+      const group = new PDFFormXObject({ bbox: [0, 0, 10, 10], group: {}, contentStream: new ContentStream() });
+
+      expect(() => new ExtGState({ softMask: { type: 'Alpha', group } })).not.toThrow();
+    });
+
+    it('rejects a backdrop color in a different color space than the group', () => {
+      const backdrop: Color = { colorSpace: 'DeviceRGB', components: [1, 1, 1] };
+
+      expect(() => new ExtGState({ softMask: { ...luminosityMask(), backdrop } })).toThrow(
+        new TypeError('The backdrop color must be in the color space of the soft mask group'),
+      );
+    });
+
+    it('rejects a backdrop color with a wrong number of components', () => {
+      const backdrop = { colorSpace: 'DeviceGray', components: [1, 1] } as Color;
+
+      expect(() => new ExtGState({ softMask: { ...luminosityMask(), backdrop } })).toThrow(
+        new TypeError('Expected 1 color component, got 2'),
+      );
+    });
+
+    it('rejects a backdrop color on an alpha mask', () => {
+      const softMask: SoftMaskOptions = { type: 'Alpha', group: maskGroup(), backdrop: white };
+
+      expect(() => new ExtGState({ softMask })).toThrow(
+        new TypeError('A backdrop color is only used by luminosity soft masks'),
+      );
     });
   });
 
@@ -272,6 +393,53 @@ describe('ExtGState', () => {
       expect(dict.get('TK')).toEqual(PDFBool.of(false));
     });
 
+    it('sets a soft mask (SMask)', () => {
+      const gs = new ExtGState({ softMask: luminosityMask() });
+
+      const ref = gs.register(context);
+
+      const dict = context.getObject(ref) as PDFDict;
+      const sMask = dict.get('SMask') as PDFDict;
+      expect(sMask.get('Type')).toEqual(PDFName.of('Mask'));
+      expect(sMask.get('S')).toEqual(PDFName.of('Luminosity'));
+      expect(sMask.get('BC')).toBeUndefined();
+      const groupRef = sMask.get('G') as PDFRef;
+      expect(groupRef).toBeInstanceOf(PDFRef);
+      const groupStream = context.getObject(groupRef) as PDFStream;
+      expect(groupStream.dict.get('Subtype')).toEqual(PDFName.of('Form'));
+      expect((groupStream.dict.get('Group') as PDFDict).get('S')).toEqual(PDFName.of('Transparency'));
+    });
+
+    it('sets the backdrop color of a soft mask (BC)', () => {
+      const gs = new ExtGState({ softMask: { ...luminosityMask(), backdrop: white } });
+
+      const ref = gs.register(context);
+
+      const dict = context.getObject(ref) as PDFDict;
+      const sMask = dict.get('SMask') as PDFDict;
+      expect(sMask.get('BC')).toEqual(PDFArray.of([1]));
+    });
+
+    it('sets SMask to None to remove a soft mask', () => {
+      const gs = new ExtGState({ softMask: 'none' });
+
+      const ref = gs.register(context);
+
+      const dict = context.getObject(ref) as PDFDict;
+      expect(dict.get('SMask')).toEqual(PDFName.of('None'));
+    });
+
+    it('deduplicates the group of a soft mask', () => {
+      const group = maskGroup();
+      const gs = new ExtGState({ softMask: { type: 'Luminosity', group } });
+
+      const ref = gs.register(context);
+
+      const dict = context.getObject(ref) as PDFDict;
+      const sMask = dict.get('SMask') as PDFDict;
+      expect(sMask.get('G')).toBe(context.registerResource(group));
+    });
+
     it('omits unset properties', () => {
       const gs = new ExtGState({ fillOpacity: 0.5 });
 
@@ -356,3 +524,15 @@ describe('ExtGState', () => {
     });
   });
 });
+
+function maskGroup(): PDFFormXObject {
+  return new PDFFormXObject({
+    bbox: [0, 0, 100, 100],
+    group: { isolated: true, colorSpace: 'DeviceGray' },
+    contentStream: new ContentStream().rect(0, 0, 100, 100).fill(),
+  });
+}
+
+function luminosityMask(): SoftMaskOptions {
+  return { type: 'Luminosity', group: maskGroup() };
+}

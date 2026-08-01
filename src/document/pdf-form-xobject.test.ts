@@ -2,6 +2,7 @@ import { inflate } from 'pako';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import { PDFArray } from '../core/pdf-array.ts';
+import { PDFBool } from '../core/pdf-bool.ts';
 import type { PDFDict } from '../core/pdf-dict.ts';
 import { PDFName } from '../core/pdf-name.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
@@ -9,7 +10,9 @@ import type { PDFStream } from '../core/pdf-stream.ts';
 import { createTestJpeg } from '../test-utils.ts';
 import type { Color } from './colors.ts';
 import { ContentStream } from './content-stream.ts';
+import { ICCColorSpace } from './icc-color-space.ts';
 import { PDFContext } from './pdf-context.ts';
+import type { TransparencyGroupOptions } from './pdf-form-xobject.ts';
 import { PDFFormXObject } from './pdf-form-xobject.ts';
 import { PDFImage } from './pdf-image.ts';
 import { PDFShading } from './pdf-shading.ts';
@@ -57,12 +60,39 @@ describe('PDFFormXObject', () => {
 
     it('is not affected by mutation of the original options', () => {
       const bbox: [number, number, number, number] = [0, 0, 100, 100];
-      const form = new PDFFormXObject({ bbox, contentStream: rectContent() });
+      const group: TransparencyGroupOptions = { isolated: true };
+      const form = new PDFFormXObject({ bbox, group, contentStream: rectContent() });
       const originalKey = form.key;
 
       bbox[2] = 50;
+      group.isolated = false;
 
       expect(form.key).toBe(originalKey);
+    });
+
+    it('differs for different group options', () => {
+      const plain = createForm();
+      const group = createGroupForm({});
+      const isolated = createGroupForm({ isolated: true });
+      const knockout = createGroupForm({ knockout: true });
+      const gray = createGroupForm({ colorSpace: 'DeviceGray' });
+      const rgb = createGroupForm({ colorSpace: 'DeviceRGB' });
+
+      const keys = [plain, group, isolated, knockout, gray, rgb].map((form) => form.key);
+
+      expect(new Set(keys).size).toBe(keys.length);
+    });
+  });
+
+  describe('group', () => {
+    it('returns undefined when the form is not a transparency group', () => {
+      expect(createForm().group).toBeUndefined();
+    });
+
+    it('exposes the group attributes', () => {
+      const form = createGroupForm({ isolated: true, colorSpace: 'DeviceGray' });
+
+      expect(form.group).toEqual({ isolated: true, colorSpace: 'DeviceGray' });
     });
   });
 
@@ -87,14 +117,52 @@ describe('PDFFormXObject', () => {
       expect(content).toBe('10 10 30 30 re\nf\n');
     });
 
-    it('omits Matrix and Resources when not needed', () => {
+    it('omits Matrix, Group, and Resources when not needed', () => {
       const form = createForm();
 
       const ref = form.register(context);
 
       const stream = context.getObject(ref) as PDFStream;
       expect(stream.dict.get('Matrix')).toBeUndefined();
+      expect(stream.dict.get('Group')).toBeUndefined();
       expect(stream.dict.get('Resources')).toBeUndefined();
+    });
+
+    it('marks the form as a transparency group', () => {
+      const form = createGroupForm({});
+
+      const ref = form.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const group = stream.dict.get('Group') as PDFDict;
+      expect(group.get('Type')).toEqual(PDFName.of('Group'));
+      expect(group.get('S')).toEqual(PDFName.of('Transparency'));
+      expect(group.keys()).toEqual(['Type', 'S']);
+    });
+
+    it('includes the isolated, knockout, and color space attributes', () => {
+      const form = createGroupForm({ isolated: true, knockout: false, colorSpace: 'DeviceGray' });
+
+      const ref = form.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const group = stream.dict.get('Group') as PDFDict;
+      expect(group.get('I')).toEqual(PDFBool.of(true));
+      expect(group.get('K')).toEqual(PDFBool.of(false));
+      expect(group.get('CS')).toEqual(PDFName.of('DeviceGray'));
+    });
+
+    it('registers an ICC-based group color space as a reference', () => {
+      const colorSpace = ICCColorSpace.of({ data: new Uint8Array([1, 2, 3]), numComponents: 3 });
+      const form = createGroupForm({ colorSpace });
+
+      const ref = form.register(context);
+
+      const stream = context.getObject(ref) as PDFStream;
+      const group = stream.dict.get('Group') as PDFDict;
+      const colorSpaceRef = group.get('CS') as PDFRef;
+      expect(colorSpaceRef).toBeInstanceOf(PDFRef);
+      expect(context.getObject(colorSpaceRef)).toBeInstanceOf(PDFArray);
     });
 
     it('includes the matrix when given', () => {
@@ -191,4 +259,8 @@ function createImage(width: number, height: number): PDFImage {
 
 function createForm(): PDFFormXObject {
   return new PDFFormXObject({ bbox: [0, 0, 100, 100], contentStream: rectContent() });
+}
+
+function createGroupForm(group: TransparencyGroupOptions): PDFFormXObject {
+  return new PDFFormXObject({ bbox: [0, 0, 100, 100], group, contentStream: rectContent() });
 }

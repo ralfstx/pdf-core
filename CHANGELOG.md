@@ -2,6 +2,15 @@
 
 ## 0.3.0 - Unreleased
 
+### Added
+
+**Transparency groups and soft masks**
+
+- The new `group` option on `PDFFormXObject` turns a form into a
+  transparency group, e.g. to apply an opacity to a group of shapes.
+- The new `softMask` option on `ExtGState` sets a luminosity or alpha
+  soft mask defined by such a group.
+
 ### Changed
 
 - Upgraded `@ralfstx/opentype` to 0.4.0. This improves text shaping of

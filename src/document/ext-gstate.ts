@@ -1,8 +1,11 @@
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFRef } from '../core/pdf-ref.ts';
+import type { Color } from './colors.ts';
+import { colorSpaceKey, verifyColor } from './colors.ts';
 import type { LineCapStyle, LineJoinStyle } from './content-stream.ts';
 import type { PDFContext } from './pdf-context.ts';
+import type { PDFFormXObject } from './pdf-form-xobject.ts';
 import { PDFResource } from './pdf-resource.ts';
 
 /**
@@ -30,6 +33,50 @@ export type BlendMode =
  * Rendering intent names available in PDF.
  */
 export type RenderingIntent = 'AbsoluteColorimetric' | 'RelativeColorimetric' | 'Saturation' | 'Perceptual';
+
+/**
+ * Options for a soft mask, a mask that modulates the alpha of
+ * everything painted while the graphics state is in effect.
+ *
+ * See PDF 1.7, Section 7.5.4
+ */
+export type SoftMaskOptions = {
+  /**
+   * How the mask values are derived from the group: `'Luminosity'`
+   * uses the luminosity of the colors the group paints, `'Alpha'` uses
+   * the group's alpha values.
+   *
+   * PDF key: `S`
+   */
+  type: 'Luminosity' | 'Alpha';
+
+  /**
+   * The form XObject whose rendering defines the mask. It must have
+   * been created with the `group` option, and for a luminosity mask
+   * that group must have a `colorSpace`. Areas outside the form's
+   * bounding box are filled with the backdrop color.
+   *
+   * The group is placed in the coordinate system that is in effect
+   * when the graphics state is set with `setGraphicsState()`, not when
+   * the masked content is painted. Transformations applied afterwards
+   * move the masked content, but not the mask.
+   *
+   * PDF key: `G`
+   */
+  group: PDFFormXObject;
+
+  /**
+   * The backdrop color the group is composited against, which
+   * determines the mask value outside the group's bounding box. Must
+   * be given in the color space of the group and is only used by
+   * luminosity masks. Defaults to black, i.e. fully masked. Some
+   * viewers ignore this and treat the area outside the group's
+   * bounding box as fully transparent.
+   *
+   * PDF key: `BC`
+   */
+  backdrop?: Color;
+};
 
 /**
  * Options for creating an ExtGState (Graphics State Parameter
@@ -155,12 +202,22 @@ export type ExtGStateOptions = {
    * PDF key: `TK`
    */
   textKnockout?: boolean;
+
+  /**
+   * A soft mask that modulates the alpha of everything painted while
+   * this graphics state is in effect, or `'none'` to remove a soft
+   * mask set by a previous graphics state.
+   *
+   * PDF key: `SMask`
+   */
+  softMask?: SoftMaskOptions | 'none';
 };
 
 /**
- * Mapping from option keys to PDF dictionary keys.
+ * Mapping from option keys to PDF dictionary keys. The soft mask is not
+ * included since it maps to a dictionary instead of a simple value.
  */
-const OPTION_TO_PDF_KEY: readonly (readonly [keyof ExtGStateOptions, string])[] = [
+const OPTION_TO_PDF_KEY: readonly (readonly [Exclude<keyof ExtGStateOptions, 'softMask'>, string])[] = [
   ['strokeOpacity', 'CA'],
   ['fillOpacity', 'ca'],
   ['blendMode', 'BM'],
@@ -188,21 +245,32 @@ const OPTION_TO_PDF_KEY: readonly (readonly [keyof ExtGStateOptions, string])[] 
  * See PDF 1.7, Section 4.3.4
  */
 export class ExtGState extends PDFResource {
-  override readonly key: string;
   private readonly _options: ExtGStateOptions;
+  private _key?: string;
 
   constructor(options: ExtGStateOptions) {
     super();
-    // Deep copy dashPattern to prevent external mutation from
-    // invalidating the key
-    this._options = options.dashPattern
-      ? { ...options, dashPattern: [[...options.dashPattern[0]], options.dashPattern[1]] }
-      : options;
-    this.key = `gs:${this.computeKey()}`;
+    if (typeof options.softMask === 'object') {
+      verifySoftMask(options.softMask);
+    }
+    this._options = copyOptions(options);
   }
 
-  get options(): Readonly<ExtGStateOptions> {
-    return this._options;
+  /**
+   * A copy of the options of this graphics state.
+   */
+  get options(): ExtGStateOptions {
+    return copyOptions(this._options);
+  }
+
+  /**
+   * A unique key that identifies the graphics state. For a state with a
+   * soft mask, the key includes the key of the mask's group, which
+   * serializes that form's content stream on first access.
+   */
+  override get key(): string {
+    this._key ??= `gs:${this.computeKey()}`;
+    return this._key;
   }
 
   override register(context: PDFContext): PDFRef {
@@ -220,6 +288,11 @@ export class ExtGState extends PDFResource {
       } else {
         dict.set(pdfKey, value);
       }
+    }
+
+    const softMask = this._options.softMask;
+    if (softMask !== undefined) {
+      dict.set('SMask', softMask === 'none' ? 'None' : buildSoftMaskDict(softMask, context));
     }
 
     return context.addObject(dict);
@@ -243,6 +316,69 @@ export class ExtGState extends PDFResource {
       }
     }
 
+    const softMask = this._options.softMask;
+    if (softMask !== undefined) {
+      parts.push(`SMask:${softMask === 'none' ? 'None' : softMaskKey(softMask)}`);
+    }
+
     return parts.join(',');
   }
+}
+
+function verifySoftMask(softMask: SoftMaskOptions): void {
+  const { type, group, backdrop } = softMask;
+  const groupOptions = group.group;
+  if (!groupOptions) {
+    throw new TypeError('The group of a soft mask must be created with the `group` option');
+  }
+  if (type === 'Luminosity') {
+    const { colorSpace } = groupOptions;
+    if (!colorSpace) {
+      throw new TypeError('The group of a luminosity soft mask must have a color space');
+    }
+    if (backdrop) {
+      verifyColor(backdrop);
+      if (colorSpaceKey(backdrop.colorSpace) !== colorSpaceKey(colorSpace)) {
+        throw new TypeError('The backdrop color must be in the color space of the soft mask group');
+      }
+    }
+  } else if (backdrop) {
+    throw new TypeError('A backdrop color is only used by luminosity soft masks');
+  }
+}
+
+/**
+ * Copies the options and their nested values, so that mutating either
+ * copy does not invalidate the cached key.
+ */
+function copyOptions(options: ExtGStateOptions): ExtGStateOptions {
+  const copy = { ...options };
+  if (options.dashPattern) {
+    copy.dashPattern = [[...options.dashPattern[0]], options.dashPattern[1]];
+  }
+  if (typeof options.softMask === 'object') {
+    const { backdrop } = options.softMask;
+    copy.softMask = {
+      ...options.softMask,
+      ...(backdrop ? { backdrop: { ...backdrop, components: [...backdrop.components] } } : {}),
+    };
+  }
+  return copy;
+}
+
+function buildSoftMaskDict(softMask: SoftMaskOptions, context: PDFContext): PDFDict {
+  const dict = PDFDict.of({
+    Type: 'Mask',
+    S: softMask.type,
+    G: context.registerResource(softMask.group),
+  });
+  if (softMask.backdrop) {
+    dict.set('BC', PDFArray.of(softMask.backdrop.components));
+  }
+  return dict;
+}
+
+function softMaskKey(softMask: SoftMaskOptions): string {
+  const backdrop = softMask.backdrop ? JSON.stringify(softMask.backdrop.components) : '';
+  return `${softMask.type}-${softMask.group.key}-${backdrop}`;
 }
