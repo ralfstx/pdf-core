@@ -43,7 +43,7 @@ export class PDFEmbeddedFont extends PDFFont {
     const tag = Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
     this.name = tag + '+' + (this.font.fontName ?? 'Unnamed');
     this.fontName = this.font.fontName ?? 'Unnamed';
-    this.familyName = this.font.tables?.name?.findName(NameIDs.fontFamilyName)?.name ?? 'Unnamed';
+    this.familyName = this.extractFamilyName();
     this.scale = 1000 / this.font.unitsPerEm;
     this.ascent = this.font.ascent * this.scale;
     this.descent = this.font.descent * this.scale;
@@ -172,6 +172,17 @@ export class PDFEmbeddedFont extends PDFFont {
     type0Font.set('ToUnicode', toUnicodeRef);
 
     return context.addObject(type0Font);
+  }
+
+  private extractFamilyName(): string {
+    const name = this.font.tables?.name;
+    // The typographic family (name ID 16) is only present when the legacy family (name ID 1)
+    // deviates from it. Fonts with more than the four styles regular, italic, bold, and bold
+    // italic must distribute the remaining styles over separate legacy families, e.g. "Inter
+    // Semi Bold", to stay compatible with the four-styles-per-family model of legacy systems.
+    return (
+      name?.findName(NameIDs.typographicFamilyName)?.name ?? name?.findName(NameIDs.fontFamilyName)?.name ?? 'Unnamed'
+    );
   }
 
   private extractStyle(): FontStyle {

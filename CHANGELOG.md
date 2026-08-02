@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.2.3 - Unreleased
+
+### Fixed
+
+- The `familyName` of an embedded font is now taken from the
+  typographic family name (name ID 16) when present, falling back to
+  the legacy family name (name ID 1). Fonts with more than four styles
+  report a separate legacy family per style, e.g. `Inter Semi Bold`,
+  which made the weights outside regular and bold appear as families
+  of their own.
+
 ## 0.2.2 - 2026-08-01
 
 ### Added
