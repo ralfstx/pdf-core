@@ -34,7 +34,13 @@ jobs:
         with:
           node-version: lts/*
           cache: npm
-      - run: npm install -g npm@latest # Trusted publishing requires npm >= 11.5.1
       - run: npm ci
       - run: npm run build
-      - run: npm publish --access public
+      - name: Publish
+        run: |
+          version=$(node -p "require('./package.json').version")
+          case "$version" in
+            *-*) tag=next ;;
+            *) tag=latest ;;
+          esac
+          npm publish --access public --provenance --tag "$tag"
