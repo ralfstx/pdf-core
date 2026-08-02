@@ -38,7 +38,8 @@
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",
     "build": "rm -rf dist/ && tsc -p tsconfig.build.json && esbuild src/index.ts --bundle --platform=node --outdir=dist --format=esm --external:pako --external:@ralfstx/opentype",
-    "verify": "npm run lint && npm run test && npm run build",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run build && npm run examples",
     "format": "prettier --write .",
     "fix": "eslint . --fix && npm run format",
     "coverage": "vitest --coverage --run "
