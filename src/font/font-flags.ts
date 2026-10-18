@@ -1,5 +1,4 @@
 import type { Font } from '@ralfstx/opentype';
-import { MacStyle } from '@ralfstx/opentype';
 
 // From the PDF 1.7 spec, section 5.7.1 Font Descriptor Flags
 const bitFlags = {
@@ -26,7 +25,6 @@ export function deriveFontFlags(font: Font): number {
   const familyClass = font.tables['OS/2']?.sFamilyClass ?? 0;
   if (1 <= familyClass && familyClass <= 7) flipBit(bitFlags.serif);
   if (familyClass === 10) flipBit(bitFlags.script);
-  const macStyle = font.tables.head?.macStyle ?? 0;
-  if (macStyle & MacStyle.italic) flipBit(bitFlags.italic);
+  if (font.style !== 'normal') flipBit(bitFlags.italic);
   return flags;
 }

@@ -1,4 +1,4 @@
-import { createSubset, Font, FsSelection, MacStyle, NameIDs, TextShaper } from '@ralfstx/opentype';
+import { createSubset, Font, NameIDs, TextShaper } from '@ralfstx/opentype';
 
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
@@ -36,8 +36,8 @@ export class PDFEmbeddedFont extends PDFFont {
   constructor(data: Uint8Array) {
     super();
     this.font = Font.fromData(data);
-    this.style = this.extractStyle();
-    this.weight = this.extractWeight();
+    this.style = this.font.style;
+    this.weight = this.font.weight ?? 400;
 
     // Names of subset fonts must be prefixed with a tag created from six uppercase letters
     const tag = Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
@@ -48,10 +48,9 @@ export class PDFEmbeddedFont extends PDFFont {
     this.ascent = this.font.ascent * this.scale;
     this.descent = this.font.descent * this.scale;
     this.lineGap = this.font.lineGap * this.scale;
-    // CapHeight: height of flat capital letters (H, I, X).
-    // If not available in OS/2, estimate as 70% of ascent (a common ratio).
-    const os2 = this.font.tables['OS/2'];
-    this.capHeight = (os2?.sCapHeight ?? Math.round(this.font.ascent * 0.7)) * this.scale;
+    // If the font neither declares nor allows to measure the cap height, estimate it as 70% of
+    // the ascent (a common ratio)
+    this.capHeight = (this.font.capHeight ?? Math.round(this.font.ascent * 0.7)) * this.scale;
 
     // Only TTF fonts supported for now
     if (this.font.type !== 'TrueType') {
@@ -63,14 +62,24 @@ export class PDFEmbeddedFont extends PDFFont {
   override shapeText(text: string, opts?: ShapeOptions): ShapedGlyph[] {
     this.shaper ??= new TextShaper(this.font);
 
+    const hmtx = this.font.tables.hmtx;
+
     return this.shaper.shape(text, opts).glyphs.map((glyph) => {
       const glyphId = this.acquireCid(glyph.glyphId, glyph.codePoints);
+      // PDF viewers advance by the glyph width in `/W`, which is taken from the `hmtx` table.
+      // The shaper may deviate from it, e.g. it sets the advance of mark glyphs to zero. Report
+      // the rounded `/W` width as advance and move any difference into the advance adjustment.
+      // Unadjusted glyphs are reported with their rounded width to keep the `TJ` arrays short.
+      const width = hmtx?.getMetric(glyph.glyphId)?.advanceWidth ?? glyph.advance;
+      const advance = Math.round(width * this.scale);
+      const shapedAdvance = glyph.advance + (glyph.advanceAdjust ?? 0);
+      const advanceAdjust = shapedAdvance !== width ? shapedAdvance * this.scale - advance : 0;
 
       return {
         glyphId,
         codePoints: glyph.codePoints,
-        advance: glyph.advance * this.scale,
-        ...(glyph.advanceAdjust ? { advanceAdjust: glyph.advanceAdjust * this.scale } : {}),
+        advance,
+        ...(advanceAdjust ? { advanceAdjust } : {}),
         ...(glyph.xOffset ? { xOffset: glyph.xOffset * this.scale } : {}),
         ...(glyph.yOffset ? { yOffset: glyph.yOffset * this.scale } : {}),
       };
@@ -96,11 +105,6 @@ export class PDFEmbeddedFont extends PDFFont {
   }
 
   private registerFont(context: PDFContext, fontData: Uint8Array, mappedGlyphIds: number[]): PDFRef {
-    const head = this.font.tables.head;
-    if (!head) {
-      throw new Error('Font is missing required head table');
-    }
-    const os2 = this.font.tables['OS/2'];
     // Compute widths array for the CIDFont
     const { widths, defaultWidth } = computeWidths(this.font, this.glyphIds);
 
@@ -108,8 +112,7 @@ export class PDFEmbeddedFont extends PDFFont {
     // TrueType fonts don't store StemV directly, so we estimate it.
     // See https://stackoverflow.com/a/35543715 and
     // https://fossies.org/dox/PDFlib-Lite-7.0.5p3/ft__font_8c_source.html
-    const usWeightClass = os2?.usWeightClass ?? 400;
-    const stemV = Math.round(50 + (usWeightClass / 65) ** 2);
+    const stemV = Math.round(50 + (this.weight / 65) ** 2);
 
     // Build PDF structures in dependency order (leaf objects first)
 
@@ -123,14 +126,15 @@ export class PDFEmbeddedFont extends PDFFont {
     fontDescriptor.set('Type', 'FontDescriptor');
     fontDescriptor.set('FontName', this.name);
     fontDescriptor.set('Flags', deriveFontFlags(this.font));
-    fontDescriptor.set(
-      'FontBBox',
-      PDFArray.of([head.xMin, head.yMin, head.xMax, head.yMax].map((n) => Math.round(n * this.scale))),
-    );
-    fontDescriptor.set('ItalicAngle', this.font.tables.post?.italicAngle ?? 0);
+    const { xMin, yMin, xMax, yMax } = this.font.bbox;
+    fontDescriptor.set('FontBBox', PDFArray.of([xMin, yMin, xMax, yMax].map((n) => Math.round(n * this.scale))));
+    fontDescriptor.set('ItalicAngle', this.font.italicAngle);
     fontDescriptor.set('Ascent', Math.round(this.font.ascent * this.scale));
     fontDescriptor.set('Descent', Math.round(this.font.descent * this.scale));
     fontDescriptor.set('CapHeight', Math.round(this.capHeight));
+    if (this.font.xHeight !== undefined) {
+      fontDescriptor.set('XHeight', Math.round(this.font.xHeight * this.scale));
+    }
     fontDescriptor.set('StemV', stemV);
     fontDescriptor.set('FontFile2', fontFileRef);
     const fontDescriptorRef = context.addObject(fontDescriptor);
@@ -184,53 +188,6 @@ export class PDFEmbeddedFont extends PDFFont {
       name?.findName(NameIDs.typographicFamilyName)?.name ?? name?.findName(NameIDs.fontFamilyName)?.name ?? 'Unnamed'
     );
   }
-
-  private extractStyle(): FontStyle {
-    // 1. Determine style from fsSelection (most authoritative)
-    const os2 = this.font.tables['OS/2'];
-    if (os2?.fsSelection !== undefined) {
-      if (os2.fsSelection & FsSelection.OBLIQUE) {
-        return 'oblique';
-      }
-      if (os2.fsSelection & FsSelection.ITALIC) {
-        return 'italic';
-      }
-      // fsSelection is not authoritative when it omits, continue to other checks
-    }
-
-    // 2. Check italicAngle
-    const post = this.font.tables.post;
-    if (post?.italicAngle && post.italicAngle !== 0) {
-      // Cannot reliably distinguish italic from oblique; italic is the safer default
-      return 'italic';
-    }
-
-    // 3. Check macStyle (legacy fallback)
-    const head = this.font.tables.head;
-    if (head?.macStyle !== undefined && (head.macStyle & MacStyle.italic) !== 0) {
-      return 'italic';
-    }
-
-    // 4. Check font name for style hints
-    const name = this.font.fontName?.toLowerCase();
-    if (name?.includes('oblique')) {
-      return 'oblique';
-    }
-    if (name?.includes('italic')) {
-      return 'italic';
-    }
-
-    return 'normal';
-  }
-
-  private extractWeight(): number {
-    const os2 = this.font.tables['OS/2'];
-    if (os2?.usWeightClass !== undefined) {
-      return Math.min(1000, Math.max(1, os2.usWeightClass));
-    }
-    // Note: fsSelection.BOLD is not a weight metric
-    return 400;
-  }
 }
 
 /**
@@ -257,8 +214,7 @@ function computeWidths(
 
   for (let cid = 0; cid < glyphIds.length; cid++) {
     const glyphId = glyphIds[cid];
-    const hMetric = hmtx.hMetrics[glyphId];
-    const width = Math.round((hMetric?.advanceWidth ?? 0) * scale);
+    const width = Math.round((hmtx.getMetric(glyphId)?.advanceWidth ?? 0) * scale);
     cidWidths.set(cid, width);
     widthCounts.set(width, (widthCounts.get(width) ?? 0) + 1);
   }

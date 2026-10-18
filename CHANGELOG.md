@@ -8,9 +8,25 @@
   embedded fonts, e.g. stacked combining marks, marks on ligatures, and
   contextual kerning, and fixes glyph widths in monospaced fonts.
   Embedded font subsets are also smaller.
+- The `style` of an embedded font is now taken only from the style
+  flags in the font, as defined by the OpenType spec. The italic angle
+  and the font name are no longer considered. The italic flag in the
+  font descriptor follows the same logic.
+- The font descriptor of embedded fonts now includes `XHeight`.
+  `CapHeight` and `XHeight` are measured from the glyph outlines if the
+  font does not declare them.
+- `shapeText()` of embedded fonts now reports glyph advances rounded to
+  whole units, matching the glyph widths written to the PDF. Measured
+  text widths can change slightly.
 
 ### Fixed
 
+- Embedded fonts declared a width of zero for glyphs beyond the
+  advance widths in the `hmtx` table. This affected most glyphs of
+  monospaced fonts, which PDF viewers then drew on top of each other.
+- Text set in embedded fonts with combining marks that have a width in
+  the font moved the following glyphs to the right. The advance of these
+  marks is now compensated in the content stream.
 - The `familyName` of an embedded font is now taken from the
   typographic family name (name ID 16) when present, falling back to
   the legacy family name (name ID 1). Fonts with more than four styles
