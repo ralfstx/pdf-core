@@ -11,6 +11,14 @@
 - The new `softMask` option on `ExtGState` sets a luminosity or alpha
   soft mask defined by such a group.
 
+**Gradient spread methods and stop opacity**
+
+- The new `spread` option on `PDFShading.axial()` and
+  `PDFShading.radial()` repeats or reflects a gradient across the new
+  `bbox` of the shading.
+- The new `opacity` property on `ColorStop` makes gradients
+  translucent, applied with the soft mask from `opacityMask`.
+
 ### Changed
 
 - Upgraded `@ralfstx/opentype` to 0.4.0. This improves text shaping of

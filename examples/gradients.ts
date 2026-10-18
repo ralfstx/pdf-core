@@ -11,6 +11,13 @@
  * - Transforming a gradient with a pattern matrix
  * - Gradient text via pattern fill
  * - Reusing content via a form XObject
+ * - Repeated and reflected gradients (spread methods)
+ * - Gradients with stop opacity
+ *
+ * Not all viewers render every detail correctly: some ignore the bbox
+ * of a shading (hence the explicit clipping), some ignore soft masks
+ * and thus the stop opacity, and some blur the hard edges of repeated
+ * gradients or do not render pattern fills with stop opacity.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -54,6 +61,14 @@ export async function main(): Promise<void> {
   drawFormXObjects(c, font, 310, page.height - 600);
 
   doc.addPage(page);
+
+  const page2 = new PDFPage(595.28, 841.89);
+  const c2 = page2.contentStream;
+  drawSpreadMethods(c2, font, 50, page2.height - 60);
+  drawRadialSpread(c2, font, 310, page2.height - 60);
+  drawStopOpacity(c2, font, 50, page2.height - 260);
+  drawOpacityPatternFill(c2, font, 310, page2.height - 260);
+  doc.addPage(page2);
 
   const pdfData = doc.write();
   await mkdir(outDir, { recursive: true });
@@ -320,6 +335,119 @@ function drawFormXObjects(c: ContentStream, font: PDFFont, x: number, y: number)
   for (const { tx, ty, scale, angle } of stamps) {
     c.saveGraphicsState().translate(tx, ty).scale(scale, scale).rotate(angle).drawXObject(star).restoreGraphicsState();
   }
+}
+
+// === Spread methods ===
+
+function drawSpreadMethods(c: ContentStream, font: PDFFont, x: number, y: number): void {
+  drawLabel(c, font, x, y, 'Spread methods: pad, repeat, reflect');
+
+  const stops: ColorStop[] = [
+    { offset: 0, color: rgb(0.2, 0.4, 0.8) },
+    { offset: 1, color: rgb(0.95, 0.95, 1) },
+  ];
+  const spreads = ['pad', 'repeat', 'reflect'] as const;
+  spreads.forEach((spread, i) => {
+    const top = y - 20 - i * 45;
+    // The gradient axis spans only 40 units in the middle of the bar,
+    // the spread method determines how the rest of the bar is painted
+    const shading = PDFShading.axial({
+      coords: [x + 90, 0, x + 130, 0],
+      stops,
+      spread,
+      bbox: [x, top - 30, x + 220, top],
+    });
+    // Clip to the bbox, since not all viewers honor the shading's bbox
+    c.saveGraphicsState()
+      .rect(x, top - 30, 220, 30)
+      .clip()
+      .endPath()
+      .paintShading(shading)
+      .restoreGraphicsState();
+    drawSmallLabel(c, font, x, top - 39, spread);
+  });
+}
+
+function drawRadialSpread(c: ContentStream, font: PDFFont, x: number, y: number): void {
+  drawLabel(c, font, x, y, 'Repeated and reflected radial gradients');
+
+  const stops: ColorStop[] = [
+    { offset: 0, color: rgb(0.95, 0.85, 0.3) },
+    { offset: 1, color: rgb(0.7, 0.25, 0.1) },
+  ];
+  for (const [i, spread] of (['repeat', 'reflect'] as const).entries()) {
+    const left = x + i * 120;
+    const shading = PDFShading.radial({
+      coords: [left + 50, y - 80, 0, left + 50, y - 80, 12],
+      stops,
+      spread,
+      bbox: [left, y - 130, left + 100, y - 30],
+    });
+    c.saveGraphicsState()
+      .rect(left, y - 130, 100, 100)
+      .clip()
+      .endPath()
+      .paintShading(shading)
+      .restoreGraphicsState();
+    drawSmallLabel(c, font, left, y - 139, spread);
+  }
+}
+
+// === Stop opacity ===
+
+function drawStopOpacity(c: ContentStream, font: PDFFont, x: number, y: number): void {
+  drawLabel(c, font, x, y, 'Stop opacity over a checkerboard');
+
+  drawCheckerboard(c, x, y - 80, 220, 60);
+  const shading = PDFShading.axial({
+    coords: [x, 0, x + 220, 0],
+    stops: [
+      { offset: 0, color: rgb(0.2, 0.4, 0.8) },
+      { offset: 1, color: rgb(0.2, 0.4, 0.8), opacity: 0 },
+    ],
+    bbox: [x, y - 80, x + 220, y - 20],
+  });
+  // The soft mask applies the stop opacities to everything painted
+  // while it is in effect
+  c.saveGraphicsState()
+    .rect(x, y - 80, 220, 60)
+    .clip()
+    .endPath()
+    .setGraphicsState(shading.opacityMask!)
+    .paintShading(shading)
+    .restoreGraphicsState();
+}
+
+function drawOpacityPatternFill(c: ContentStream, font: PDFFont, x: number, y: number): void {
+  drawLabel(c, font, x, y, 'Pattern fill with stop opacity');
+
+  drawCheckerboard(c, x, y - 130, 220, 110);
+  const shading = PDFShading.radial({
+    coords: [x + 110, y - 75, 0, x + 110, y - 75, 55],
+    stops: [
+      { offset: 0, color: rgb(0.7, 0.25, 0.1) },
+      { offset: 0.5, color: rgb(0.95, 0.6, 0.2), opacity: 0.8 },
+      { offset: 1, color: rgb(0.95, 0.85, 0.3), opacity: 0 },
+    ],
+    bbox: [x, y - 130, x + 220, y - 20],
+  });
+  c.saveGraphicsState()
+    .setGraphicsState(shading.opacityMask!)
+    .setFillPattern(new PDFShadingPattern({ shading }))
+    .rect(x, y - 130, 220, 110)
+    .fill()
+    .restoreGraphicsState();
+}
+
+function drawCheckerboard(c: ContentStream, x: number, y: number, width: number, height: number): void {
+  const size = 10;
+  c.saveGraphicsState().setFillGray(0.85);
+  for (let row = 0; row < height / size; row++) {
+    for (let col = row % 2; col < width / size; col += 2) {
+      c.rect(x + col * size, y + row * size, size, size);
+    }
+  }
+  c.fill().restoreGraphicsState();
 }
 
 // === Helpers ===

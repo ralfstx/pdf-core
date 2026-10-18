@@ -129,6 +129,15 @@ describe('buildStopsFunction', () => {
       );
     });
 
+    it('throws for opacities outside [0, 1]', () => {
+      expect(() => buildStopsFunction([{ offset: 0, color: red, opacity: 1.5 }])).toThrow(
+        new TypeError('Stop opacity must be in the range [0, 1], got 1.5'),
+      );
+      expect(() => buildStopsFunction([{ offset: 0, color: red, opacity: NaN }])).toThrow(
+        new TypeError('Stop opacity must be in the range [0, 1], got NaN'),
+      );
+    });
+
     it('throws for decreasing offsets', () => {
       expect(() => buildStopsFunction([stop(0.5, red), stop(0.25, blue)])).toThrow(
         new TypeError('Stop offsets must be non-decreasing'),

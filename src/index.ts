@@ -30,7 +30,7 @@ export { PDFInstruction } from './document/pdf-instruction.ts';
 export type { PageRotation, PDFDestination, PDFLink } from './document/pdf-page.ts';
 export { PDFPage } from './document/pdf-page.ts';
 export type { PDFResource } from './document/pdf-resource.ts';
-export type { AxialShadingOptions, RadialShadingOptions } from './document/pdf-shading.ts';
+export type { AxialShadingOptions, RadialShadingOptions, SpreadMethod } from './document/pdf-shading.ts';
 export { PDFShading } from './document/pdf-shading.ts';
 export type { ShadingPatternOptions } from './document/pdf-shading-pattern.ts';
 export { PDFShadingPattern } from './document/pdf-shading-pattern.ts';

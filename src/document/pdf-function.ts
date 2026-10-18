@@ -11,6 +11,12 @@ export type ColorStop = {
   readonly offset: number;
   /** The color at this stop. */
   readonly color: Color;
+  /**
+   * The opacity at this stop, in the range [0, 1]. Defaults to `1`.
+   * PDF shadings are always opaque, an opacity is applied with the
+   * soft mask from `PDFShading.opacityMask`.
+   */
+  readonly opacity?: number;
 };
 
 /**
@@ -65,8 +71,9 @@ export function buildStopsFunction(stops: readonly ColorStop[]): PDFDict {
 
 /**
  * Verifies gradient color stops. Throws a `TypeError` if no stops are
- * given, an offset is not in the range [0, 1], offsets are decreasing,
- * a color is invalid, or the stops use different color spaces.
+ * given, an offset or opacity is not in the range [0, 1], offsets are
+ * decreasing, a color is invalid, or the stops use different color
+ * spaces.
  *
  * @param stops The color stops to verify.
  */
@@ -84,6 +91,9 @@ export function verifyStops(stops: readonly ColorStop[]): void {
       throw new TypeError('Stop offsets must be non-decreasing');
     }
     prevOffset = stop.offset;
+    if (stop.opacity !== undefined && !(stop.opacity >= 0 && stop.opacity <= 1)) {
+      throw new TypeError(`Stop opacity must be in the range [0, 1], got ${stop.opacity}`);
+    }
     verifyColor(stop.color);
     if (colorSpaceKey(stop.color.colorSpace) !== csKey) {
       throw new TypeError('All color stops must use the same color space');
