@@ -1,6 +1,13 @@
 # Changelog
 
-## 0.2.3 - Unreleased
+## 0.3.0 - Unreleased
+
+### Changed
+
+- Upgraded `@ralfstx/opentype` to 0.4.0. This improves text shaping of
+  embedded fonts, e.g. stacked combining marks, marks on ligatures, and
+  contextual kerning, and fixes glyph widths in monospaced fonts.
+  Embedded font subsets are also smaller.
 
 ### Fixed
 
@@ -10,6 +17,10 @@
   report a separate legacy family per style, e.g. `Inter Semi Bold`,
   which made the weights outside regular and bold appear as families
   of their own.
+
+### Breaking changes
+
+- Node.js 20 or later is required.
 
 ## 0.2.2 - 2026-08-01
 
