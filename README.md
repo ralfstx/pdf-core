@@ -36,6 +36,7 @@ await writeFile('output.pdf', doc.write());
 
 ## Features
 
+- **Pages** — Custom page sizes and page rotation
 - **Text** — Standard PDF fonts and embedded TrueType fonts with OpenType shaping, text measurement
 - **Images** — JPEG and PNG embedding, including PNG transparency
 - **Graphics** — Lines, rectangles, Bézier curves, fill/stroke, clipping paths
@@ -44,7 +45,7 @@ await writeFile('output.pdf', doc.write());
 - **Form XObjects** — Reusable content that is stored only once and drawn any number of times
 - **Transparency** — Group opacity via transparency groups, and luminosity and alpha soft masks
 - **Graphics state** — Opacity, blend modes, line styles, transformations
-- **Document metadata** — Title, author, dates, and XMP metadata with custom fragments
+- **Document metadata** — Title, author, dates, document language, and XMP metadata with custom fragments
 - **File attachments** — Embed arbitrary files in the PDF
 - **Navigation** — Clickable links and named destinations
 - **Compression** — Deflate compression, object streams, and cross-reference streams
@@ -127,7 +128,7 @@ c.saveGraphicsState()
 ### Document Metadata
 
 ```ts
-const doc = new PDFDocument();
+const doc = new PDFDocument({ lang: 'en-US' });
 doc.setInfo({
   title: 'My Document',
   author: 'Jane Doe',
