@@ -286,4 +286,28 @@ describe('parsePng', () => {
       expect(() => parsePng(png)).toThrow('Unsupported PNG: interlaced images are not supported');
     });
   });
+
+  describe('resolution', () => {
+    it('converts pHYs pixels per meter to whole dpi', () => {
+      const png = createTestPng(2, 2, PNG_COLOR_RGB, 8, { x: 11811, y: 2835, unit: 1 });
+
+      expect(parsePng(png).resolution).toEqual({ x: 300, y: 72 });
+    });
+
+    it('ignores pHYs with unit 0', () => {
+      const png = createTestPng(2, 2, PNG_COLOR_RGB, 8, { x: 11811, y: 11811, unit: 0 });
+
+      expect(parsePng(png).resolution).toBeUndefined();
+    });
+
+    it('ignores implausible pHYs values', () => {
+      const png = createTestPng(2, 2, PNG_COLOR_RGB, 8, { x: 1, y: 1, unit: 1 });
+
+      expect(parsePng(png).resolution).toBeUndefined();
+    });
+
+    it('is undefined without pHYs chunk', () => {
+      expect(parsePng(createTestPng(2, 2)).resolution).toBeUndefined();
+    });
+  });
 });

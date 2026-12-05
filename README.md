@@ -86,6 +86,15 @@ page.contentStream.drawImageAt(jpeg, 50, 500, 200, 150);
 page.contentStream.drawImageAt(png, 50, 300, 100, 100);
 ```
 
+Images expose the `resolution` (in dpi) and, for JPEG, the EXIF
+`orientation` stored in the file. Both are informational only, the
+image data is embedded as is:
+
+```ts
+const { width, height, resolution, orientation } = jpeg;
+const printWidth = (width / (resolution?.x ?? 72)) * 72; // in points
+```
+
 ### Graphics
 
 Draw shapes using the content stream's path operations:

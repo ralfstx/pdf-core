@@ -6,8 +6,10 @@ import { computeHash } from '../core/utils.ts';
 import type { ColorSpace } from './colors.ts';
 import { deviceColorSpaceFrom } from './colors.ts';
 import { ICCColorSpace } from './icc-color-space.ts';
+import type { ImageOrientation } from './image-formats/exif.ts';
 import { parseJpeg } from './image-formats/jpeg.ts';
 import { parsePng } from './image-formats/png.ts';
+import type { ImageResolution } from './image-formats/resolution.ts';
 import type { PDFContext } from './pdf-context.ts';
 import { PDFResource } from './pdf-resource.ts';
 
@@ -21,7 +23,11 @@ type PDFImageOptions = {
   decodeParms?: PDFDict;
   sMask?: Uint8Array;
   invertCmyk?: boolean;
+  resolution?: ImageResolution;
+  orientation?: ImageOrientation;
 };
+
+export type { ImageOrientation, ImageResolution };
 
 export type JpegOptions = {
   /** ICC color profile to use instead of the device color space. */
@@ -70,6 +76,8 @@ export class PDFImage extends PDFResource {
   private readonly _decodeParms?: PDFDict;
   private readonly _sMask?: Uint8Array;
   private readonly _invertCmyk?: boolean;
+  private readonly _resolution?: ImageResolution;
+  private readonly _orientation: ImageOrientation;
 
   /**
    * Creates a PDFImage from JPEG data.
@@ -96,6 +104,8 @@ export class PDFImage extends PDFResource {
       bitsPerComponent: info.bitsPerComponent,
       filter: 'DCTDecode',
       invertCmyk: options?.invertCmyk,
+      resolution: info.resolution,
+      orientation: info.orientation,
     });
   }
 
@@ -139,6 +149,7 @@ export class PDFImage extends PDFResource {
         Columns: info.width,
       }),
       sMask: info.alphaData,
+      resolution: info.resolution,
     });
   }
 
@@ -153,6 +164,8 @@ export class PDFImage extends PDFResource {
     this._decodeParms = options.decodeParms;
     this._sMask = options.sMask;
     this._invertCmyk = options.invertCmyk;
+    this._resolution = options.resolution;
+    this._orientation = options.orientation ?? 1;
     const csKey = typeof this._colorSpace === 'string' ? '' : `-${this._colorSpace.key}`;
     this.key = `image:${this._width}x${this._height}-${computeHash(this.data)}${csKey}`;
   }
@@ -183,6 +196,52 @@ export class PDFImage extends PDFResource {
    */
   get bitsPerComponent(): number {
     return this._bitsPerComponent;
+  }
+
+  /**
+   * The resolution stored in the image file, in dots per inch, or
+   * `undefined` if the file has no usable value.
+   *
+   * For JPEG, this is read from the JFIF header or, if that has no
+   * usable value, from EXIF data. For PNG, it is read from the `pHYs`
+   * chunk. A value is not usable if its unit marks it as an aspect
+   * ratio only, or if it is below 10 or above 10000 dpi.
+   *
+   * Values stored in metric units are rounded to whole dpi, since they
+   * cannot hold common dpi values exactly. For example, 2835 pixels
+   * per meter is reported as 72 dpi. Values stored in dpi are reported
+   * as they are.
+   *
+   * The values refer to the stored pixel axes, i.e. `x` belongs to
+   * `width` and `y` to `height`, regardless of the `orientation`.
+   */
+  get resolution(): ImageResolution | undefined {
+    return this._resolution;
+  }
+
+  /**
+   * The EXIF orientation of the image. Defaults to 1 if the file has
+   * none. Always 1 for PNG.
+   *
+   * The value tells how to transform the stored image to show it
+   * upright:
+   *
+   * - 1: no change
+   * - 2: mirror horizontally
+   * - 3: rotate by 180°
+   * - 4: mirror vertically
+   * - 5: mirror horizontally, then rotate by 90° counterclockwise
+   * - 6: rotate by 90° clockwise
+   * - 7: mirror horizontally, then rotate by 90° clockwise
+   * - 8: rotate by 90° counterclockwise
+   *
+   * The image data is not changed, the caller has to apply this
+   * transformation when drawing the image. `width`, `height`, and
+   * `resolution` always refer to the stored pixel axes, they are not
+   * swapped for rotated orientations.
+   */
+  get orientation(): ImageOrientation {
+    return this._orientation;
   }
 
   override register(context: PDFContext): PDFRef {

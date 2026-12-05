@@ -1,3 +1,8 @@
+import type { ExifInfo, ImageOrientation } from './exif.ts';
+import { parseExif } from './exif.ts';
+import type { ImageResolution } from './resolution.ts';
+import { resolutionFrom, resolutionFromMetric } from './resolution.ts';
+
 /**
  * Information extracted from a JPEG header.
  */
@@ -9,7 +14,16 @@ export type JpegInfo = {
   bitsPerComponent: number;
   /** Raw ICC profile data extracted from APP2 markers, if present. */
   iccProfile?: Uint8Array;
+  /** Resolution in dpi from JFIF or EXIF, if present and plausible. */
+  resolution?: ImageResolution;
+  /** EXIF orientation. Defaults to 1. */
+  orientation: ImageOrientation;
 };
+
+type JfifDensity = { unit: number; x: number; y: number };
+
+const JFIF_SIGNATURE = [0x4a, 0x46, 0x49, 0x46, 0x00];
+const EXIF_SIGNATURE = [0x45, 0x78, 0x69, 0x66, 0x00, 0x00];
 
 /**
  * Parses JPEG header to extract image dimensions and color space.
@@ -29,6 +43,8 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
   let sofInfo: { width: number; height: number; numComponents: 1 | 3 | 4; bitsPerComponent: number } | undefined;
   const iccSegments: Map<number, Uint8Array> = new Map();
   let iccSegmentCount = 0;
+  let jfif: JfifDensity | undefined;
+  let exif: ExifInfo | undefined;
 
   while (offset < view.byteLength - 1) {
     // Find marker (0xFF followed by non-zero byte)
@@ -95,6 +111,32 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
       sofInfo = { width, height, numComponents, bitsPerComponent };
     }
 
+    // Metadata segments that extend beyond the data are ignored
+    const segmentEnd = offset + segmentLength;
+    const isComplete = segmentEnd <= view.byteLength;
+
+    // APP0 with JFIF header: version (2), density unit (1), X and Y density (2 each)
+    if (
+      marker === 0xe0 &&
+      !jfif &&
+      segmentLength >= 14 &&
+      isComplete &&
+      hasSignature(view, offset + 2, JFIF_SIGNATURE)
+    ) {
+      jfif = { unit: view.getUint8(offset + 9), x: view.getUint16(offset + 10), y: view.getUint16(offset + 12) };
+    }
+
+    // APP1 with EXIF data, a TIFF structure that follows the signature
+    if (
+      marker === 0xe1 &&
+      !exif &&
+      segmentLength >= 8 &&
+      isComplete &&
+      hasSignature(view, offset + 2, EXIF_SIGNATURE)
+    ) {
+      exif = parseExif(data.subarray(offset + 8, segmentEnd));
+    }
+
     // Check for APP2 marker (0xE2) containing ICC profile data.
     // ICC profiles in JPEG use the signature "ICC_PROFILE\0" followed by
     // a sequence number and total count, allowing profiles larger than
@@ -133,7 +175,35 @@ export function parseJpeg(data: Uint8Array): JpegInfo {
   }
 
   const iccProfile = assembleICCProfile(iccSegments, iccSegmentCount);
-  return { ...sofInfo, iccProfile };
+  return {
+    ...sofInfo,
+    iccProfile,
+    resolution: jfifResolution(jfif) ?? exifResolution(exif),
+    orientation: exif?.orientation ?? 1,
+  };
+}
+
+function hasSignature(view: DataView, offset: number, signature: readonly number[]): boolean {
+  return signature.every((byte, i) => view.getUint8(offset + i) === byte);
+}
+
+/**
+ * JFIF density units: 0 = aspect ratio only, 1 = dots per inch,
+ * 2 = dots per cm.
+ */
+function jfifResolution(jfif: JfifDensity | undefined): ImageResolution | undefined {
+  if (jfif?.unit === 1) return resolutionFrom(jfif.x, jfif.y);
+  if (jfif?.unit === 2) return resolutionFromMetric(jfif.x, jfif.y);
+  return undefined;
+}
+
+function exifResolution(exif: ExifInfo | undefined): ImageResolution | undefined {
+  if (exif?.xResolution === undefined || exif.yResolution === undefined) return undefined;
+  // The unit defaults to inches when the tag is missing
+  const unit = exif.resolutionUnit ?? 2;
+  if (unit === 2) return resolutionFrom(exif.xResolution, exif.yResolution);
+  if (unit === 3) return resolutionFromMetric(exif.xResolution, exif.yResolution);
+  return undefined;
 }
 
 /**

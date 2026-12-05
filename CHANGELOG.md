@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+**Image resolution and orientation**
+
+- The new `resolution` property on `PDFImage` returns the resolution
+  stored in the image file in dpi, read from JFIF or EXIF data in JPEG
+  files and from the `pHYs` chunk in PNG files. Values stored in metric
+  units are rounded to whole dpi.
+- The new `orientation` property on `PDFImage` returns the EXIF
+  orientation of a JPEG image (1–8). The image data is not rotated.
+
 ## 0.3.0 - 2026-10-18
 
 ### Added

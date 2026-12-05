@@ -1,5 +1,8 @@
 import { deflate, inflate } from 'pako';
 
+import type { ImageResolution } from './resolution.ts';
+import { resolutionFromMetric } from './resolution.ts';
+
 /**
  * Information extracted from a PNG file.
  */
@@ -13,7 +16,11 @@ export type PngInfo = {
   alphaData?: Uint8Array;
   /** Raw ICC profile data extracted from the iCCP chunk, if present. */
   iccProfile?: Uint8Array;
+  /** Resolution in dpi from the pHYs chunk, if present and plausible. */
+  resolution?: ImageResolution;
 };
+
+const CM_PER_METER = 100;
 
 /** PNG color types */
 const PNG_COLOR_TYPE_GRAYSCALE = 0;
@@ -54,6 +61,7 @@ export function parsePng(data: Uint8Array): PngInfo {
   const idatChunks: Uint8Array[] = [];
   let palette: Uint8Array | undefined;
   let iccProfile: Uint8Array | undefined;
+  let resolution: ImageResolution | undefined;
 
   // Parse chunks
   while (offset < view.byteLength) {
@@ -106,6 +114,13 @@ export function parsePng(data: Uint8Array): PngInfo {
       // Skip profile name + null terminator + compression method byte
       const compressedProfile = chunkData.subarray(nameEnd + 2);
       iccProfile = inflate(compressedProfile);
+    } else if (type === 'pHYs' && length === 9) {
+      // pHYs chunk: pixels per unit X (4 bytes), Y (4 bytes), unit (1 byte).
+      // Unit 1 = meter, unit 0 = aspect ratio only.
+      const physView = new DataView(chunkData.buffer, chunkData.byteOffset, chunkData.byteLength);
+      if (physView.getUint8(8) === 1) {
+        resolution = resolutionFromMetric(physView.getUint32(0) / CM_PER_METER, physView.getUint32(4) / CM_PER_METER);
+      }
     } else if (type === 'IDAT') {
       idatChunks.push(new Uint8Array(chunkData));
     } else if (type === 'IEND') {
@@ -129,6 +144,9 @@ export function parsePng(data: Uint8Array): PngInfo {
   const info = processPixelData(width, height, bitDepth, colorType, decompressedData, palette);
   if (iccProfile) {
     info.iccProfile = iccProfile;
+  }
+  if (resolution) {
+    info.resolution = resolution;
   }
   return info;
 }

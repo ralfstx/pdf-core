@@ -33,6 +33,13 @@ export class MockFont extends PDFFont {
   }
 }
 
+export type TestJpegMetadata = {
+  /** JFIF density, defaults to unit 0 (aspect ratio only). `null` omits the JFIF segment. */
+  jfif?: { unit: number; x: number; y: number } | null;
+  /** EXIF data (TIFF structure) to embed in an APP1 segment, see `createTestExif`. */
+  exif?: Uint8Array;
+};
+
 /**
  * Creates minimal JPEG data with the specified dimensions and color
  * components for testing header parsing.
@@ -40,21 +47,38 @@ export class MockFont extends PDFFont {
  * Note: This does not include DHT (Huffman tables) or DQT (quantization
  * tables), so it cannot be decoded as an actual image.
  */
-export function createTestJpeg(width: number, height: number, components: 1 | 3 | 4 = 3): Uint8Array {
+export function createTestJpeg(
+  width: number,
+  height: number,
+  components: 1 | 3 | 4 = 3,
+  metadata?: TestJpegMetadata,
+): Uint8Array {
   const bytes: number[] = [];
 
   // SOI (Start of Image)
   bytes.push(0xff, 0xd8);
 
   // APP0 (JFIF marker) - optional but common
-  bytes.push(0xff, 0xe0); // APP0 marker
-  bytes.push(0x00, 0x10); // Length (16 bytes)
-  bytes.push(0x4a, 0x46, 0x49, 0x46, 0x00); // "JFIF\0"
-  bytes.push(0x01, 0x01); // Version 1.1
-  bytes.push(0x00); // Aspect ratio units (0 = no units)
-  bytes.push(0x00, 0x01); // X density
-  bytes.push(0x00, 0x01); // Y density
-  bytes.push(0x00, 0x00); // Thumbnail dimensions
+  const jfif = metadata?.jfif === undefined ? { unit: 0, x: 1, y: 1 } : metadata.jfif;
+  if (jfif) {
+    bytes.push(0xff, 0xe0); // APP0 marker
+    bytes.push(0x00, 0x10); // Length (16 bytes)
+    bytes.push(0x4a, 0x46, 0x49, 0x46, 0x00); // "JFIF\0"
+    bytes.push(0x01, 0x01); // Version 1.1
+    bytes.push(jfif.unit); // Density units (0 = aspect ratio only, 1 = dpi, 2 = dots per cm)
+    bytes.push((jfif.x >> 8) & 0xff, jfif.x & 0xff); // X density
+    bytes.push((jfif.y >> 8) & 0xff, jfif.y & 0xff); // Y density
+    bytes.push(0x00, 0x00); // Thumbnail dimensions
+  }
+
+  // APP1 (EXIF)
+  if (metadata?.exif) {
+    const length = 2 + 6 + metadata.exif.length;
+    bytes.push(0xff, 0xe1); // APP1 marker
+    bytes.push((length >> 8) & 0xff, length & 0xff);
+    bytes.push(0x45, 0x78, 0x69, 0x66, 0x00, 0x00); // "Exif\0\0"
+    bytes.push(...metadata.exif);
+  }
 
   // SOF0 (Start of Frame - Baseline DCT)
   bytes.push(0xff, 0xc0); // SOF0 marker
@@ -76,6 +100,62 @@ export function createTestJpeg(width: number, height: number, components: 1 | 3 
   bytes.push(0xff, 0xd9);
 
   return new Uint8Array(bytes);
+}
+
+export type TestExifOptions = {
+  littleEndian?: boolean;
+  /** Resolution values as [numerator, denominator]. */
+  xResolution?: [number, number];
+  yResolution?: [number, number];
+  resolutionUnit?: number;
+  orientation?: number;
+};
+
+/**
+ * Creates EXIF data, i.e. a TIFF structure with a single IFD that
+ * contains the given tags, for use with `createTestJpeg`.
+ */
+export function createTestExif(options: TestExifOptions = {}): Uint8Array {
+  const littleEndian = options.littleEndian ?? false;
+  const rationals = [
+    { tag: 0x011a, value: options.xResolution },
+    { tag: 0x011b, value: options.yResolution },
+  ].filter((r): r is { tag: number; value: [number, number] } => r.value !== undefined);
+  const shorts = [
+    { tag: 0x0112, value: options.orientation },
+    { tag: 0x0128, value: options.resolutionUnit },
+  ].filter((s): s is { tag: number; value: number } => s.value !== undefined);
+
+  const entryCount = rationals.length + shorts.length;
+  const ifdOffset = 8;
+  const dataOffset = ifdOffset + 2 + entryCount * 12 + 4;
+  const view = new DataView(new ArrayBuffer(dataOffset + rationals.length * 8));
+
+  view.setUint16(0, littleEndian ? 0x4949 : 0x4d4d);
+  view.setUint16(2, 42, littleEndian);
+  view.setUint32(4, ifdOffset, littleEndian);
+  view.setUint16(ifdOffset, entryCount, littleEndian);
+
+  let entry = ifdOffset + 2;
+  for (const { tag, value } of shorts) {
+    view.setUint16(entry, tag, littleEndian);
+    view.setUint16(entry + 2, 3, littleEndian); // SHORT
+    view.setUint32(entry + 4, 1, littleEndian);
+    view.setUint16(entry + 8, value, littleEndian);
+    entry += 12;
+  }
+  rationals.forEach(({ tag, value }, i) => {
+    const valueOffset = dataOffset + i * 8;
+    view.setUint16(entry, tag, littleEndian);
+    view.setUint16(entry + 2, 5, littleEndian); // RATIONAL
+    view.setUint32(entry + 4, 1, littleEndian);
+    view.setUint32(entry + 8, valueOffset, littleEndian);
+    view.setUint32(valueOffset, value[0], littleEndian);
+    view.setUint32(valueOffset + 4, value[1], littleEndian);
+    entry += 12;
+  });
+
+  return new Uint8Array(view.buffer);
 }
 
 /**
@@ -214,6 +294,7 @@ export function createTestPng(
   height: number,
   colorType: PngColorType = PNG_COLOR_RGB,
   bitDepth: 8 | 16 = 8,
+  phys?: { x: number; y: number; unit: number },
 ): Uint8Array {
   const chunks: Uint8Array[] = [];
 
@@ -228,6 +309,15 @@ export function createTestPng(
   if (colorType === PNG_COLOR_PALETTE) {
     const plte = createPLTEChunk();
     chunks.push(plte);
+  }
+
+  // pHYs chunk (pixels per unit, unit 1 = meter)
+  if (phys) {
+    const data = new DataView(new ArrayBuffer(9));
+    data.setUint32(0, phys.x);
+    data.setUint32(4, phys.y);
+    data.setUint8(8, phys.unit);
+    chunks.push(createChunk('pHYs', new Uint8Array(data.buffer)));
   }
 
   // IDAT chunk (compressed pixel data)

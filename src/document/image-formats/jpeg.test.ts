@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createTestICCProfile, createTestJpeg, createTestJpegWithICC } from '../../test-utils.ts';
+import { createTestExif, createTestICCProfile, createTestJpeg, createTestJpegWithICC } from '../../test-utils.ts';
 import { parseJpeg } from './jpeg.ts';
 
 describe('parseJpeg', () => {
@@ -154,5 +154,154 @@ describe('parseJpeg', () => {
     }
 
     expect(() => parseJpeg(jpeg)).toThrow('Unsupported JPEG color components: 2');
+  });
+
+  describe('resolution', () => {
+    it('reads JFIF density in dpi', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 1, x: 300, y: 150 } });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 300, y: 150 });
+    });
+
+    it('converts JFIF density in dots per cm', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 2, x: 100, y: 50 } });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 254, y: 127 });
+    });
+
+    it('rounds JFIF density in dots per cm to whole dpi', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 2, x: 40, y: 118 } });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 102, y: 300 });
+    });
+
+    it('ignores JFIF density with unit 0', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 0, x: 300, y: 300 } });
+
+      expect(parseJpeg(jpeg).resolution).toBeUndefined();
+    });
+
+    it.each([
+      ['big-endian', false],
+      ['little-endian', true],
+    ])('reads %s EXIF resolution', (_, littleEndian) => {
+      const exif = createTestExif({ littleEndian, xResolution: [300, 1], yResolution: [150, 1], resolutionUnit: 2 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 300, y: 150 });
+    });
+
+    it('converts EXIF resolution in centimeters', () => {
+      const exif = createTestExif({ xResolution: [100, 1], yResolution: [100, 1], resolutionUnit: 3 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 254, y: 254 });
+    });
+
+    it('rounds EXIF resolution in centimeters to whole dpi', () => {
+      const exif = createTestExif({ xResolution: [2835, 100], yResolution: [40, 1], resolutionUnit: 3 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 72, y: 102 });
+    });
+
+    it('does not round EXIF resolution in inches', () => {
+      const exif = createTestExif({ xResolution: [145, 2], yResolution: [145, 2], resolutionUnit: 2 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 72.5, y: 72.5 });
+    });
+
+    it('treats EXIF resolution without unit as inches', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [300, 1] });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 300, y: 300 });
+    });
+
+    it('ignores EXIF resolution with unit 1', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [300, 1], resolutionUnit: 1 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null, exif });
+
+      expect(parseJpeg(jpeg).resolution).toBeUndefined();
+    });
+
+    it('prefers JFIF over EXIF when JFIF unit is set', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [300, 1], resolutionUnit: 2 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 1, x: 72, y: 72 }, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 72, y: 72 });
+    });
+
+    it('falls back to EXIF when JFIF unit is 0', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [300, 1], resolutionUnit: 2 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 0, x: 1, y: 1 }, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 300, y: 300 });
+    });
+
+    it('falls back to EXIF when JFIF density is implausible', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [300, 1], resolutionUnit: 2 });
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 1, x: 1, y: 1 }, exif });
+
+      expect(parseJpeg(jpeg).resolution).toEqual({ x: 300, y: 300 });
+    });
+
+    it.each([
+      [0, 0],
+      [9, 9],
+      [10001, 10001],
+      [300, 9],
+    ])('ignores implausible resolution %d x %d', (x, y) => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: { unit: 1, x, y } });
+
+      expect(parseJpeg(jpeg).resolution).toBeUndefined();
+    });
+
+    it('is undefined without metadata', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null });
+
+      expect(parseJpeg(jpeg).resolution).toBeUndefined();
+    });
+  });
+
+  describe('orientation', () => {
+    it.each([6, 8])('reads EXIF orientation %d', (orientation) => {
+      const jpeg = createTestJpeg(100, 50, 3, { exif: createTestExif({ orientation }) });
+
+      const info = parseJpeg(jpeg);
+
+      expect(info.orientation).toBe(orientation);
+      expect(info.width).toBe(100);
+      expect(info.height).toBe(50);
+    });
+
+    it('defaults to 1 without metadata', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { jfif: null });
+
+      expect(parseJpeg(jpeg).orientation).toBe(1);
+    });
+  });
+
+  describe('broken EXIF', () => {
+    it('falls back to no resolution and orientation 1', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [300, 1], orientation: 6 });
+      const jpeg = createTestJpeg(100, 100, 3, { exif: exif.subarray(0, 20) });
+
+      const info = parseJpeg(jpeg);
+
+      expect(info.resolution).toBeUndefined();
+      expect(info.orientation).toBe(1);
+      expect(info.width).toBe(100);
+    });
+
+    it('ignores EXIF segment without TIFF data', () => {
+      const jpeg = createTestJpeg(100, 100, 3, { exif: new Uint8Array() });
+
+      const info = parseJpeg(jpeg);
+
+      expect(info.resolution).toBeUndefined();
+      expect(info.orientation).toBe(1);
+    });
   });
 });

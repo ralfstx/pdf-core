@@ -7,6 +7,7 @@ import { PDFNumber } from '../core/pdf-number.ts';
 import { PDFRef } from '../core/pdf-ref.ts';
 import { PDFStream } from '../core/pdf-stream.ts';
 import {
+  createTestExif,
   createTestICCProfile,
   createTestJpeg,
   createTestJpegWithICC,
@@ -430,6 +431,43 @@ describe('PDFImage', () => {
 
       expect(image.key).not.toBe(imageICC.key);
       expect(imageICC.key).toContain('icc:');
+    });
+  });
+
+  describe('resolution', () => {
+    it('returns resolution of JPEG', () => {
+      const image = PDFImage.fromJpeg(createTestJpeg(100, 100, 3, { jfif: { unit: 1, x: 300, y: 150 } }));
+
+      expect(image.resolution).toEqual({ x: 300, y: 150 });
+    });
+
+    it('returns resolution of PNG', () => {
+      const image = PDFImage.fromPng(createTestPng(2, 2, PNG_COLOR_RGB, 8, { x: 10000, y: 10000, unit: 1 }));
+
+      expect(image.resolution).toEqual({ x: 254, y: 254 });
+    });
+
+    it('is undefined for images without resolution', () => {
+      expect(PDFImage.fromJpeg(createTestJpeg(100, 100)).resolution).toBeUndefined();
+      expect(PDFImage.fromPng(createTestPng(2, 2)).resolution).toBeUndefined();
+    });
+  });
+
+  describe('orientation', () => {
+    it('returns EXIF orientation of JPEG without swapping axes', () => {
+      const exif = createTestExif({ xResolution: [300, 1], yResolution: [150, 1], resolutionUnit: 2, orientation: 6 });
+
+      const image = PDFImage.fromJpeg(createTestJpeg(100, 50, 3, { exif }));
+
+      expect(image.orientation).toBe(6);
+      expect(image.width).toBe(100);
+      expect(image.height).toBe(50);
+      expect(image.resolution).toEqual({ x: 300, y: 150 });
+    });
+
+    it('defaults to 1', () => {
+      expect(PDFImage.fromJpeg(createTestJpeg(100, 100)).orientation).toBe(1);
+      expect(PDFImage.fromPng(createTestPng(2, 2)).orientation).toBe(1);
     });
   });
 });

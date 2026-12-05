@@ -24,7 +24,7 @@ export { PDFDocument } from './document/pdf-document.ts';
 export type { FormXObjectOptions, TransparencyGroupOptions } from './document/pdf-form-xobject.ts';
 export { PDFFormXObject } from './document/pdf-form-xobject.ts';
 export type { ColorStop } from './document/pdf-function.ts';
-export type { JpegOptions, PngOptions } from './document/pdf-image.ts';
+export type { ImageOrientation, ImageResolution, JpegOptions, PngOptions } from './document/pdf-image.ts';
 export { PDFImage } from './document/pdf-image.ts';
 export { PDFInstruction } from './document/pdf-instruction.ts';
 export type { PageRotation, PDFDestination, PDFLink } from './document/pdf-page.ts';
