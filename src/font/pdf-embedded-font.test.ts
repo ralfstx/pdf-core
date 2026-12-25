@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { Font } from '@ralfstx/opentype';
+import { CffTable, Font } from '@ralfstx/opentype';
 import { inflate } from 'pako';
 import { describe, expect, it } from 'vitest';
 
@@ -105,46 +105,6 @@ describe('PDFEmbeddedFont', () => {
       expect(write(cidFont.get('W')!)).toBe('[1 [226]]');
     });
 
-    it('maps CIDs to glyph IDs by identity', async () => {
-      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
-      font.shapeText('abc');
-
-      const cidFont = registerAndFind(font, 'CIDFontType2');
-
-      expect(write(cidFont.get('CIDToGIDMap')!)).toBe('/Identity');
-    });
-
-    it('embeds the glyphs in the order of their CIDs', async () => {
-      // In Gentium, "é" is a composite glyph. The glyphs it is built from are part of the
-      // subset, but must not take the place of the glyphs in use.
-      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
-      const cids = font.shapeText('éa').map((glyph) => glyph.glyphId);
-      const context = new PDFContext();
-      font.register(context);
-
-      const descriptor = findDict(context, 'FontDescriptor', 'Type');
-      const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
-      const subset = Font.fromData(inflate(fontFile.content));
-
-      expect(cids).toEqual([1, 2]);
-      expect(subset.numGlyphs).toBeGreaterThan(3);
-      expect(subset.glyphMapping.get(0xe9)).toBe(1);
-      expect(subset.glyphMapping.get(0x61)).toBe(2);
-    });
-
-    it('registers a font that was used with characters that are missing in the font', async () => {
-      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
-      font.shapeText('a\u4e2db');
-      const context = new PDFContext();
-      font.register(context);
-
-      const descriptor = findDict(context, 'FontDescriptor', 'Type');
-      const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
-      const subset = Font.fromData(inflate(fontFile.content));
-
-      expect(subset.numGlyphs).toBe(3); // .notdef, a, b
-    });
-
     it('maps the .notdef glyph to the replacement character in the ToUnicode CMap', async () => {
       const font = await loadFont('gentium', 'Gentium-Regular.ttf');
       font.shapeText('a\u4e2d');
@@ -165,7 +125,6 @@ describe('PDFEmbeddedFont', () => {
 
       expect(write(registerAndFind(font, 'FontDescriptor', 'Type').get('FontName')!)).toMatch(subsetName);
       expect(write(registerAndFind(font, 'CIDFontType2').get('BaseFont')!)).toMatch(subsetName);
-      expect(write(registerAndFind(font, 'Type0').get('BaseFont')!)).toMatch(subsetName);
     });
 
     it('describes the font metrics in the font descriptor', async () => {
@@ -177,6 +136,162 @@ describe('PDFEmbeddedFont', () => {
       expect(write(descriptor.get('ItalicAngle')!)).toBe('-8');
       expect(write(descriptor.get('CapHeight')!)).toBe('615');
       expect(write(descriptor.get('XHeight')!)).toBe('454');
+    });
+
+    describe('with TrueType outlines', () => {
+      it('embeds the font as FontFile2 with its length', async () => {
+        const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+        font.shapeText('abc');
+        const context = new PDFContext();
+        font.register(context);
+
+        const descriptor = findDict(context, 'FontDescriptor', 'Type');
+        const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
+
+        expect(descriptor.get('FontFile3')).toBeUndefined();
+        expect(fontFile.dict.get('Subtype')).toBeUndefined();
+        expect(write(fontFile.dict.get('Length1')!)).toBe(String(inflate(fontFile.content).length));
+      });
+
+      it('maps CIDs to glyph IDs by identity', async () => {
+        const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+        font.shapeText('abc');
+
+        const cidFont = registerAndFind(font, 'CIDFontType2');
+
+        expect(write(cidFont.get('CIDToGIDMap')!)).toBe('/Identity');
+      });
+
+      it('embeds the glyphs in the order of their CIDs', async () => {
+        // In Gentium, "é" is a composite glyph. The glyphs it is built from are part of the
+        // subset, but must not take the place of the glyphs in use.
+        const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+        const cids = font.shapeText('éa').map((glyph) => glyph.glyphId);
+        const context = new PDFContext();
+        font.register(context);
+
+        const descriptor = findDict(context, 'FontDescriptor', 'Type');
+        const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
+        const subset = Font.fromData(inflate(fontFile.content));
+
+        expect(cids).toEqual([1, 2]);
+        expect(subset.numGlyphs).toBeGreaterThan(3);
+        expect(subset.glyphMapping.get(0xe9)).toBe(1);
+        expect(subset.glyphMapping.get(0x61)).toBe(2);
+      });
+
+      it('registers a font that was used with characters that are missing in the font', async () => {
+        const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+        font.shapeText('a\u4e2db');
+        const context = new PDFContext();
+        font.register(context);
+
+        const descriptor = findDict(context, 'FontDescriptor', 'Type');
+        const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
+        const subset = Font.fromData(inflate(fontFile.content));
+
+        expect(subset.numGlyphs).toBe(3); // .notdef, a, b
+      });
+
+      it('names the Type0 font like the CID font', async () => {
+        const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+
+        const cidFontName = write(registerAndFind(font, 'CIDFontType2').get('BaseFont')!);
+        const type0FontName = write(registerAndFind(font, 'Type0').get('BaseFont')!);
+
+        expect(type0FontName).toBe(cidFontName);
+      });
+
+      it('estimates StemV from the weight', async () => {
+        const font = await loadFont('opensans', 'OpenSans-Light.ttf');
+
+        const descriptor = registerAndFind(font, 'FontDescriptor', 'Type');
+
+        expect(write(descriptor.get('StemV')!)).toBe('71'); // 50 + (300 / 65)², rounded
+      });
+    });
+
+    describe('with CFF outlines', () => {
+      it('embeds the font as FontFile3 with subtype CIDFontType0C', async () => {
+        const font = await loadFont('source-sans', 'SourceSans3-Regular.otf');
+        font.shapeText('abc');
+        const context = new PDFContext();
+        font.register(context);
+
+        const descriptor = findDict(context, 'FontDescriptor', 'Type');
+        const fontFile = context.getObject(descriptor.get('FontFile3') as PDFRef) as PDFStream;
+
+        expect(descriptor.get('FontFile2')).toBeUndefined();
+        expect(write(fontFile.dict.get('Subtype')!)).toBe('/CIDFontType0C');
+        expect(fontFile.dict.get('Length1')).toBeUndefined();
+      });
+
+      it('embeds a CID-keyed CFF table with only the glyphs in use', async () => {
+        const font = await loadFont('source-sans', 'SourceSans3-Regular.otf');
+        font.shapeText('abc');
+
+        const cff = registerAndReadCffTable(font);
+
+        expect(cff.isCidKeyed).toBe(true);
+        expect(cff.numGlyphs).toBe(4); // .notdef, a, b, c
+      });
+
+      it('embeds the glyphs in the order of their CIDs', async () => {
+        const fontData = await readFile(join('fonts', 'source-sans', 'SourceSans3-Regular.otf'));
+        const original = Font.fromData(fontData);
+        const originalCff = original.tables.CFF!;
+        const font = new PDFEmbeddedFont(fontData);
+        const cids = font.shapeText('éa').map((glyph) => glyph.glyphId);
+
+        const cff = registerAndReadCffTable(font);
+
+        expect(cids).toEqual([1, 2]);
+        expect(cff.charset).toEqual([0, 1, 2]);
+        expect(toBytes(cff.readCharString(1))).toEqual(
+          toBytes(originalCff.readCharString(original.glyphMapping.get(0xe9)!)),
+        );
+        expect(toBytes(cff.readCharString(2))).toEqual(
+          toBytes(originalCff.readCharString(original.glyphMapping.get(0x61)!)),
+        );
+      });
+
+      it('registers a font that was used with characters that are missing in the font', async () => {
+        const font = await loadFont('source-sans', 'SourceSans3-Regular.otf');
+        const cids = font.shapeText('a\u4e2db').map((glyph) => glyph.glyphId);
+
+        const cff = registerAndReadCffTable(font);
+
+        expect(cids).toEqual([1, 0, 2]);
+        expect(cff.numGlyphs).toBe(3); // .notdef, a, b
+      });
+
+      it('creates a CIDFontType0 font without a CID to GID map', async () => {
+        const font = await loadFont('source-sans', 'SourceSans3-Regular.otf');
+        font.shapeText('abc');
+
+        const cidFont = registerAndFind(font, 'CIDFontType0');
+
+        expect(cidFont.get('CIDToGIDMap')).toBeUndefined();
+        expect(write(cidFont.get('W')!)).toBe('[1 [504 553 456]]');
+      });
+
+      it('adds the name of the CMap to the name of the Type0 font', async () => {
+        const font = await loadFont('source-sans', 'SourceSans3-Regular.otf');
+
+        const cidFontName = write(registerAndFind(font, 'CIDFontType0').get('BaseFont')!);
+        const type0FontName = write(registerAndFind(font, 'Type0').get('BaseFont')!);
+
+        expect(cidFontName).toMatch(/^\/[A-Z]{6}\+SourceSans3-Regular$/);
+        expect(type0FontName).toBe(`${cidFontName}-Identity-H`);
+      });
+
+      it('takes StemV from the Private DICT', async () => {
+        const font = await loadFont('source-sans', 'SourceSans3-Regular.otf');
+
+        const descriptor = registerAndFind(font, 'FontDescriptor', 'Type');
+
+        expect(write(descriptor.get('StemV')!)).toBe('84'); // StdVW of the font
+      });
     });
   });
 });
@@ -203,6 +318,19 @@ describe('toPostScriptName', () => {
     expect(toPostScriptName(undefined, ' ')).toBe('Unnamed');
   });
 });
+
+function registerAndReadCffTable(font: PDFEmbeddedFont): CffTable {
+  const context = new PDFContext();
+  font.register(context);
+  const descriptor = findDict(context, 'FontDescriptor', 'Type');
+  const fontFile = context.getObject(descriptor.get('FontFile3') as PDFRef) as PDFStream;
+  const data = inflate(fontFile.content);
+  return CffTable.read(new DataView(data.buffer, data.byteOffset, data.byteLength));
+}
+
+function toBytes(view: DataView): number[] {
+  return [...new Uint8Array(view.buffer, view.byteOffset, view.byteLength)];
+}
 
 function registerAndFind(font: PDFEmbeddedFont, name: string, key = 'Subtype'): PDFDict {
   const context = new PDFContext();

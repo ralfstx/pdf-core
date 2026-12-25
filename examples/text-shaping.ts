@@ -83,7 +83,8 @@ const samples: readonly Sample[] = [
   },
 ];
 
-const labelFont = new PDFEmbeddedFont(await readFile(join('fonts', 'opensans', 'OpenSans-Light.ttf')));
+// The label font has CFF outlines, the sample fonts have TrueType outlines, to cover both kinds.
+const labelFont = new PDFEmbeddedFont(await readFile(join('fonts', 'source-sans', 'SourceSans3-Regular.otf')));
 const sampleFont = new PDFEmbeddedFont(await readFile(join('fonts', 'gentium', 'Gentium-Regular.ttf')));
 const sampleFontItalic = new PDFEmbeddedFont(await readFile(join('fonts', 'gentium', 'Gentium-Italic.ttf')));
 const titleFontSize = 20;

@@ -37,7 +37,7 @@ await writeFile('output.pdf', doc.write());
 ## Features
 
 - **Pages** — Custom page sizes and page rotation
-- **Text** — Standard PDF fonts and embedded TrueType fonts with OpenType shaping, text measurement
+- **Text** — Standard PDF fonts and embedded TrueType and OpenType (CFF) fonts with OpenType shaping, text measurement
 - **Images** — JPEG and PNG embedding, including PNG transparency
 - **Graphics** — Lines, rectangles, Bézier curves, fill/stroke, clipping paths
 - **Colors** — RGB, grayscale, CMYK, and ICC color profiles with output intents
@@ -54,8 +54,8 @@ await writeFile('output.pdf', doc.write());
 
 ### Embedded Fonts
 
-Use `PDFEmbeddedFont` to embed a TrueType font with full Unicode support and
-OpenType text shaping:
+Use `PDFEmbeddedFont` to embed a font with full Unicode support and OpenType
+text shaping:
 
 ```ts
 import { readFile } from 'node:fs/promises';
@@ -71,6 +71,9 @@ page.contentStream
   .showPositionedText(font.shapeText('Difficult Waffles', { scriptTag: 'latn' }))
   .endText();
 ```
+
+Fonts with TrueType outlines and with CFF outlines are supported, except for
+CID-keyed CFF fonts.
 
 ### Images
 

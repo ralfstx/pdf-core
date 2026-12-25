@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Added
+
+- `PDFEmbeddedFont` supports OpenType fonts with CFF outlines.
+  Like TrueType fonts, they are embedded as a subset that contains only
+  the glyphs in use. Only two cases are not supported: CID-keyed CFF
+  fonts, which are mainly used for CJK scripts, and the rare glyphs
+  that are built from other glyphs in a deprecated way.
+
 ### Changed
 
 - Embedded fonts no longer include a `CIDToGIDMap` stream. The glyphs

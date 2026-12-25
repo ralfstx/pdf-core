@@ -1,4 +1,5 @@
-import { createSubset, Font, NameIDs, TextShaper } from '@ralfstx/opentype';
+import type { SubsetResult } from '@ralfstx/opentype';
+import { CffOperators, createCffSubsetTable, createSubset, Font, NameIDs, TextShaper } from '@ralfstx/opentype';
 
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
@@ -11,7 +12,9 @@ import type { FontStyle, ShapedGlyph, ShapeOptions } from './pdf-font.ts';
 import { PDFFont } from './pdf-font.ts';
 
 /**
- * Represents an font that is embedded in a PDFDocument.
+ * Represents a font that is embedded in a PDFDocument. Supports fonts
+ * with TrueType outlines and with CFF outlines, except for CID-keyed
+ * CFF fonts.
  */
 export class PDFEmbeddedFont extends PDFFont {
   private readonly font: Font;
@@ -55,8 +58,15 @@ export class PDFEmbeddedFont extends PDFFont {
     // the ascent (a common ratio)
     this.capHeight = (this.font.capHeight ?? Math.round(this.font.ascent * 0.7)) * this.scale;
 
-    // Only TTF fonts supported for now
-    if (this.font.type !== 'TrueType') {
+    if (this.font.type === 'CFF') {
+      const cff = this.font.tables.CFF;
+      if (!cff) {
+        throw new Error('Font is missing required CFF table');
+      }
+      if (cff.isCidKeyed) {
+        throw new Error('CID-keyed CFF fonts are not supported');
+      }
+    } else if (this.font.type !== 'TrueType') {
       throw new Error(`Unsupported font type: ${this.font.type}`);
     }
     this.key = `emb:${this.name}`;
@@ -101,7 +111,7 @@ export class PDFEmbeddedFont extends PDFFont {
   }
 
   override register(context: PDFContext): PDFRef {
-    const { fontData, glyphIdMapping } = createSubset(this.font, this.glyphIds);
+    const { fontData, glyphIdMapping } = this.createSubsetFont();
     // The CIDs used in the content streams are mapped to the glyph IDs of the subset font by
     // identity, so the subset must contain the glyphs in the order of their CIDs.
     this.glyphIds.forEach((glyphId, cid) => {
@@ -113,21 +123,32 @@ export class PDFEmbeddedFont extends PDFFont {
     return this.registerFont(context, fontData);
   }
 
+  /**
+   * Creates the subset font to embed: a font file for fonts with TrueType outlines, and a bare
+   * CID-keyed CFF table for fonts with CFF outlines.
+   */
+  private createSubsetFont(): SubsetResult {
+    if (this.font.type === 'CFF') {
+      const { tableData, glyphIdMapping } = createCffSubsetTable(this.font, this.glyphIds);
+      return { fontData: tableData, glyphIdMapping };
+    }
+    return createSubset(this.font, this.glyphIds);
+  }
+
   private registerFont(context: PDFContext, fontData: Uint8Array): PDFRef {
+    const isCff = this.font.type === 'CFF';
+
     // Compute widths array for the CIDFont
     const { widths, defaultWidth } = computeWidths(this.font, this.glyphIds);
 
-    // Estimate StemV from usWeightClass using PDFLib's formula.
-    // TrueType fonts don't store StemV directly, so we estimate it.
-    // See https://stackoverflow.com/a/35543715 and
-    // https://fossies.org/dox/PDFlib-Lite-7.0.5p3/ft__font_8c_source.html
-    const stemV = Math.round(50 + (this.weight / 65) ** 2);
-
     // Build PDF structures in dependency order (leaf objects first)
 
-    // 1. Font file stream (embedded TrueType font data)
-    // Length1 is required for FontFile2 (TrueType) - it specifies the original uncompressed length
-    const fontFile = PDFStream.compressed(fontData, PDFDict.of({ Length1: fontData.length }));
+    // 1. Font file stream (embedded subset font)
+    const fontFile = PDFStream.compressed(
+      fontData,
+      // Length1 is required for FontFile2 (TrueType), the uncompressed length of the font file
+      isCff ? PDFDict.of({ Subtype: 'CIDFontType0C' }) : PDFDict.of({ Length1: fontData.length }),
+    );
     const fontFileRef = context.addObject(fontFile);
 
     // 2. Font descriptor (references font file)
@@ -144,14 +165,14 @@ export class PDFEmbeddedFont extends PDFFont {
     if (this.font.xHeight !== undefined) {
       fontDescriptor.set('XHeight', Math.round(this.font.xHeight * this.scale));
     }
-    fontDescriptor.set('StemV', stemV);
-    fontDescriptor.set('FontFile2', fontFileRef);
+    fontDescriptor.set('StemV', this.getStemV());
+    fontDescriptor.set(isCff ? 'FontFile3' : 'FontFile2', fontFileRef);
     const fontDescriptorRef = context.addObject(fontDescriptor);
 
     // 3. CIDFont dictionary (references font descriptor)
     const cidFont = new PDFDict();
     cidFont.set('Type', 'Font');
-    cidFont.set('Subtype', 'CIDFontType2');
+    cidFont.set('Subtype', isCff ? 'CIDFontType0' : 'CIDFontType2');
     cidFont.set('BaseFont', this.name);
     cidFont.set(
       'CIDSystemInfo',
@@ -164,7 +185,8 @@ export class PDFEmbeddedFont extends PDFFont {
     cidFont.set('FontDescriptor', fontDescriptorRef);
     cidFont.set('DW', defaultWidth);
     cidFont.set('W', widths);
-    cidFont.set('CIDToGIDMap', 'Identity');
+    // CFF outlines are selected by CID, only TrueType outlines need a mapping to glyph IDs
+    if (!isCff) cidFont.set('CIDToGIDMap', 'Identity');
     const cidFontRef = context.addObject(cidFont);
 
     // 4. ToUnicode CMap stream (for text extraction/copy-paste)
@@ -175,12 +197,23 @@ export class PDFEmbeddedFont extends PDFFont {
     const type0Font = new PDFDict();
     type0Font.set('Type', 'Font');
     type0Font.set('Subtype', 'Type0');
-    type0Font.set('BaseFont', this.name);
+    // With a CIDFontType0 descendant, the name should include the name of the CMap
+    type0Font.set('BaseFont', isCff ? `${this.name}-Identity-H` : this.name);
     type0Font.set('Encoding', 'Identity-H');
     type0Font.set('DescendantFonts', PDFArray.of([cidFontRef]));
     type0Font.set('ToUnicode', toUnicodeRef);
 
     return context.addObject(type0Font);
+  }
+
+  private getStemV(): number {
+    const stdVW = this.font.tables.CFF?.privateDict?.get(CffOperators.stdVW)?.[0];
+    if (stdVW !== undefined) return Math.round(stdVW * this.scale);
+    // Fonts with TrueType outlines don't store StemV, and in CFF fonts it is optional.
+    // Estimate it from usWeightClass using PDFLib's formula.
+    // See https://stackoverflow.com/a/35543715 and
+    // https://fossies.org/dox/PDFlib-Lite-7.0.5p3/ft__font_8c_source.html
+    return Math.round(50 + (this.weight / 65) ** 2);
   }
 
   /**
