@@ -1,10 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+import { Font } from '@ralfstx/opentype';
+import { inflate } from 'pako';
 import { describe, expect, it } from 'vitest';
 
 import { PDFDict } from '../core/pdf-dict.ts';
 import type { PDFName } from '../core/pdf-name.ts';
+import type { PDFRef } from '../core/pdf-ref.ts';
+import type { PDFStream } from '../core/pdf-stream.ts';
 import { write } from '../core/test-utils.ts';
 import { PDFContext } from '../document/pdf-context.ts';
 import { PDFEmbeddedFont, toPostScriptName } from './pdf-embedded-font.ts';
@@ -72,6 +76,14 @@ describe('PDFEmbeddedFont', () => {
       expect(mark.advanceAdjust).toBe(-187);
     });
 
+    it('uses CID 0 for characters that are missing in the font', async () => {
+      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+
+      const glyphs = font.shapeText('a\u4e2db\u6587');
+
+      expect(glyphs.map((g) => g.glyphId)).toEqual([1, 0, 2, 0]);
+    });
+
     it('does not add an advance adjustment for regular glyphs', async () => {
       const font = await loadFont('gentium', 'Gentium-Regular.ttf');
 
@@ -91,6 +103,59 @@ describe('PDFEmbeddedFont', () => {
       const cidFont = registerAndFind(font, 'CIDFontType2');
 
       expect(write(cidFont.get('W')!)).toBe('[1 [226]]');
+    });
+
+    it('maps CIDs to glyph IDs by identity', async () => {
+      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+      font.shapeText('abc');
+
+      const cidFont = registerAndFind(font, 'CIDFontType2');
+
+      expect(write(cidFont.get('CIDToGIDMap')!)).toBe('/Identity');
+    });
+
+    it('embeds the glyphs in the order of their CIDs', async () => {
+      // In Gentium, "é" is a composite glyph. The glyphs it is built from are part of the
+      // subset, but must not take the place of the glyphs in use.
+      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+      const cids = font.shapeText('éa').map((glyph) => glyph.glyphId);
+      const context = new PDFContext();
+      font.register(context);
+
+      const descriptor = findDict(context, 'FontDescriptor', 'Type');
+      const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
+      const subset = Font.fromData(inflate(fontFile.content));
+
+      expect(cids).toEqual([1, 2]);
+      expect(subset.numGlyphs).toBeGreaterThan(3);
+      expect(subset.glyphMapping.get(0xe9)).toBe(1);
+      expect(subset.glyphMapping.get(0x61)).toBe(2);
+    });
+
+    it('registers a font that was used with characters that are missing in the font', async () => {
+      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+      font.shapeText('a\u4e2db');
+      const context = new PDFContext();
+      font.register(context);
+
+      const descriptor = findDict(context, 'FontDescriptor', 'Type');
+      const fontFile = context.getObject(descriptor.get('FontFile2') as PDFRef) as PDFStream;
+      const subset = Font.fromData(inflate(fontFile.content));
+
+      expect(subset.numGlyphs).toBe(3); // .notdef, a, b
+    });
+
+    it('maps the .notdef glyph to the replacement character in the ToUnicode CMap', async () => {
+      const font = await loadFont('gentium', 'Gentium-Regular.ttf');
+      font.shapeText('a\u4e2d');
+      const context = new PDFContext();
+      font.register(context);
+
+      const type0Font = findDict(context, 'Type0');
+      const toUnicode = context.getObject(type0Font.get('ToUnicode') as PDFRef) as PDFStream;
+      const cmap = new TextDecoder().decode(inflate(toUnicode.content));
+
+      expect(cmap).toContain('<0000> <FFFD>\n<0001> <0061>\n');
     });
 
     it('names the font by its PostScript name with a subset tag', async () => {
@@ -142,6 +207,10 @@ describe('toPostScriptName', () => {
 function registerAndFind(font: PDFEmbeddedFont, name: string, key = 'Subtype'): PDFDict {
   const context = new PDFContext();
   font.register(context);
+  return findDict(context, name, key);
+}
+
+function findDict(context: PDFContext, name: string, key = 'Subtype'): PDFDict {
   for (const [, obj] of context.objects()) {
     if (obj instanceof PDFDict && (obj.get(key) as PDFName | undefined)?.name === name) {
       return obj;

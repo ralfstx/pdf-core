@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Changed
+
+- Embedded fonts no longer include a `CIDToGIDMap` stream. The glyphs
+  in the subset font are now in the order of their CIDs, so that the
+  predefined `Identity` mapping can be used. This makes the PDF a
+  little smaller.
+- Characters that are missing in an embedded font are now extracted
+  from the PDF as the replacement character (U+FFFD).
+- Upgraded `@ralfstx/opentype` to 0.5.0. In text shaping, font features
+  are now applied in the order defined by the font, e.g. small caps
+  before ligatures.
+
 ### Fixed
 
 - Embedded fonts are named by their PostScript name in the PDF, e.g.

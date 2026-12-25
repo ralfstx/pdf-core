@@ -15,9 +15,12 @@ import { PDFFont } from './pdf-font.ts';
  */
 export class PDFEmbeddedFont extends PDFFont {
   private readonly font: Font;
-  private readonly glyphIdToCidMap: Map<number, number> = new Map();
+  // The .notdef glyph always has CID 0, also when it stands for a character missing in the font
+  private readonly glyphIdToCidMap: Map<number, number> = new Map([[0, 0]]);
   private readonly glyphIds: number[] = [0];
-  private readonly codePoints: number[][] = [[0]];
+  // The .notdef glyph stands for characters missing in the font, which are extracted as U+FFFD
+  // (replacement character)
+  private readonly codePoints: number[][] = [[0xfffd]];
   private readonly name: string;
   private readonly scale: number;
   private shaper: TextShaper | undefined;
@@ -99,12 +102,18 @@ export class PDFEmbeddedFont extends PDFFont {
 
   override register(context: PDFContext): PDFRef {
     const { fontData, glyphIdMapping } = createSubset(this.font, this.glyphIds);
-    const mappedGlyphIds = this.glyphIds.map((gid) => glyphIdMapping.get(gid) ?? 0);
+    // The CIDs used in the content streams are mapped to the glyph IDs of the subset font by
+    // identity, so the subset must contain the glyphs in the order of their CIDs.
+    this.glyphIds.forEach((glyphId, cid) => {
+      if (glyphIdMapping.get(glyphId) !== cid) {
+        throw new Error(`Glyph ID in subset font does not match CID ${cid}`);
+      }
+    });
 
-    return this.registerFont(context, fontData, mappedGlyphIds);
+    return this.registerFont(context, fontData);
   }
 
-  private registerFont(context: PDFContext, fontData: Uint8Array, mappedGlyphIds: number[]): PDFRef {
+  private registerFont(context: PDFContext, fontData: Uint8Array): PDFRef {
     // Compute widths array for the CIDFont
     const { widths, defaultWidth } = computeWidths(this.font, this.glyphIds);
 
@@ -139,11 +148,7 @@ export class PDFEmbeddedFont extends PDFFont {
     fontDescriptor.set('FontFile2', fontFileRef);
     const fontDescriptorRef = context.addObject(fontDescriptor);
 
-    // 3. CID to GID map stream
-    const cidToGidStream = createCidToGidMapStream(mappedGlyphIds);
-    const cidToGidStreamRef = context.addObject(cidToGidStream);
-
-    // 4. CIDFont dictionary (references font descriptor and CID-to-GID map)
+    // 3. CIDFont dictionary (references font descriptor)
     const cidFont = new PDFDict();
     cidFont.set('Type', 'Font');
     cidFont.set('Subtype', 'CIDFontType2');
@@ -159,14 +164,14 @@ export class PDFEmbeddedFont extends PDFFont {
     cidFont.set('FontDescriptor', fontDescriptorRef);
     cidFont.set('DW', defaultWidth);
     cidFont.set('W', widths);
-    cidFont.set('CIDToGIDMap', cidToGidStreamRef);
+    cidFont.set('CIDToGIDMap', 'Identity');
     const cidFontRef = context.addObject(cidFont);
 
-    // 5. ToUnicode CMap stream (for text extraction/copy-paste)
+    // 4. ToUnicode CMap stream (for text extraction/copy-paste)
     const toUnicodeStream = createToUnicodeCMap(this.codePoints);
     const toUnicodeRef = context.addObject(toUnicodeStream);
 
-    // 6. Type0 font dictionary (references CIDFont and ToUnicode)
+    // 5. Type0 font dictionary (references CIDFont and ToUnicode)
     const type0Font = new PDFDict();
     type0Font.set('Type', 'Font');
     type0Font.set('Subtype', 'Type0');
@@ -285,19 +290,6 @@ function computeWidths(
   }
 
   return { widths: widthsArray, defaultWidth };
-}
-
-/**
- * Creates a CID to GID mapping stream.
- * Each entry is 2 bytes (16-bit GID) in big-endian format.
- */
-function createCidToGidMapStream(glyphIds: number[]): PDFStream {
-  const data = new Uint8Array(glyphIds.length * 2 + 2);
-  const view = new DataView(data.buffer);
-  for (let cid = 0; cid < glyphIds.length; cid++) {
-    view.setUint16(cid * 2, glyphIds[cid], false); // big-endian
-  }
-  return PDFStream.compressed(data);
 }
 
 /**
