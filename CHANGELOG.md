@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Embedded fonts are named by their PostScript name in the PDF, e.g.
+  "OpenSans-Light", as required by the PDF specification, instead of
+  their full name, e.g. "Open Sans Light".
+
 ## 0.3.1 - 2026-12-06
 
 ### Added

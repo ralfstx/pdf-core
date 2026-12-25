@@ -41,8 +41,8 @@ export class PDFEmbeddedFont extends PDFFont {
 
     // Names of subset fonts must be prefixed with a tag created from six uppercase letters
     const tag = Array.from({ length: 6 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join('');
-    this.name = tag + '+' + (this.font.fontName ?? 'Unnamed');
     this.fontName = this.font.fontName ?? 'Unnamed';
+    this.name = tag + '+' + this.extractPostScriptName();
     this.familyName = this.extractFamilyName();
     this.scale = 1000 / this.font.unitsPerEm;
     this.ascent = this.font.ascent * this.scale;
@@ -178,6 +178,16 @@ export class PDFEmbeddedFont extends PDFFont {
     return context.addObject(type0Font);
   }
 
+  /**
+   * Returns the name to identify the font by in the PDF. This should be the PostScript name of
+   * the font. Unlike the full name, e.g. "Open Sans Light", it contains no spaces, e.g.
+   * "OpenSans-Light".
+   */
+  private extractPostScriptName(): string {
+    const postScriptName = this.font.tables?.name?.findName(NameIDs.postscriptName)?.name;
+    return toPostScriptName(postScriptName, this.fontName);
+  }
+
   private extractFamilyName(): string {
     const name = this.font.tables?.name;
     // The typographic family (name ID 16) is only present when the legacy family (name ID 1)
@@ -188,6 +198,18 @@ export class PDFEmbeddedFont extends PDFFont {
       name?.findName(NameIDs.typographicFamilyName)?.name ?? name?.findName(NameIDs.fontFamilyName)?.name ?? 'Unnamed'
     );
   }
+}
+
+/**
+ * Returns the first of the given names that is usable as a PostScript name, without the
+ * characters that are not allowed in PostScript names, or "Unnamed" if there is none.
+ */
+export function toPostScriptName(...names: (string | undefined)[]): string {
+  for (const name of names) {
+    const cleaned = name?.replaceAll(/[^\x21-\x7e]|[()[\]{}<>/%]/g, '');
+    if (cleaned) return cleaned;
+  }
+  return 'Unnamed';
 }
 
 /**
