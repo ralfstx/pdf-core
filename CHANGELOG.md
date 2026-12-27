@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- PDFs with embedded CFF fonts showed garbled text for some fonts, such
+  as Inter 4.1, because PDF viewers could not load the embedded font.
+  Fixed by upgrading `@ralfstx/opentype` to 0.5.1.
+
 ## 0.3.2 - 2026-12-26
 
 ### Added
