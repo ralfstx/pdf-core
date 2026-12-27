@@ -10,6 +10,8 @@
 - PNG images that differ only in their transparency, such as black icons
   of the same size, are no longer mistaken for the same image. The same
   applies to JPEG images that differ only in the `invertCmyk` option.
+- Named destinations and embedded files are sorted by name, as required
+  by the PDF specification. Before, PDF viewers could fail to find them.
 
 ## 0.3.2 - 2026-12-26
 

@@ -10,6 +10,7 @@ import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
 import { embedFile } from './embedded-files.ts';
+import { findDuplicateKey, sortNameTree } from './name-tree.ts';
 import { registerOutputIntent } from './output-intent.ts';
 import { PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
@@ -67,6 +68,8 @@ export class DocumentBuilder {
       embedFile(file, this);
     }
 
+    this.sortNameTrees();
+
     for (const intent of this.doc.outputIntents) {
       registerOutputIntent(intent, this);
     }
@@ -122,6 +125,21 @@ export class DocumentBuilder {
       kids.push(pageRef);
     }
     pagesDict.set('Count', kids.size());
+  }
+
+  private sortNameTrees(): void {
+    const names = this.catalog.get('Names') as PDFDict | undefined;
+    const embeddedFiles = names?.get('EmbeddedFiles') as PDFDict | undefined;
+    if (embeddedFiles) sortNameTree(embeddedFiles);
+
+    const dests = names?.get('Dests') as PDFDict | undefined;
+    if (dests) {
+      sortNameTree(dests);
+      const duplicate = findDuplicateKey(dests);
+      if (duplicate !== undefined) {
+        throw new Error(`Duplicate destination name ${duplicate}`);
+      }
+    }
   }
 
   private writeHeader(writer: PDFWriter) {

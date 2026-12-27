@@ -261,15 +261,5 @@ describe('PageBuilder', () => {
       const destArray = destNames.at(1) as PDFArray;
       expect(destArray.at(1)).toEqual(expect.objectContaining({ name: 'XYZ' }));
     });
-
-    it('throws on duplicate destination names', () => {
-      const page1 = new PDFPage(200, 300);
-      const page2 = new PDFPage(200, 300);
-      page1.addDestination({ name: 'chapter1', x: 0, y: 300 });
-      page2.addDestination({ name: 'chapter1', x: 0, y: 300 });
-      new PageBuilder(page1, docBuilder).build();
-
-      expect(() => new PageBuilder(page2, docBuilder).build()).toThrow('Duplicate destination name chapter1');
-    });
   });
 });

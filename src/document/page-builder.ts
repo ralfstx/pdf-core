@@ -84,11 +84,6 @@ export class PageBuilder {
     const destNamesArray = destsDict.update('Names', (prev) => prev ?? PDFArray.of([])) as PDFArray;
 
     for (const { name, x, y } of destinations) {
-      for (let i = 0; i < destNamesArray.size(); i += 2) {
-        if ((destNamesArray.at(i) as PDFString).string === name) {
-          throw new Error(`Duplicate destination name ${name}`);
-        }
-      }
       destNamesArray.push(PDFString.of(name));
       destNamesArray.push(PDFArray.of([pageRef, 'XYZ', x, y, null]));
     }
