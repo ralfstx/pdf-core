@@ -14,6 +14,8 @@
   by the PDF specification. Before, PDF viewers could fail to find them.
 - Embedded files can have names with any Unicode characters. Before,
   `write()` threw an error for names such as "Łódź.xml".
+- Numbers of 10 million and above with a fractional part no longer lose
+  trailing zeros, e.g. `10000000.12345` was written as `1`.
 
 ## 0.3.2 - 2026-12-26
 

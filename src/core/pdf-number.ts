@@ -63,5 +63,7 @@ function toFixedDecimal(value: number): string {
   // Calculate decimal places needed for 8 significant digits
   const magnitude = Math.floor(Math.log10(Math.abs(value)));
   const decimals = Math.max(0, 7 - magnitude);
-  return value.toFixed(decimals).replace(/\.?0+$/, ''); // remove trailing zeros and optional decimal point
+  const fixed = value.toFixed(decimals);
+  // Remove trailing zeros and optional decimal point, but keep zeros of the integer part
+  return decimals > 0 ? fixed.replace(/\.?0+$/, '') : fixed;
 }

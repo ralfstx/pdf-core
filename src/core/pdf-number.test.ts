@@ -64,6 +64,12 @@ describe('PDFNumber', () => {
       expect(write(PDFNumber.of(Math.PI))).toBe('3.1415927');
     });
 
+    it('keeps trailing zeros of the integer part', () => {
+      expect(write(PDFNumber.of(10000000.12345))).toBe('10000000');
+      expect(write(PDFNumber.of(-12345670.1234))).toBe('-12345670');
+      expect(write(PDFNumber.of(9999999.999999))).toBe('10000000');
+    });
+
     it('removes trailing zeros from limited numbers', () => {
       // 10.00000000001 becomes 10 after toPrecision(8) and trailing zero removal
       expect(write(PDFNumber.of(10.00000000001))).toBe('10');
