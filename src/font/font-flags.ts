@@ -22,7 +22,8 @@ export function deriveFontFlags(font: Font): number {
   flipBit(bitFlags.symbolic);
   if (font.tables.post?.isFixedPitch) flipBit(bitFlags.fixedPitch);
   // https://learn.microsoft.com/en-us/typography/opentype/spec/ibmfc#sfamilyclass
-  const familyClass = font.tables['OS/2']?.sFamilyClass ?? 0;
+  // The high byte contains the class, the low byte the subclass
+  const familyClass = (font.tables['OS/2']?.sFamilyClass ?? 0) >> 8;
   if (1 <= familyClass && familyClass <= 7) flipBit(bitFlags.serif);
   if (familyClass === 10) flipBit(bitFlags.script);
   if (font.style !== 'normal') flipBit(bitFlags.italic);

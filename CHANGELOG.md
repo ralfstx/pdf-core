@@ -16,6 +16,8 @@
   `write()` threw an error for names such as "Łódź.xml".
 - Numbers of 10 million and above with a fractional part no longer lose
   trailing zeros, e.g. `10000000.12345` was written as `1`.
+- Embedded fonts that are classified as serif or script in their `OS/2`
+  table are marked as such in the font descriptor.
 
 ## 0.3.2 - 2026-12-26
 
