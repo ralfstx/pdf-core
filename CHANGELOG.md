@@ -7,6 +7,9 @@
 - PDFs with embedded CFF fonts showed garbled text for some fonts, such
   as Inter 4.1, because PDF viewers could not load the embedded font.
   Fixed by upgrading `@ralfstx/opentype` to 0.5.1.
+- PNG images that differ only in their transparency, such as black icons
+  of the same size, are no longer mistaken for the same image. The same
+  applies to JPEG images that differ only in the `invertCmyk` option.
 
 ## 0.3.2 - 2026-12-26
 

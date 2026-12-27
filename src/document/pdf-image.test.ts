@@ -45,12 +45,40 @@ describe('PDFImage', () => {
       expect(image1.key).toBe(image2.key);
     });
 
-    it('starts with image: prefix followed by dimensions and hex hash', () => {
+    it('generates different keys for PNGs that differ only in transparency', () => {
+      const opaque = createTestPng(10, 10, PNG_COLOR_RGBA, 8, undefined, 255);
+      const transparent = createTestPng(10, 10, PNG_COLOR_RGBA, 8, undefined, 0);
+
+      const image1 = PDFImage.fromPng(opaque);
+      const image2 = PDFImage.fromPng(transparent);
+
+      expect(image1.key).not.toBe(image2.key);
+    });
+
+    it('generates different keys for inverted and non-inverted CMYK images', () => {
+      const jpeg = createTestJpeg(100, 100, 4);
+
+      const image1 = PDFImage.fromJpeg(jpeg);
+      const image2 = PDFImage.fromJpeg(jpeg, { invertCmyk: true });
+
+      expect(image1.key).not.toBe(image2.key);
+    });
+
+    it('ignores `invertCmyk` for images that are not CMYK', () => {
+      const jpeg = createTestJpeg(100, 100, 3);
+
+      const image1 = PDFImage.fromJpeg(jpeg);
+      const image2 = PDFImage.fromJpeg(jpeg, { invertCmyk: true });
+
+      expect(image1.key).toBe(image2.key);
+    });
+
+    it('starts with image: prefix followed by dimensions, bit depth, and hex hash', () => {
       const jpeg = createTestJpeg(100, 100);
 
       const image = PDFImage.fromJpeg(jpeg);
 
-      expect(image.key).toMatch(/^image:100x100-[\da-f]{8}$/);
+      expect(image.key).toMatch(/^image:100x100x8-[\da-f]{8}$/);
     });
   });
 

@@ -75,7 +75,7 @@ export class PDFImage extends PDFResource {
   private readonly _filter: 'DCTDecode' | 'FlateDecode';
   private readonly _decodeParms?: PDFDict;
   private readonly _sMask?: Uint8Array;
-  private readonly _invertCmyk?: boolean;
+  private readonly _invertCmyk: boolean;
   private readonly _resolution?: ImageResolution;
   private readonly _orientation: ImageOrientation;
 
@@ -163,11 +163,15 @@ export class PDFImage extends PDFResource {
     this._filter = options.filter;
     this._decodeParms = options.decodeParms;
     this._sMask = options.sMask;
-    this._invertCmyk = options.invertCmyk;
+    this._invertCmyk = options.colorSpace === 'DeviceCMYK' && !!options.invertCmyk;
     this._resolution = options.resolution;
     this._orientation = options.orientation ?? 1;
     const csKey = typeof this._colorSpace === 'string' ? '' : `-${this._colorSpace.key}`;
-    this.key = `image:${this._width}x${this._height}-${computeHash(this.data)}${csKey}`;
+    // The key must cover everything that affects the output, images with equal keys are merged
+    const sMaskKey = this._sMask ? `-smask:${computeHash(this._sMask)}` : '';
+    const invertKey = this._invertCmyk ? '-inverted' : '';
+    const format = `${this._width}x${this._height}x${this._bitsPerComponent}`;
+    this.key = `image:${format}-${computeHash(this.data)}${csKey}${sMaskKey}${invertKey}`;
   }
 
   /**
@@ -256,7 +260,7 @@ export class PDFImage extends PDFResource {
 
     if (typeof this._colorSpace === 'string') {
       dict.set('ColorSpace', this._colorSpace);
-      if (this._colorSpace === 'DeviceCMYK' && this._invertCmyk) {
+      if (this._invertCmyk) {
         dict.set('Decode', PDFArray.of([1, 0, 1, 0, 1, 0, 1, 0]));
       }
     } else {

@@ -295,6 +295,7 @@ export function createTestPng(
   colorType: PngColorType = PNG_COLOR_RGB,
   bitDepth: 8 | 16 = 8,
   phys?: { x: number; y: number; unit: number },
+  alpha = 255,
 ): Uint8Array {
   const chunks: Uint8Array[] = [];
 
@@ -321,7 +322,7 @@ export function createTestPng(
   }
 
   // IDAT chunk (compressed pixel data)
-  const idat = createIDATChunk(width, height, colorType, bitDepth);
+  const idat = createIDATChunk(width, height, colorType, bitDepth, alpha);
   chunks.push(idat);
 
   // IEND chunk
@@ -367,7 +368,7 @@ function createPLTEChunk(): Uint8Array {
   return createChunk('PLTE', data);
 }
 
-function createIDATChunk(width: number, height: number, colorType: number, bitDepth: number): Uint8Array {
+function createIDATChunk(width: number, height: number, colorType: number, bitDepth: number, alpha = 255): Uint8Array {
   // Calculate bytes per pixel based on color type
   const bytesPerComponent = bitDepth / 8;
   let bytesPerPixel: number;
@@ -436,11 +437,11 @@ function createIDATChunk(width: number, height: number, colorType: number, bitDe
           if (bitDepth === 16) {
             rawData[pixelOffset] = value;
             rawData[pixelOffset + 1] = value;
-            rawData[pixelOffset + 2] = 255; // Alpha (opaque)
-            rawData[pixelOffset + 3] = 255;
+            rawData[pixelOffset + 2] = alpha; // Alpha
+            rawData[pixelOffset + 3] = alpha;
           } else {
             rawData[pixelOffset] = value;
-            rawData[pixelOffset + 1] = 255; // Alpha (opaque)
+            rawData[pixelOffset + 1] = alpha; // Alpha
           }
           break;
         case PNG_COLOR_RGBA:
@@ -451,13 +452,13 @@ function createIDATChunk(width: number, height: number, colorType: number, bitDe
             rawData[pixelOffset + 3] = value;
             rawData[pixelOffset + 4] = value;
             rawData[pixelOffset + 5] = value;
-            rawData[pixelOffset + 6] = 255; // Alpha
-            rawData[pixelOffset + 7] = 255;
+            rawData[pixelOffset + 6] = alpha; // Alpha
+            rawData[pixelOffset + 7] = alpha;
           } else {
             rawData[pixelOffset] = value; // R
             rawData[pixelOffset + 1] = value; // G
             rawData[pixelOffset + 2] = value; // B
-            rawData[pixelOffset + 3] = 255; // Alpha (opaque)
+            rawData[pixelOffset + 3] = alpha; // Alpha
           }
           break;
       }
