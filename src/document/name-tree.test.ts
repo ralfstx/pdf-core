@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { PDFArray } from '../core/pdf-array.ts';
 import { PDFDict } from '../core/pdf-dict.ts';
 import { PDFString } from '../core/pdf-string.ts';
-import { findDuplicateKey, sortNameTree } from './name-tree.ts';
+import { sortNameTree } from './name-tree.ts';
 
 describe('sortNameTree', () => {
   it('sorts entries by key', () => {
@@ -28,17 +28,6 @@ describe('sortNameTree', () => {
     sortNameTree(tree);
 
     expect(tree.get('Names')!.toString()).toBe('[(a) 1 (a) 3 (b) 0 (b) 2]');
-  });
-});
-
-describe('findDuplicateKey', () => {
-  it('returns undefined if all keys are unique', () => {
-    expect(findDuplicateKey(createNameTree([]))).toBeUndefined();
-    expect(findDuplicateKey(createNameTree(['a', 'b', 'c']))).toBeUndefined();
-  });
-
-  it('returns the first duplicate key', () => {
-    expect(findDuplicateKey(createNameTree(['a', 'b', 'b', 'c', 'c']))).toBe('b');
   });
 });
 

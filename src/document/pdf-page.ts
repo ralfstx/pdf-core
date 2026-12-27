@@ -13,6 +13,11 @@ export type PDFLink =
  * A named destination on a page.
  */
 export type PDFDestination = {
+  /**
+   * The name of the destination, must be unique in the document. Can
+   * contain any Unicode characters. Names that differ only in how their
+   * accents are stored are treated as the same name.
+   */
   name: string;
   x: number;
   y: number;

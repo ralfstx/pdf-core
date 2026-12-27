@@ -17,16 +17,3 @@ export function sortNameTree(tree: PDFDict): void {
   entries.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   tree.set('Names', new PDFArray(entries.flatMap((entry) => entry.pair)));
 }
-
-/**
- * Returns the first key that occurs more than once in a sorted name
- * tree, or `undefined` if all keys are unique.
- */
-export function findDuplicateKey(tree: PDFDict): string | undefined {
-  const names = tree.get('Names') as PDFArray;
-  for (let i = 2; i < names.size(); i += 2) {
-    const key = (names.at(i) as PDFString).string;
-    if (key === (names.at(i - 2) as PDFString).string) return key;
-  }
-  return undefined;
-}

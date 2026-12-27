@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Named destinations can have names with any Unicode characters. Before,
+  `write()` threw an error for names such as "Łódź". Names that differ
+  only in how their accents are stored are treated as the same name.
+
 ## 0.3.3 - 2026-12-27
 
 ### Fixed

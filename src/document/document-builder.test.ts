@@ -87,12 +87,21 @@ describe('DocumentBuilder', () => {
     it('throws on duplicate destination names', () => {
       const page1 = new PDFPage(200, 300);
       const page2 = new PDFPage(200, 300);
-      page1.addDestination({ name: 'chapter1', x: 0, y: 300 });
-      page2.addDestination({ name: 'chapter1', x: 0, y: 300 });
+      page1.addDestination({ name: 'Łódź', x: 0, y: 300 });
+      page2.addDestination({ name: 'Łódź', x: 0, y: 300 });
       document.addPage(page1);
       document.addPage(page2);
 
-      expect(() => docBuilder.write()).toThrow('Duplicate destination name chapter1');
+      expect(() => docBuilder.write()).toThrow('Duplicate destination name Łódź');
+    });
+
+    it('throws on destination names that differ only in the form of their accents', () => {
+      const page = new PDFPage(200, 300);
+      page.addDestination({ name: 'caf\u00e9', x: 0, y: 300 });
+      page.addDestination({ name: 'cafe\u0301', x: 0, y: 200 });
+      document.addPage(page);
+
+      expect(() => docBuilder.write()).toThrow('Duplicate destination name');
     });
 
     it('sorts embedded files by name', () => {

@@ -10,9 +10,9 @@ import { PDFString } from '../core/pdf-string.ts';
 import { PDFWriter } from '../core/pdf-writer.ts';
 import { formatPDFDate } from '../core/utils.ts';
 import { embedFile } from './embedded-files.ts';
-import { findDuplicateKey, sortNameTree } from './name-tree.ts';
+import { sortNameTree } from './name-tree.ts';
 import { registerOutputIntent } from './output-intent.ts';
-import { PageBuilder } from './page-builder.ts';
+import { normalizeDestinationName, PageBuilder } from './page-builder.ts';
 import { PDFContext } from './pdf-context.ts';
 import type { PDFDocument, UnsafeRenderContext, WriteOptions } from './pdf-document.ts';
 import type { PDFResource } from './pdf-resource.ts';
@@ -58,6 +58,7 @@ export class DocumentBuilder {
       throw new Error('write() can only be called once');
     }
     this.written = true;
+    this.checkDestinationNames();
     this.registerPages(opts);
 
     if (this.doc.lang) {
@@ -115,6 +116,17 @@ export class DocumentBuilder {
     return writer.getBytes();
   }
 
+  private checkDestinationNames(): void {
+    const names = new Set<string>();
+    for (const page of this.doc.pages) {
+      for (const { name } of page.destinations()) {
+        const normalized = normalizeDestinationName(name);
+        if (names.has(normalized)) throw new Error(`Duplicate destination name ${name}`);
+        names.add(normalized);
+      }
+    }
+  }
+
   private registerPages(opts?: WriteOptions): void {
     const pagesDict = PDFDict.of({ Type: 'Pages', Kids: new PDFArray() });
     const pagesRef = this.context.addObject(pagesDict);
@@ -133,13 +145,7 @@ export class DocumentBuilder {
     if (embeddedFiles) sortNameTree(embeddedFiles);
 
     const dests = names?.get('Dests') as PDFDict | undefined;
-    if (dests) {
-      sortNameTree(dests);
-      const duplicate = findDuplicateKey(dests);
-      if (duplicate !== undefined) {
-        throw new Error(`Duplicate destination name ${duplicate}`);
-      }
-    }
+    if (dests) sortNameTree(dests);
   }
 
   private writeHeader(writer: PDFWriter) {

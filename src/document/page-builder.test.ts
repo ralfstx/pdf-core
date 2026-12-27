@@ -247,6 +247,34 @@ describe('PageBuilder', () => {
       expect(action.get('D')).toEqual(expect.objectContaining({ string: 'chapter1' }));
     });
 
+    it('supports destination names with characters outside Latin-1', () => {
+      const page = new PDFPage(200, 300);
+      page.addDestination({ name: 'Łódź', x: 0, y: 300 });
+      page.addLink({ type: 'destination', x: 10, y: 20, width: 100, height: 50, destination: 'Łódź' });
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const dests = (docBuilder.catalog.get('Names') as PDFDict).get('Dests') as PDFDict;
+      expect((dests.get('Names') as PDFArray).at(0)).toEqual(PDFString.unicode('Łódź'));
+      const annots = (docBuilder.context.getObject(ref) as PDFDict).get('Annots') as PDFArray;
+      const annot = docBuilder.context.getObject(annots.at(0) as PDFRef) as PDFDict;
+      expect((annot.get('A') as PDFDict).get('D')).toEqual(PDFString.unicode('Łódź'));
+    });
+
+    it('matches destination names regardless of the form of their accents', () => {
+      const page = new PDFPage(200, 300);
+      page.addDestination({ name: 'caf\u00e9', x: 0, y: 300 });
+      page.addLink({ type: 'destination', x: 10, y: 20, width: 100, height: 50, destination: 'cafe\u0301' });
+
+      const ref = new PageBuilder(page, docBuilder).build();
+
+      const dests = (docBuilder.catalog.get('Names') as PDFDict).get('Dests') as PDFDict;
+      expect((dests.get('Names') as PDFArray).at(0)).toEqual(PDFString.of('caf\u00e9'));
+      const annots = (docBuilder.context.getObject(ref) as PDFDict).get('Annots') as PDFArray;
+      const annot = docBuilder.context.getObject(annots.at(0) as PDFRef) as PDFDict;
+      expect((annot.get('A') as PDFDict).get('D')).toEqual(PDFString.of('caf\u00e9'));
+    });
+
     it('registers named destinations', () => {
       const page = new PDFPage(200, 300);
       page.addDestination({ name: 'chapter1', x: 0, y: 300 });

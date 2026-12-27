@@ -65,7 +65,7 @@ export class PageBuilder {
         Subtype: 'Link',
         Rect: PDFArray.of([link.x, link.y, link.x + link.width, link.y + link.height]),
         ...(link.type === 'destination'
-          ? { A: PDFDict.of({ Type: 'Action', S: 'GoTo', D: PDFString.of(link.destination) }) }
+          ? { A: PDFDict.of({ Type: 'Action', S: 'GoTo', D: encodeDestinationName(link.destination) }) }
           : { A: PDFDict.of({ Type: 'Action', S: 'URI', URI: PDFString.of(link.url) }) }),
         C: PDFArray.of([]),
         F: 4, // required for PDF/A
@@ -84,8 +84,26 @@ export class PageBuilder {
     const destNamesArray = destsDict.update('Names', (prev) => prev ?? PDFArray.of([])) as PDFArray;
 
     for (const { name, x, y } of destinations) {
-      destNamesArray.push(PDFString.of(name));
+      destNamesArray.push(encodeDestinationName(name));
       destNamesArray.push(PDFArray.of([pageRef, 'XYZ', x, y, null]));
     }
   }
+}
+
+/**
+ * Encodes the name of a destination. Links find their destination by
+ * comparing the bytes of the name, so both must use the same encoding.
+ */
+function encodeDestinationName(name: string): PDFString {
+  const normalized = normalizeDestinationName(name);
+  // Keep Latin-1 names as they are, so that they can also be used from outside, e.g. in URLs
+  return /[\u{100}-\u{10ffff}]/u.test(normalized) ? PDFString.unicode(normalized) : PDFString.of(normalized);
+}
+
+/**
+ * Accents can be part of a character or follow it as a separate one.
+ * Names that differ only in this look the same, so treat them as equal.
+ */
+export function normalizeDestinationName(name: string): string {
+  return name.normalize('NFC');
 }
