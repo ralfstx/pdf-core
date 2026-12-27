@@ -1028,6 +1028,15 @@ describe('ContentStream', () => {
       expect(c.instructions[2].operands[0]).toBeInstanceOf(PDFString);
     });
 
+    it('showText encodes strings for standard fonts', () => {
+      c.beginText();
+      c.setFontAndSize(new PDFStandardFont('Helvetica'), 12);
+
+      c.showText('ä€Ł');
+
+      expect(c.instructions[2].operands).toEqual([PDFString.of('\xe4\x80?')]);
+    });
+
     it('showText creates Tj operator from PDFString', () => {
       const pdfString = PDFString.of('Hello');
       c.beginText();

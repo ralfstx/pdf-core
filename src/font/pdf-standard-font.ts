@@ -22,9 +22,17 @@ export type StandardFontName =
   | 'Symbol'
   | 'ZapfDingbats';
 
+// Characters at the WinAnsi codes 0x80 to 0x9f, the only range that differs
+// from Unicode. Unused codes are filled with spaces.
+const WIN_ANSI_80_9F = '€ ‚ƒ„…†‡ˆ‰Š‹Œ Ž  ‘’“”•–—˜™š›œ žŸ';
+
 /**
  * Represents one of the "standard 14 fonts" that are predefined in PDF.
  * See PDF 1.7, section 5.5.1
+ *
+ * Except for Symbol and ZapfDingbats, these fonts support only the characters
+ * in the WinAnsi encoding (Windows code page 1252). Other printable characters
+ * are replaced with a question mark.
  */
 export class PDFStandardFont extends PDFFont {
   private readonly name: StandardFontName;
@@ -58,9 +66,10 @@ export class PDFStandardFont extends PDFFont {
 
   override shapeText(text: string, _opts?: ShapeOptions): ShapedGlyph[] {
     const { widths, defaultWidth } = this.metrics;
-    // Standard fonts use WinAnsi encoding (single-byte), so charCodeAt is appropriate here
-    return [...text].map((char) => {
-      const charCode = char.charCodeAt(0);
+    // Compose combining marks, since WinAnsi has only precomposed characters
+    const chars = this.isSymbolic ? text : text.normalize('NFC');
+    return [...chars].map((char) => {
+      const charCode = this.isSymbolic ? char.charCodeAt(0) : toWinAnsi(char);
       return {
         glyphId: charCode,
         // codePointAt(0) is safe here since char is a non-empty string from the spread
@@ -76,6 +85,21 @@ export class PDFStandardFont extends PDFFont {
       Subtype: 'Type1',
       BaseFont: this.name,
     });
+    if (!this.isSymbolic) {
+      fontObject.set('Encoding', 'WinAnsiEncoding');
+    }
     return context.addObject(fontObject);
   }
+
+  // Symbolic fonts have their own built-in encoding
+  private get isSymbolic(): boolean {
+    return this.name === 'Symbol' || this.name === 'ZapfDingbats';
+  }
+}
+
+function toWinAnsi(char: string): number {
+  const code = char.codePointAt(0)!;
+  if (code < 0x80 || (code >= 0xa0 && code <= 0xff)) return code;
+  const index = WIN_ANSI_80_9F.indexOf(char);
+  return index >= 0 ? 0x80 + index : 0x3f; // question mark
 }

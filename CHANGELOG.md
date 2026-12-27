@@ -11,6 +11,11 @@
   mistaken for the same color space.
 - Embedded files with the same name can all be found by PDF viewers.
   Before, some viewers found only one of them.
+- Text in standard fonts such as Helvetica shows accented letters and
+  other characters like "€", "–", and curly quotes correctly. Before,
+  they were missing or replaced by other characters, had wrong widths,
+  or made `showText()` throw an error. Characters that these fonts
+  cannot show are replaced with "?".
 
 ## 0.3.3 - 2026-12-27
 

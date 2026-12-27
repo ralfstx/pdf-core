@@ -783,7 +783,7 @@ export class ContentStream {
     this.requireTextObject('showText');
     if (typeof text === 'string') {
       const font = this.requireCurrentFont('showText');
-      const encoded = font instanceof PDFStandardFont ? PDFString.of(text) : PDFString.unicode(text);
+      const encoded = font instanceof PDFStandardFont ? encodeText(font, text) : PDFString.unicode(text);
       return this.addInstruction(new PDFInstruction('Tj', encoded));
     }
     return this.addInstruction(new PDFInstruction('Tj', text));
@@ -955,3 +955,8 @@ const FILL_OPERATOR: Record<DeviceColorSpace, string> = {
   DeviceRGB: 'rg',
   DeviceCMYK: 'k',
 };
+
+function encodeText(font: PDFStandardFont, text: string): PDFString {
+  const glyphs = font.shapeText(text);
+  return PDFString.of(glyphs.map((glyph) => String.fromCharCode(glyph.glyphId)).join(''));
+}
