@@ -65,7 +65,7 @@ export function embedFile(file: EmbeddedFile, docBuilder: DocumentBuilder): void
   const names = docBuilder.catalog.update('Names', (prev) => prev ?? new PDFDict()) as PDFDict;
   const embeddedFiles = names.update('EmbeddedFiles', (prev) => prev ?? new PDFDict()) as PDFDict;
   const embeddedFilesNames = embeddedFiles.update('Names', (prev) => prev ?? new PDFArray()) as PDFArray;
-  embeddedFilesNames.push(PDFString.unicode(file.fileName));
+  embeddedFilesNames.push(PDFString.unicode(createUniqueKey(docBuilder.embeddedFileKeys, file.fileName)));
   embeddedFilesNames.push(fileSpecRef);
 
   /**
@@ -74,4 +74,21 @@ export function embedFile(file: EmbeddedFile, docBuilder: DocumentBuilder): void
    */
   const AF = docBuilder.catalog.update('AF', (prev) => prev ?? new PDFArray()) as PDFArray;
   AF.push(fileSpecRef);
+}
+
+/**
+ * Creates a key for the name tree. Keys must be unique, but files may
+ * have the same name. The name to display is in the file specification.
+ *
+ * @param usedKeys Maps each key in use to the last number added to it
+ */
+function createUniqueKey(usedKeys: Map<string, number>, fileName: string): string {
+  let key = fileName;
+  let n = usedKeys.get(fileName) ?? 1;
+  while (usedKeys.has(key)) {
+    key = `${fileName} (${++n})`;
+  }
+  usedKeys.set(key, 1);
+  usedKeys.set(fileName, n);
+  return key;
 }

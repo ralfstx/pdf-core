@@ -97,6 +97,21 @@ describe('embedded files', () => {
       expect(af.size()).toBe(2);
     });
 
+    it('uses unique keys for files with the same name', () => {
+      for (const fileName of ['a.txt', 'a.txt', 'a.txt (2)', 'a.txt']) {
+        embedFile({ content: new Uint8Array([1, 2, 3]), fileName }, docBuilder);
+      }
+
+      const names = docBuilder.catalog.get('Names') as PDFDict;
+      const embeddedFilesNames = (names.get('EmbeddedFiles') as PDFDict).get('Names') as PDFArray;
+      const keys = [0, 2, 4, 6].map((i) => embeddedFilesNames.at(i));
+      expect(keys).toEqual(['a.txt', 'a.txt (2)', 'a.txt (2) (2)', 'a.txt (3)'].map((key) => PDFString.unicode(key)));
+      const fileSpecs = [1, 3, 5, 7].map((i) => docBuilder.context.getObject(embeddedFilesNames.at(i) as PDFRef));
+      expect(fileSpecs.map((fileSpec) => (fileSpec as PDFDict).get('UF'))).toEqual(
+        ['a.txt', 'a.txt', 'a.txt (2)', 'a.txt'].map((name) => PDFString.unicode(name)),
+      );
+    });
+
     it('supports file names with characters outside Latin-1', () => {
       embedFile({ content: new Uint8Array([1, 2, 3]), fileName: 'Größe Łódź 😀.xml' }, docBuilder);
 

@@ -9,6 +9,8 @@
   only in how their accents are stored are treated as the same name.
 - ICC color spaces that differ only in their `range` are no longer
   mistaken for the same color space.
+- Embedded files with the same name can all be found by PDF viewers.
+  Before, some viewers found only one of them.
 
 ## 0.3.3 - 2026-12-27
 

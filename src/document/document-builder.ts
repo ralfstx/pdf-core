@@ -30,6 +30,8 @@ export class DocumentBuilder {
 
   readonly context: PDFContext;
   readonly catalog: PDFDict;
+  /** Keys in use for embedded files, see `embedFile()`. */
+  readonly embeddedFileKeys = new Map<string, number>();
 
   constructor(doc: PDFDocument) {
     this.doc = doc;
