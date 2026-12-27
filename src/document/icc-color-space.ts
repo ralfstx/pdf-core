@@ -56,7 +56,9 @@ export class ICCColorSpace extends PDFResource {
     this.numComponents = options.numComponents;
     this.range = options.range ? [...options.range] : undefined;
     this._data = new Uint8Array(options.data);
-    this.key = `icc:${this.numComponents}-${computeHash(this._data)}`;
+    const isDefaultRange = !this.range || this.range.every((value, i) => value === i % 2);
+    const rangeKey = isDefaultRange ? '' : `-range:${this.range.join(',')}`;
+    this.key = `icc:${this.numComponents}-${computeHash(this._data)}${rangeKey}`;
   }
 
   override register(context: PDFContext): PDFRef {

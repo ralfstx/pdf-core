@@ -7,6 +7,8 @@
 - Named destinations can have names with any Unicode characters. Before,
   `write()` threw an error for names such as "Łódź". Names that differ
   only in how their accents are stored are treated as the same name.
+- ICC color spaces that differ only in their `range` are no longer
+  mistaken for the same color space.
 
 ## 0.3.3 - 2026-12-27
 

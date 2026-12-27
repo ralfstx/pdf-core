@@ -63,6 +63,25 @@ describe('ICCColorSpace', () => {
       expect(cs3.key).toMatch(/^icc:3-/);
     });
 
+    it('produces different keys for different ranges', () => {
+      const cs1 = ICCColorSpace.of({ data: sampleData, numComponents: 1 });
+      const cs2 = ICCColorSpace.of({ data: sampleData, numComponents: 1, range: [0, 100] });
+      const cs3 = ICCColorSpace.of({ data: sampleData, numComponents: 1, range: [0, 50] });
+      expect(new Set([cs1.key, cs2.key, cs3.key]).size).toBe(3);
+    });
+
+    it('produces same key for identical ranges', () => {
+      const cs1 = ICCColorSpace.of({ data: sampleData, numComponents: 1, range: [0, 100] });
+      const cs2 = ICCColorSpace.of({ data: sampleData, numComponents: 1, range: [0, 100] });
+      expect(cs1.key).toBe(cs2.key);
+    });
+
+    it('produces same key for the default range and no range', () => {
+      const cs1 = ICCColorSpace.of({ data: sampleData, numComponents: 3 });
+      const cs2 = ICCColorSpace.of({ data: sampleData, numComponents: 3, range: [0, 1, 0, 1, 0, 1] });
+      expect(cs1.key).toBe(cs2.key);
+    });
+
     it('produces same key for identical data and numComponents', () => {
       const cs1 = ICCColorSpace.of({ data: sampleData, numComponents: 3 });
       const cs2 = ICCColorSpace.of({ data: new Uint8Array([1, 2, 3, 4, 5]), numComponents: 3 });
