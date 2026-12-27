@@ -34,6 +34,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks || true",
     "examples": "scripts/run-all-examples.sh",
     "lint": "eslint . --max-warnings=0 && prettier -c .",
     "test": "vitest --run ",

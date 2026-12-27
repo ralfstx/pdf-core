@@ -177,6 +177,11 @@ Runnable examples are in `examples/`.
 npm run examples
 ```
 
+## Development
+
+Running `npm install` enables a pre-push hook that runs `npm run verify` on
+every pushed commit. Use `git push --no-verify` to skip it.
+
 ## License
 
 [MIT](LICENSE.txt)
