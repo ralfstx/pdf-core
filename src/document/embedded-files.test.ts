@@ -96,5 +96,16 @@ describe('embedded files', () => {
       const af = docBuilder.catalog.get('AF') as PDFArray;
       expect(af.size()).toBe(2);
     });
+
+    it('supports file names with characters outside Latin-1', () => {
+      embedFile({ content: new Uint8Array([1, 2, 3]), fileName: 'Größe Łódź 😀.xml' }, docBuilder);
+
+      const names = docBuilder.catalog.get('Names') as PDFDict;
+      const embeddedFilesNames = (names.get('EmbeddedFiles') as PDFDict).get('Names') as PDFArray;
+      expect(embeddedFilesNames.at(0)).toEqual(PDFString.unicode('Größe Łódź 😀.xml'));
+      const fileSpec = docBuilder.context.getObject(embeddedFilesNames.at(1) as PDFRef) as PDFDict;
+      expect(fileSpec.get('F')).toEqual(PDFString.of('Größe _ód_ _.xml'));
+      expect(fileSpec.get('UF')).toEqual(PDFString.unicode('Größe Łódź 😀.xml'));
+    });
   });
 });

@@ -13,7 +13,11 @@ import type { DocumentBuilder } from './document-builder.ts';
 export type EmbeddedFile = {
   /** The file content as a Uint8Array. */
   content: Uint8Array;
-  /** The file name to display for the embedded file. */
+  /**
+   * The file name to display for the embedded file. Can contain any
+   * Unicode characters. Older PDF viewers may show characters outside
+   * Latin-1 as underscores.
+   */
   fileName: string;
   /** MIME type of the file (e.g., 'application/xml', 'text/plain'). */
   mimeType?: string;
@@ -49,7 +53,8 @@ export function embedFile(file: EmbeddedFile, docBuilder: DocumentBuilder): void
 
   const fileSpec = PDFDict.of({
     Type: 'Filespec',
-    F: PDFString.of(file.fileName),
+    // Only a fallback for viewers that don't support UF, cannot hold characters outside Latin-1
+    F: PDFString.of(file.fileName.replaceAll(/[\u{100}-\u{10ffff}]/gu, '_')),
     UF: PDFString.unicode(file.fileName),
     EF: PDFDict.of({ F: embeddedFileRef }),
     Desc: file.description ? PDFString.unicode(file.description) : undefined,

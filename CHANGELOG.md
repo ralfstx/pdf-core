@@ -12,6 +12,8 @@
   applies to JPEG images that differ only in the `invertCmyk` option.
 - Named destinations and embedded files are sorted by name, as required
   by the PDF specification. Before, PDF viewers could fail to find them.
+- Embedded files can have names with any Unicode characters. Before,
+  `write()` threw an error for names such as "Łódź.xml".
 
 ## 0.3.2 - 2026-12-26
 
